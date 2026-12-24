@@ -193,3 +193,6 @@
 - 23. 12. EDITORY (stena, krov): chce na prvý pohľad vidieť, čo sa dá nastaviť a čo je len údaj – preto údaje vľavo a nastavenia vpravo.
 - 23. 12. ZNAČKY A TEXTY nesmú zakrývať drevo ani seba navzájom: pozerá sa na strechu, značka je len doplnok. Radšej menšia alebo vedľa než s podfarbením.
 - 23. 12. KRESLENIE BEZ PREKVAPENÍ: to isté miesto má vždy chytiť ten istý bod a pri úprave sa má hýbať to, čo vidno; keď to nejde, program má povedať prečo.
+- 24. 12. POMÔCKY: chce vidieť možnosti (záchytné miesta, vzdialenosti) a rozhodnúť sám – „buď to využijem, alebo nie“. Čo je však štandardný detail (námetok orezaný k nárožnému), to má appka spraviť sama a hneď celé: „toto je štandardný detail.. neviem, prečo sa nevytvorila sama“.
+- 24. 12. KONTROLA „TELESO V TELESE“ sa mu osvedčila („je mega dobrá“) – červená mu hneď ukáže, kde to nesedí; nič, čo robí appka sama, ju nesmie vyvolať.
+- 24. 12. ČÍSLO MÁ BYŤ PRI RUKE VŽDY: pri kreslení, pri začiatku aj na hotovom kuse; navyše len to, čo pri tom treba (dĺžka áno, „+“ na nový kus nie).

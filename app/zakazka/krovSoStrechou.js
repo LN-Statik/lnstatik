@@ -3,12 +3,13 @@
 //   Nárožné a námetky, ktoré na nich končia, idú so svojím rohom a nárožný si ľahne na nové nárožie; námetok na nosnom ide s nosným. Konce skončia znova tam, kde predtým: na svojej strane obrysu, na nosnom, na nároží, v hrebeni.
 //   Kus, ktorý po zmene nemá kde byť (mimo strechy, valba zmenená na štít, na jeho miesto prišiel posunutý kus), zmizne – počet povie hlásenie a Ctrl + Z ho vráti. Kus, ktorý sa zmenil v tom istom kroku, ostáva, kam ho dal používateľ.
 //   Strecha posunutá alebo otočená vcelku berie krov so sebou. Zavetrenie a rebrík idú so svojimi väzníkmi.
-// Vlastník: tento súbor (čo sa stalo s obrysom, počíta model/zmenaObrysu.js; kusy na nároží narozneSoStrechou.js); zvonka prisposobKrov(m0 (model pred zmenou), m (po nej – mení sa)) → počet zaniknutých kusov, nadvaznostKrovu(naZanik(počet)) → {odtlacok, uprav} pre stav.js, soStrechou(m, prvky (s upravenou strechou)) → prvky aj s prispôsobeným krovom (náhľad pri ťahaní), vetaZaniku(počet).
+// Vlastník: tento súbor (čo sa stalo s obrysom, počíta model/zmenaObrysu.js; kusy na nároží narozneSoStrechou.js); zvonka prisposobKrov(m0 (model pred zmenou), m (po nej – mení sa)) → počet zaniknutých kusov, nadvaznostKrovu(naZanik(počet)) → {odtlacok, uprav} pre stav.js (aj zmenené námetky a krokvy sa orežú k tomu, na čom končia), soStrechou(m, prvky (s upravenou strechou)) → prvky aj s prispôsobeným krovom (náhľad pri ťahaní), vetaZaniku(počet).
 import {odcitaj, jednotkovy, plus, skalar, vektorovy, dlzka} from '../model/rovina.js';
 import {podklady} from '../model/podklad.js';
 import {plochyStrechy} from '../model/strecha.js';
-import {predpona, hrubkaVaznika, PO_HRANE} from '../model/druhy.js';
-import {nosnyPriKonci, naNosne, plochaNad, dotiahni, poRovine, NA_BOKU} from '../model/nadvaznost.js';
+import {predpona, hrubkaVaznika, PO_HRANE, POLOVICNE, KRATKE} from '../model/druhy.js';
+import {konceNaVaznikoch} from '../model/koniecKrokvy.js';
+import {nosnyPriKonci, naNosne, orezNaNosnom, plochaNad, dotiahni, poRovine, NA_BOKU} from '../model/nadvaznost.js';
 import {zmenaObrysu, tuhyPohyb} from '../model/zmenaObrysu.js';
 import {premen} from '../model/premena.js';
 import {navrhPanelu} from '../model/panel.js';
@@ -20,7 +21,14 @@ const PRI_STITE = 1000, NAJKRATSI = 500, VOLA = 5, NEPOHOL = 2, KROV = new Set([
 const J = JSON.stringify, tvar = r => J([r.body, r.hrany.map(h => [h.d, h.u, h.z, h.pv]), r.dz || 0]), smer = p => jednotkovy(odcitaj(p.b, p.a)), stred = p => plus(p.a, odcitaj(p.b, p.a), 0.5), desatina = q => q.map(v => Math.round(v * 10) / 10), rovnobezne = (u, v) => Math.abs(vektorovy(u, v)) < 0.02;
 const posun = (x, t) => { if (!t[0] && !t[1]) return; x.t = plus(x.t, t); x.p.a = desatina(plus(x.p.a, t)); x.p.b = desatina(plus(x.p.b, t)); };
 
-export const nadvaznostKrovu = naZanik => ({odtlacok: m => m.prvky.filter(p => p.typ === 'strecha').map(r => r.id + tvar(r)).join(), uprav(m0, m) { const n = prisposobKrov(m0, m); if (n) naZanik(n); }});
+const kde = p => J([p.tid, p.a, p.b]), krovy = m => m.prvky.filter(p => p.typ === 'vaznik' || p.typ === 'krov');
+export const nadvaznostKrovu = naZanik => ({odtlacok: m => m.prvky.filter(p => p.typ === 'strecha').map(r => r.id + tvar(r)).concat(krovy(m).map(p => p.id + kde(p))).join(), uprav(m0, m) { const n = prisposobKrov(m0, m); orezZmenene(m0, m); if (n) naZanik(n); }});
+// nový, otočený, skopírovaný alebo inak zmenený námetok sa skončí na nosnom, cez ktorý by išiel, a krokva na boku väzníka (24. 12. používateľ: „nemôže rezivo takto trčať do reziva“)
+function orezZmenene(m0, m) {
+  const bolo = new Map(m0.prvky.map(p => [p.id, p])), P = krovy(m).filter(p => !bolo.has(p.id) || kde(bolo.get(p.id)) !== kde(p)), N = P.filter(p => p.typ === 'vaznik' && POLOVICNE.has(predpona(p.tid))), K = P.filter(p => p.typ === 'krov' && KRATKE.has(predpona(p.tid))).map(p => p.id); if (!N.length && !K.length) return;
+  const {strechaNad} = podklady(m.prvky, m.podlazia); for (const p of N) { const nad = strechaNad(p.pd, p.a, smer(p), 0, dlzka(odcitaj(p.b, p.a))), o = nad && orezNaNosnom(m.prvky, m.typy, p, nad.plochy); if (o) { p.b = o.b; if (o.rb == null) delete p.rb; else p.rb = o.rb; } }
+  if (K.length) m.prvky = konceNaVaznikoch(m, K);
+}
 export const soStrechou = (m0, prvky) => { const m = {...m0, prvky}; prisposobKrov(m0, m); return m.prvky; };
 export const vetaZaniku = n => n + (n === 1 ? ' kus krovu nemá na streche miesto – zmizol.' : n < 5 ? ' kusy krovu nemajú na streche miesto – zmizli.' : ' kusov krovu nemá na streche miesto – zmizli.');
 export function prisposobKrov(m0, m) {

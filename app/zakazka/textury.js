@@ -1,6 +1,6 @@
-// Bohatý vzhľad materiálov v 3D: kresba povrchov (povrchy.js), textúry muriva a tiene (tiene.js) (23. 12. používateľ: „pre veniec, prievlaky, nosníky, základy, základové steny, preklady… daj nejakú mega dobre prepracovanú textúru… steny nech zostanú takto priehľadné“).
+// Bohatý vzhľad materiálov v 3D: kresba povrchov (povrchy.js) a textúry muriva (23. 12. používateľ: „pre veniec, prievlaky, nosníky, základy, základové steny, preklady… daj nejakú mega dobre prepracovanú textúru… steny nech zostanú takto priehľadné“).
 //   Je to druhá sada tých istých materiálov: model sa ukáže hneď v jednoduchých a do bohatých sa prezlečie, keď sú obrázky aj karta pripravené (24. 12. používateľ: „oneskorene sa objavujú či načítavajú prvky“) – stránka na ne nečaká (scena.js odev).
-//   Obrázky (app/textury, kreslí ich tools/textury.mjs) sú v skutočnej mierke, šedé – farbu dáva materiál; tá istá kresba je aj jemný povrch. Vybraté a práve kreslené ostáva jednoduché: nemá tieň z miesta, kde už nie je.
+//   Obrázky (app/textury, kreslí ich tools/textury.mjs) sú v skutočnej mierke, šedé – farbu dáva materiál; tá istá kresba je aj jemný povrch. Vybraté a práve kreslené ostáva jednoduché.
 // Vlastník: tento súbor; zvonka bohate(MAT) → sľub {…MAT s bohatými materiálmi} (raz), suradnice(geometria, {smer, zvislo, z0}?) → tá istá geometria so súradnicami textúry (m; smer = kadiaľ ide vlákno dreva, zvislo = stĺp, z0 = odkiaľ sa ukladajú rady tvárnic).
 import * as THREE from '../vendor/three.module.min.js';
 import {oziv} from './povrchy.js';

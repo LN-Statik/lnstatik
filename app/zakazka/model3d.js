@@ -48,7 +48,7 @@ export function model3d(SC, S, Z, SP = null) {
         if (T.ciary) skupina.add(useckyNaPloche(T.ciary, priesvitny(hrana, pr))); }};
     for (const kresli of [kresliMurivo, kresliBeton, kresliKrov, kresliSteny, kresliStropy, kresliOplastenie, kresliStrechy, kresliKresbu, kresliSpoje]) kresli(c); if (c.popisy.length) kresliPopisy(c, Z.podlazie());
     tvary.uprac(); obal.makeEmpty(); for (const o of skupina.children) if (!o.userData.nekonecna) obal.expandByObject(o);      // pomocná priamka (±500 m) nemení celý pohľad
-    if (SC.hranice) SC.hranice(obal.clone(), !docasneP); SC.kresli();      // tiene počkajú, kým sa kreslený alebo ťahaný prvok položí
+    if (SC.hranice) SC.hranice(obal.clone()); SC.kresli();
   }
   S.naZmenu(() => { vypocet = zaklad = null; prestav(); }); let ukKol = Z.st.kolizie; Z.naZmenu(() => { if (ukKol !== Z.st.kolizie) { ukKol = Z.st.kolizie; vypocet = zaklad = null; } prestav(); }); if (SP) SP.naZmenu(prestav); prestav();
   if (SC.odev) SC.odev(bohate(VZHLAD['3d'].MAT), M => { oblecene = M; teraz = null; prestav(); });      // null = slabá karta, ostáva jednoduchý vzhľad

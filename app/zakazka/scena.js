@@ -13,9 +13,11 @@ import {hlbkyVOkoli} from './okolie.js';
 import {OKRAJ, ODDIALENIE, drz, medzeModelu} from './medze.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
-import {tiene, SMER_SLNKA} from './tiene.js';
 
-const FOV = 35, BLIZKO = 0.05, KLIK_PX = 4, RYCHLY_PX = 14, RYCHLY_MS = 250, DVOJKLIK_MS = 400;      // stlačenie a pustenie do 4 px = klik (nástroj); ďalej až otáčanie / posun – klik nič nepootočí. Pri rýchlej práci sa myš počas kliku pohne viac: do 14 px a 0,25 s je to stále klik, a to v mieste stlačenia. Dva kliky kolieskom do 0,4 s = dvojklik
+const FOV = 35, BLIZKO = 0.05, KLIK_PX = 4, RYCHLY_PX = 14, RYCHLY_MS = 250, DVOJKLIK_MS = 400, NAJVIAC_MS = 45;      // stlačenie a pustenie do 4 px = klik (nástroj); ďalej až otáčanie / posun – klik nič nepootočí. Pri rýchlej práci sa myš počas kliku pohne viac: do 14 px a 0,25 s je to stále klik, a to v mieste stlačenia. Dva kliky kolieskom do 0,4 s = dvojklik
+
+const SLNKO = new THREE.Vector3(-0.28, -0.85, 0.6);      // odkiaľ svieti: strany prvkov majú rôzny jas, tiene sa nekreslia (24. 12. používateľ: „tieto fľaky v 3D ma hnevajú… nechcem to“)
+const bezKarty = r => { const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return !globalThis.__bohato && /swiftshader|llvmpipe|software|basic render/i.test(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); };      // __bohato = skúška vzhľadu v testovacom prehliadači
 
 export function scena(box) {
   const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
@@ -24,7 +26,7 @@ export function scena(box) {
   // svetlo ako v starej appke (zmerané 21. 12.): tóny ako na fotke, nebo / zem, slnko zboku (strany prvkov majú rôzny jas), jemné okolie
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1;
   sc.add(new THREE.HemisphereLight(0xD9E4F5, 0xA7B0BE, 0.8));
-  const slnko = new THREE.DirectionalLight(0xFFF1E0, 2.3); slnko.position.copy(SMER_SLNKA).multiplyScalar(100); sc.add(slnko); let obliekanie = () => {}; const TI = tiene(r, () => obliekanie(null));
+  const slnko = new THREE.DirectionalLight(0xFFF1E0, 2.3); slnko.position.copy(SLNKO).multiplyScalar(100); sc.add(slnko);
   { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.45; pm.dispose(); }
 
   // sieť 1 m a osi v počiatku
@@ -52,13 +54,13 @@ export function scena(box) {
     }
   }
   let ziadost = 0; const poKresleni = new Set();
-  const kresli = () => { if (ziadost) return; ziadost = requestAnimationFrame(() => { ziadost = 0; nastavKameru(); r.render(sc, pohlad === '3d' ? k3 : k2); poKresleni.forEach(f => f()); }); };
-  // tiene sa prepočítajú, keď sa tvary modelu prestanú meniť (pri ťahaní prvku nie na každý pohyb myši)
-  let casTienov = 0, maTiene = false; const obnovTiene = () => { if (pohlad === '3d' && TI.obnov({children: vrstva.children.flatMap(g => g.children)}, () => { nastavKameru(); r.render(sc, k3); })) { maTiene = true; kresli(); } }, poTiene = () => { clearTimeout(casTienov); if (maTiene) casTienov = setTimeout(obnovTiene, 90); else obnovTiene(); };
+  const kresli = () => { if (ziadost) return; ziadost = requestAnimationFrame(() => { ziadost = 0; nastavKameru(); r.render(sc, pohlad === '3d' ? k3 : k2); if (jednoduchy && pohlad === '3d') zmeraj(); poKresleni.forEach(f => f()); }); };
+  // prvý obraz v bohatom vzhľade sa raz zmeria; na slabej karte sa vráti jednoduchý, aby sa model otáčal plynule (čítanie bodu počká, kým karta obraz naozaj dokreslí)
+  let jednoduchy = null; function zmeraj() { const vrat = jednoduchy, g = r.getContext(), raz = () => { r.render(sc, k3); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); return performance.now(); }, t = raz(); jednoduchy = null; if (raz() - t > NAJVIAC_MS) vrat(); }
   // bohatý vzhľad sa chystá popri práci: karta si preloží jeho programy vedľa, model medzitým stojí v jednoduchých materiáloch a stránka na nič nečaká
   async function odev(slub, daj) {
-    obliekanie = daj; if (!TI.moze) return; const M = await slub, g = new THREE.BoxGeometry(), vzorky = new THREE.Group(); for (const m of Object.values(M)) if (m.isMeshStandardMaterial) vzorky.add(new THREE.Mesh(g, m));
-    await r.compileAsync(vzorky, k3, sc); g.dispose(); if (!r.domElement.isConnected) return; TI.zapni(); daj(M);
+    if (bezKarty(r)) return; const M = await slub, g = new THREE.BoxGeometry(), vzorky = new THREE.Group(); for (const m of Object.values(M)) if (m.isMeshStandardMaterial) vzorky.add(new THREE.Mesh(g, m));
+    await r.compileAsync(vzorky, k3, sc); g.dispose(); if (!r.domElement.isConnected) return; daj(M); if (!globalThis.__bohato) jednoduchy = () => daj(null);
   }
   // plátno má presne toľko bodov, koľko ich má na monitore (pri mierke 125 % by inak zaokrúhlenie čiary rozmazalo)
   const rozmer = Z => { const b = box.getBoundingClientRect(), d = POMER === devicePixelRatio && Z && Z[0].devicePixelContentBoxSize && Z[0].devicePixelContentBoxSize[0]; sirka = Math.max(1, b.width); vyska = Math.max(1, b.height);
@@ -163,7 +165,7 @@ export function scena(box) {
       ukotvi(); if (k === '2d') { mpp = vzd * m; ciel.z = 0; } else vzd = Math.min(800, Math.max(0.5, mpp / m));
       pohlad = k; kresli();
     },
-    hranice(o, pokoj = true) { hranice = o; if (pokoj) poTiene(); }, odev,
+    hranice(o) { hranice = o; }, odev,
     mriezka(on) { siet.visible = !!on; kresli(); },      // sieť 1 m (osi ostávajú)
     // celý pohľad: na celý model (obal v m), inak začiatok
     // (dobiehajúce priblíženie kolieskom sa zastaví)
@@ -183,6 +185,6 @@ export function scena(box) {
     aktualnyPohlad: () => pohlad,
     smerPohladu: () => { const c = Math.cos(elev); return [Math.atan2(c * Math.sin(azim), c * Math.cos(azim)), Math.asin(Math.sin(elev))].map(v => v * 180 / Math.PI); },      // odkiaľ sa v 3D pozerá: [azimut, náklon] ° (pohľad na výkres)
     kurzor(css) { el.style.cursor = css || ''; },
-    zrus() { ro.disconnect(); clearTimeout(casTienov); TI.zrus(); cancelAnimationFrame(ziadost); if (sc.environment) sc.environment.dispose(); PL.zastav(); r.dispose(); r.domElement.remove(); },
+    zrus() { ro.disconnect(); cancelAnimationFrame(ziadost); if (sc.environment) sc.environment.dispose(); PL.zastav(); r.dispose(); r.domElement.remove(); },
   };
 }

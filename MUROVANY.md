@@ -46,7 +46,7 @@ Appka kreslí, meria, vypisuje a stráži nadväznosti. **Únosnosť neposudzuje
 - **Kladenie s číslami** (24. 12. používateľ: „celkovo si prejdi aj to voľné kreslenie iných prvkov.. lebo tam je to málo flexibilné a variabilné“): stĺp, pätka, komín a otvor v strope ukážu pri kladení vzdialenosti k stenám a susedom; číslo, Tab, číslo, Enter = presné miesto, merané od osi alebo od hrany. Pri šikmej stene sa natočia podľa nej, Tab bez čísla otočí o 90°. Vybratý prvok má tie isté čísla okolo seba – dajú sa prepísať a „+“ spraví ďalší kus v napísanej vzdialenosti. Body na bokoch menia rozmer, protiľahlý bok ostáva (`vzdialenosti.js`, `mieryKladenia.js`, `okolieVybrateho.js`, `obdlznik.js`). Nový prvok kladený klikom ich dostane tiež; stráži `miery.test.mjs`.
 - Základ sa drží **spodku dosky nad ním** – do dosky nikdy nezasahuje.
 - Betón liaty naraz (pás, pätka, veniec v rohu) je jeden kus: v styku nie je hrana ani prienik.
-- **Farba steny podľa materiálu**, stena bez materiálu je sivá. Povrchy v 3D (drevo, betón, OSB, tvárnice, oceľ) sú počítané, bez obrázkov z internetu; tiene sa na pomalom počítači samy vypnú.
+- **Farba steny podľa materiálu**, stena bez materiálu je sivá. Povrchy v 3D (drevo, betón, OSB, tvárnice, oceľ) sú počítané, bez obrázkov z internetu a bez tieňov.
 - Krov na murive bez pomúrnice nahlási **Kontrola modelu** a doplní ju na celý obvod (23. 12.: „nemal som pomúrnicu“).
 - Stĺp a pätka sa kreslia za stred, hranu alebo roh (`bodVlozenia.js`); v modeli ostáva vždy stred.
 

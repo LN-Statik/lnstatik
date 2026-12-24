@@ -35,12 +35,23 @@ const POM = ['pom', 'Pomúrnice'], NAZOV_TAHADLA = {hz: 'Výška hambálka', klz
 export const fZ = (x, s) => (s - x.tvar.W.N[0]) / (x.tvar.W.N[1] - x.tvar.W.N[0]);
 // konce vybratého prúta sú v uzloch (os môže byť posunutá – styk.js)
 const konceP = (x, i) => { const d = i != null && x.dreva.find(q => q.i === i); return d && d.uz ? ['a', 'b'].map((k, j) => ({kluc: 'p' + k, i, k, s: d.uz[j][0], z: d.uz[j][1], volny: true, prut: true, nazov: 'Koniec prúta'})) : null; };
-// body sú vždy tie isté, výber ich nemení (22. 12. používateľ: „veď tam sú body tak či tak jasne dané“); vlastný koniec má vybratý prút len tam, kde je v uzle sám
+// stred vybratého prúta posunie celý prút – oba konce naraz po ich pásoch (24. 12. používateľ: „mám 2 body.. ale neviem naraz posunúť celý prvok“)
+// kam najďalej môže ísť bod, ktorý ide po páse: po kraj výplne – pri šikmo zrezanom konci po začiatok úkosu; pri celom prúte ani jeden jeho koniec cez kraj
+export function medzeUchopu(x, q) { const {S0, S1} = x.tvar.W; if (!q.cely) return [S0, S1]; const K = x.dreva.find(d => d.i === q.i).uz.map(u => u[0]); return [q.s + S0 - Math.min(...K), q.s + S1 - Math.max(...K)]; }
+const stredP = (x, i) => { const d = i != null && x.dreva.find(q => q.i === i), p = d && d.uz && vyplnX(x)[i]; if (!p) return []; const [A, B] = d.os || d.uz, na = [p.a, p.b].map((k, j) => [d.uz[j][0], k[1]]).filter(q => q[1] !== 'z'); return [{kluc: 'pm', i, cely: true, s: (A[0] + B[0]) / 2, z: (A[1] + B[1]) / 2, konce: na, nazov: 'Celý prút'}]; };
+//   druhy = {p (prút na druhej strane), os (f osi súmernosti)}: ide zrkadlovo; uzol na osi patrí obom – ľavý prút ide s ľavým, pravý s pravým, zvislý ostane
+export function zmenCely(m, x, q, s, druhy = null) {
+  const {W} = x.tvar, P = vyplnX(x), p = P[q.i], [od, po] = medzeUchopu(x, q); if (!p || !(s >= od && s <= po)) return false; const df = (s - q.s) / (W.N[1] - W.N[0]), I = [], je = (k, r) => !!r && (rovnakyKoniec(k, r.a) || rovnakyKoniec(k, r.b)), str = r => { const v = (r.a[0] + r.b[0]) / 2 - (druhy ? druhy.os : 0); return Math.abs(v) < 1e-6 ? 0 : Math.sign(v); };
+  const o = (r, k) => { const a = je(k, p), b = je(k, druhy && druhy.p); return a && b ? df * str(r) * str(p) : a ? df : b ? -df : 0; };
+  const P1 = P.map((r, i) => { const n = {...r}; for (const c of ['a', 'b']) { const d = o(r, r[c]); if (d) { n[c] = [r[c][0] + d, ...r[c].slice(1)]; I.push(i); } } return n; });      // čo je s ním v uzle, ide s ním
+  zapisVypln(typVModeli(m, x), bezDvojitych(x.p.typ === 'vaznik' ? naKraji(P1, W, [...new Set(I)]) : P1)); return true;
+}
+// body sú vždy tie isté, výber ich nemení (22. 12. používateľ: „veď tam sú body tak či tak jasne dané“); vlastný koniec má vybratý prút len tam, kde je v uzle sám, a navyše len stred na posun celého
 //   Čo je v jednom uzle, ide vždy spolu (23. 12. používateľ: „ak sú tri v jednom, tak nech to ide spolu.. ak tam jednu nechcem, tak vymažem“)
 const spolocnyUzol = (x, q) => x.dreva.some(d => d.uz && d.i !== q.i && d.uz.some(u => Math.hypot(u[0] - q.s, u[1] - q.z) < 3));
-const sKoncami = (x, v, U) => { const K = (konceP(x, v.prut) || []).filter(k => !(spolocnyUzol(x, k) && U.some(u => u.uzol && Math.hypot(k.s - u.s, k.z - u.z) < 3))); return [...U.filter(u => !u.uzol || !K.some(k => Math.hypot(k.s - u.s, k.z - u.z) < 3)), ...K]; };
+const sKoncami = (x, v, U) => { const K = (konceP(x, v.prut) || []).filter(k => !(spolocnyUzol(x, k) && U.some(u => u.uzol && Math.hypot(k.s - u.s, k.z - u.z) < 3))); return [...U.filter(u => !u.uzol || !K.some(k => Math.hypot(k.s - u.s, k.z - u.z) < 3)), ...K, ...stredP(x, v.prut)]; };
 // uzol položený tesne pri inom na tom istom páse sa s ním spojí
-const zmenUzol = (m, x, q, s) => { const {W} = x.tvar, {S0, S1} = W, P = vyplnX(x), f0 = fZ(x, q.s), tu = k => k[1] === q.uzol && Math.abs(k[0] - f0) < 1e-6; if (!(s >= S0 && s <= S1)) return false; const f1 = naUzol([fZ(x, s), q.uzol], P.filter(p => !tu(p.a) && !tu(p.b)), W)[0], P1 = presunUzol(P, q.uzol, f0, f1); zapisVypln(typVModeli(m, x), bezDvojitych(naKraji(P1, W, P.map((p, i) => tu(p.a) || tu(p.b) ? i : -1)))); return true; };
+const zmenUzol = (m, x, q, s) => { const {W} = x.tvar, P = vyplnX(x), f0 = fZ(x, q.s), tu = k => k[1] === q.uzol && Math.abs(k[0] - f0) < 1e-6; if (!(s >= W.S0 && s <= W.S1)) return false; const f1 = naUzol([fZ(x, s), q.uzol], P.filter(p => !tu(p.a) && !tu(p.b)), W)[0], P1 = presunUzol(P, q.uzol, f0, f1); zapisVypln(typVModeli(m, x), bezDvojitych(naKraji(P1, W, P.map((p, i) => tu(p.a) || tu(p.b) ? i : -1)))); return true; };
 const uzly = (x, k, pas) => x.tvar.uzly[k].map((q, i) => ({kluc: 'u' + k + i, uzol: q.k, s: q.s, z: q.z, nazov: 'Uzol na ' + pas}));
 // koniec prúta: voľný bod, v ktorom sa stretá viac prútov, ide celý; koniec položený tesne pri inom uzle sa naň napojí
 function zmenKoniec(m, x, q, s, z) {
@@ -142,13 +153,13 @@ export const DRUHY = {
   vaznik: {skupiny: [['hp', 'Horný pás'], ['dp', 'Dolný pás'], ['di', 'Diagonály'], ['čiapka', 'Čiapka'], POM], druhDreva: d => d.meno === 'zv' ? 'di' : d.meno,
     uchopy: (x, v) => sKoncami(x, v, [...['hp', 'dp'].flatMap(p => uchopyPasu(x, p).filter(q => !q.stred)), ...(PASY[v.druh] && v.prut == null ? uchopyPasu(x, v.druh, v.usek).filter(q => q.stred) : []), ...uzly(x, 'h', 'hornom páse'), ...uzly(x, 'd', 'dolnom páse'), ...krajeZvislic(x), ...(PASY[v.druh] && v.prut == null ? uchopySpojov(x, v.druh) : [])]),
     retaze: (x, v) => [v.druh === 'hp' ? x.tvar.H.map(p => p[0]) : x.tvar.uzly.h.map(q => q.s), v.druh === 'dp' ? x.tvar.G.map(p => p[0]) : x.tvar.uzly.d.map(q => q.s)], spodok: x => Math.min(x.tvar.z0, ...x.tvar.G.map(p => p[1])),
-    zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.zv != null) return zmenZvislicu(m, x, q, s); if (q.spoj) return zmenSpoj(m, x, q, s, chytit); if (q.pas) return zmenPas(m, x, q, s, z, chytit); return zmenUzol(m, x, q, s); },
+    zmena(m, x, q, s, z, chytit) { if (q.cely) return zmenCely(m, x, q, s); if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.zv != null) return zmenZvislicu(m, x, q, s); if (q.spoj) return zmenSpoj(m, x, q, s, chytit); if (q.pas) return zmenPas(m, x, q, s, z, chytit); return zmenUzol(m, x, q, s); },
     zmazUchop(m, x, q) { const D = q.lom && PASY[q.pas], i = D ? vlastnyLom(x, q.pas, q.s) : -1; if (i < 0) return; const t = typVModeli(m, x); t[D.lomy] = t[D.lomy].filter((_, j) => j !== i); if (!t[D.lomy].length) delete t[D.lomy]; }},
   // väznice sa posúvajú do strán aj na výšku; tesne pri krokve sa chytia na dosadnutie. Vybratá časť plnej väzby (hambálok, klieštiny, stĺpik, vzpera) má ťahadlo – mení číslo typu
   krov: {skupiny: [['krokva', 'Krokvy'], ['hambálok', 'Hambálok'], ['klieština', 'Klieštiny'], ['väzný trám', 'Trám'], ['stĺpik', 'Stĺpiky'], ['vzpera', 'Vzpery'], ['prút', 'Prúty'], ['vaz', 'Väznice'], POM], druhDreva: d => d.meno,
     uchopy: (x, v) => sKoncami(x, v, [...uzly(x, 'h', 'krokve'), ...x.tvar.vaznice.map(w => ({kluc: w.x.p.id, vaznica: true, s: w.s, z: w.z - w.x.typ.v / 2, volny: true, vrch: w.x.p.z, nazov: 'Väznica ' + w.x.znacka})), ...x.tvar.tahadla.filter(t => t.meno === v.druh).map((t, i) => ({kluc: 't' + t.k + i, vlastnost: t.k, s: t.s, z: t.z, smer: t.smer, na: t.na, volny: true, nazov: NAZOV_TAHADLA[t.k]}))]),
     retaze: x => [x.tvar.uzly.h.map(q => q.s), x.tvar.vaznice.map(v => v.s)], spodok: x => Math.min(x.tvar.zU, ...x.tvar.opory.map(o => o.zs)), zmazUchop() {},
-    zmena(m, x, q, s, z, chytit) { if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.uzol) return zmenUzol(m, x, q, s); if (q.vlastnost) { typVModeli(m, x)[q.vlastnost] = Math.max(0, Math.round(x.typ[q.vlastnost] + q.smer[0] * (s - q.s) + q.smer[1] * (z - q.z))); return true; }
+    zmena(m, x, q, s, z, chytit) { if (q.cely) return zmenCely(m, x, q, s); if (q.prut) return zmenKoniec(m, x, q, s, z); if (q.uzol) return zmenUzol(m, x, q, s); if (q.vlastnost) { typVModeli(m, x)[q.vlastnost] = Math.max(0, Math.round(x.typ[q.vlastnost] + q.smer[0] * (s - q.s) + q.smer[1] * (z - q.z))); return true; }
       const w = m.prvky.find(p => p.id === q.kluc), o = x.tvar.vaznice.find(v => v.x.p.id === q.kluc), c = o ? skalar(x.u, o.x.n) : 0; if (!w || !(s > x.tvar.S[0] && s < x.tvar.S[1]) || Math.abs(c) < 0.1) return false;
       const d = (s - o.s) * c, r = b => plus(b, o.x.n, d).map(Math.round); w.a = r(w.a); w.b = r(w.b); w.z = Math.round(q.vrch + z - q.z);
       if (chytit) { const zd = dosadnutie(m.prvky, m.typy, m.podlazia, w); if (zd != null && Math.abs(zd - w.z) <= chytit) w.z = zd; } return true; }},

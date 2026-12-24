@@ -1,6 +1,6 @@
 // Presné čísla pri bode rezu – kým je v ruke (tabuľka pri bode, Tab prepína riadky) aj keď je vybratý (pravý panel, prepísanie kóty). (23. 12. používateľ: „ťahám si tu bod… ako si viem nastaviť presnú nejaké dĺžky? poprípade aj sklon?“)
 //   údaj {k, n (názov), v (hodnota), j? ('°', inak mm), os ('s' | 'z' = ktorú súradnicu číslo určí), min?, bod(v) → [s, z] | null, kam?(s) → [s, z]}: bod = kam má úchop ísť, aby údaj mal hodnotu v; kam = to isté miesto na páse posunuté na s
-//   zlom pásu: vľavo · vpravo (vodorovne po susedný bod, ako na kóte), zdvih / pod strechou, sklony na obe strany · koniec pásu: presah, dĺžka kusa po páse · uzol: vľavo · vpravo · väznica: vľavo · vpravo · vrch nad stenou
+//   zlom pásu: vľavo · vpravo (vodorovne po susedný bod, ako na kóte), zdvih / pod strechou, sklony na obe strany · koniec pásu: presah, dĺžka kusa po páse · uzol: vľavo · vpravo · celý prút: horný koniec vľavo · vpravo · väznica: vľavo · vpravo · vrch nad stenou
 //   koniec prúta: dĺžka osi a uhol od vodorovnej · delenie pásu: od začiatku · do konca · ťahadlo časti krovu: jeho hodnota
 // Vlastník: tento súbor; zvonka udajeBodu(G, P = G.kde) → [údaj…] v mieste P, G = {x (väzba teraz), x0 a q (väzba a úchop, z ktorých sa zmena počíta), kde ([s, z], kde bod v x je), os (s osi súmernosti, keď je zapnutá)}; dajUdaj(G, k, v, skus(s, z) → x | null, drz? [k, v]) → [s, z] | null (drz = druhý údaj, ktorý má ostať: zdvih a sklon spolu určia aj miesto),
 //   drzUdaje(G, P, zamok) → P (P z myši upravené tak, aby zafixované údaje sedeli), tabulkaPresne(U, {akt, pisane, zamok, posun}) → riadky pri kurzore, cisloU(u) → text, PRESNE (dosah chytania pri napísanom čísle).
@@ -38,7 +38,7 @@ function koniecPruta({x, q, kde}, [s, z]) {
 }
 export function udajeBodu(G, P = G.kde) {
   const {x, q, x0, kde} = G, t = x.tvar, [s, z] = P, rad = K => [[t.S[0]], ...K.sort((a, b) => a - b).map(v => [v]), [t.S[1]]]; let U = [];
-  if (q.prut) U = koniecPruta(G, P); else if (q.uzol) { const f = t.W.na[q.uzol]; U = strany(...susedne(rad(t.uzly[q.uzol[0]].map(u => u.s)), kde[0]), s, u => [u, f(u)], G); }
+  if (q.prut) U = koniecPruta(G, P); else if (q.cely) { const K = q.konce.find(k => k[1][0] === 'h') || q.konce[0]; if (K) { const d = s - q.s, u0 = K[0] + d; U = strany(...susedne(rad(t.uzly[K[1][0]].map(u => u.s)), u0), u0, u => [q.s + u - K[0], z], {...G, os: null}); } } else if (q.uzol) { const f = t.W.na[q.uzol]; U = strany(...susedne(rad(t.uzly[q.uzol[0]].map(u => u.s)), kde[0]), s, u => [u, f(u)], G); }
   else if (q.vaznica) { const w = t.vaznice.find(v => v.x.p.id === q.kluc), z0 = q.z - q.vrch; U = w ? [...strany(...susedne(rad(t.vaznice.map(v => v.s)), w.s), s, u => [u, z], G), {k: 'vrch', n: 'Vrch nad stenou', v: z - z0, os: 'z', min: -1e5, bod: v => [s, z0 + v]}] : []; }
   else if (q.vlastnost) { const v0 = x0.typ[q.vlastnost], [a, b] = q.smer; U = [{k: 'hod', n: q.nazov, v: v0 + a * (s - q.s) + b * (z - q.z), os: b ? 'z' : 's', min: 0, bod: v => b ? [q.s, q.z + (v - v0) / b] : [q.s + (v - v0) / a, q.z]}]; }
   else if (q.spoj) { const {l, L} = q.spoj, m = l + (s - q.s) / q.sm, kam = v => [q.s + (v - l) * q.sm, q.z]; U = [{k: 'od', n: 'Od začiatku', v: m, os: 's', min: 1, bod: kam}, {k: 'do', n: 'Do konca', v: L - m, os: 's', min: 1, bod: v => kam(L - v)}]; }

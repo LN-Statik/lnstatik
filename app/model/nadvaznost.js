@@ -1,15 +1,15 @@
 // Ako strecha nadväzuje na čiaru väzby: kde sa láme (nárožie, úžľabie, hrebeň), o koľko musí byť hrubé drevo nižšie, aby bokom nepretŕčalo, a pokiaľ siaha námetok či krokva.
 //   Drevo šikmo pod rovinou alebo na nároží leží nižšie o pokles roviny na jeho boku (nárožný väzník na skutočných zákazkách má pätu nižšiu presne o toto).
 // Vlastník: tento súbor (čistý výpočet); zvonka SKOK, plochaNad(plochy, bod) → plocha | null, rovinaNad(plochy, bod) → [a, b, c] | null, pokles(P, u, s, t, plochy) → mm, zlom(P, u, s, plochy) → smer hrany v pôdoryse | null,
-//   prvyZlom(P, u, po, plochy, kde?) → {s, smer} | null (kde = miesto, ktorého kus strechy sa berie – podklad.js), hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
-//   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), naNarozie(plochy, a, b) → [a, b], bokyNarozia(plochy, P, u) → [rovina, rovina] po oboch stranách hrany strechy, hranyStrechy(plochy) → [{A, B: [x, y, z] (A dolu), narozie: true | false (úžľabie)}] celé šikmé hrany medzi rovinami;
+//   prvyZlom(P, u, po, plochy, kde?, podUzlabim?) → {s, smer} | null (kde = miesto, ktorého kus strechy sa berie – podklad.js), hrebeneVrcholu(P, u, s, plochy) → [smer…], skrat({prvky, typy, nad, pd}, a, b, t, predpona) → {a, b, rb?, nosny?} (koniec na boku nosného prvku alebo nárožia; nosny = id prvku),
+//   NA_BOKU, nosnyPriKonci(prvky, typy, p, 'a' | 'b') → {d, smer, id} | null, drzStyky(m, fn) (zmena hrúbky nosného neodtrhne to, čo na ňom končí), naNosne(prvky, typy, p, nosne?) → prvok s koncami na bokoch nosných väzníkov | null, ukonciNa(prvky, typy, nosne) → [nové prvky] (námetky a nárožné, ktoré idú cez práve nakreslené nosné, a väzníky, ktoré v nich končia, skončia na ich boku), ukonceny({prvky, typy, podlazia}, p) → prvok | null (kam by mal siahať prvok, ktorý na nosnom nekončí), orezNaNosnom(prvky, typy, p, plochy) → {b, rb?} | null (námetok ide cez nosný – kde sa oreže), naNarozie(plochy, a, b) → [a, b], bokyNarozia(plochy, P, u) → [rovina, rovina] po oboch stranách hrany strechy, hranyStrechy(plochy) → [{A, B: [x, y, z] (A dolu), narozie: true | false (úžľabie)}] celé šikmé hrany medzi rovinami;
 //   námetková krokva klasického krovu: poSpade(plochy, a, b) → b, poRovine(plochy, a, b, zlom?) → {a, b, zlom}, dotiahni(plochy, a, b) → {a, b, na}.
-import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka, vObryse} from './rovina.js';
 import {usekyStrechy, podklady, VODOROVNE} from './podklad.js';
 import {uholSmeru} from './ukosy.js';
-import {predpona, NOSNE, hrubkaVaznika} from './druhy.js';
+import {predpona, NOSNE, POLOVICNE, hrubkaVaznika} from './druhy.js';
 
-const EPS = 0.5, KROK = 3, NAJKRATSI = 300, ZARADENIE = 60, BLIZKO = 60;      // mm
+const EPS = 0.5, KROK = 3, NAJKRATSI = 300, ZARADENIE = 60, BLIZKO = 60, PRESAH = 1000;      // mm
 export const NA_BOKU = 2;      // mm: tak presne musí koniec ležať na boku iného väzníka, aby bol na ňom uložený
 export const SKOK = 2;      // zvislý skok strechy (štít nad polvalbou) vyšší ako 2 × hrúbka dreva nie je pokles do boku, ale iná strecha
 const vnutri = (B, p) => B.every((a, i) => { const b = B[(i + 1) % B.length], e = odcitaj(b, a); return vektorovy(e, odcitaj(p, a)) / (dlzka(e) || 1) >= -EPS; });      // plochy strechy sú vypuklé, proti smeru hodín
@@ -31,14 +31,16 @@ export function hrebeneVrcholu(P, u, s, plochy) {
   for (const a of F(-1)) for (const b of F(1)) { if (!a || !b) continue; const g = [a[0] - b[0], a[1] - b[1]]; if (Math.hypot(...g) < 1e-3) continue; const v = kolmy(jednotkovy(g)); if (Math.abs(a[0] * v[0] + a[1] * v[1]) < 1e-3 && Math.abs(vektorovy(u, v)) > 0.2 && !out.some(w => Math.abs(vektorovy(w, v)) < 0.02)) out.push(v); }
   return out;
 }
-export function prvyZlom(P, u, po, plochy, kde = null) { const U = usekyStrechy(P, u, 0, po, plochy, kde), s = U && U[0][1]; return U && s < po - 1 ? {s, smer: zlom(P, u, s, plochy)} : null; }
+// miesta na čiare, kde sa strecha láme alebo končí; podUzlabim = zlom, za ktorým stúpa strmšie, sa preskočí (námetok pod úžľabím pokračuje po nosný väzník)
+const zlomy = (P, u, po, plochy, kde = null, podUzlabim = false) => { const U = usekyStrechy(P, u, 0, po, plochy, kde) || []; return U.filter((x, i) => x[1] < po - 1 && !(podUzlabim && U[i + 1] && U[i + 1][2] > x[2])).map(([, s]) => ({s, smer: zlom(P, u, s, plochy)})); };
+export const prvyZlom = (...co) => zlomy(...co)[0] || null;
 
 // koniec b sa skráti po bok prvého nosného väzníka alebo po bok nárožného prvku (nárožie / úžľabie strechy) – čo je na čiare skôr; šikmý styk dostane úkos rb (° v pôdoryse)
 export function skrat({prvky, typy, nad, pd}, a, b, t, pred) {
   const u = jednotkovy(odcitaj(b, a)), L = dlzka(odcitaj(b, a)), K = [], daj = (s, smer, h, prvok = null) => { const sin = Math.abs(vektorovy(u, smer)); if (sin < 0.2) return; const c = s - h / 2 / sin; if (c > NAJKRATSI && c <= L + ZARADENIE) K.push({s: c, smer, prvok}); };
-  if (pred === 'N' || pred === 'PN') for (const v of prvky) { if (v.typ !== 'vaznik' || v.pd !== pd || !NOSNE[pred].includes(predpona(v.tid))) continue;
-    const w = jednotkovy(odcitaj(v.b, v.a)), d = vektorovy(u, w), e = odcitaj(v.a, a); if (Math.abs(d) < 0.2) continue; const s = vektorovy(e, w) / d, q = vektorovy(e, u) / d; if (q < -1e3 || q > dlzka(odcitaj(v.b, v.a)) + 1e3) continue; daj(s, w, hrubka(typy, v, t), v.id); }
-  const z = nad && prvyZlom(a, u, L + t + ZARADENIE, nad.plochy); if (z && z.smer) daj(z.s, z.smer, t);
+  if (POLOVICNE.has(pred)) for (const v of prvky) { if (v.typ !== 'vaznik' || v.pd !== pd || !NOSNE[pred].includes(predpona(v.tid))) continue;
+    const w = jednotkovy(odcitaj(v.b, v.a)), d = vektorovy(u, w), e = odcitaj(v.a, a); if (Math.abs(d) < 0.2) continue; const s = vektorovy(e, w) / d, q = vektorovy(e, u) / d, za = Math.max(-q, q - dlzka(odcitaj(v.b, v.a))); if (za > PRESAH || za > BLIZKO && nad && nad.r && vObryse(nad.r.body, plus(q < 0 ? v.a : v.b, w, q < 0 ? -BLIZKO : BLIZKO))) continue; daj(s, w, hrubka(typy, v, t), v.id); }      // za koncom väzníka je jeho drevo len v presahu strechy; vnútri domu sa väzník naozaj končí
+  if (nad) for (const z of zlomy(a, u, L + t + ZARADENIE, nad.plochy, null, POLOVICNE.has(pred))) if (z.smer) daj(z.s, z.smer, t);
   K.sort((x, y) => x.s - y.s); const k = K.find(x => x.prvok && x.s - K[0].s < ZARADENIE) || K[0]; if (!k) return {a, b};
   const out = {a, b: plus(a, u, k.s).map(desatina)}; if (Math.abs(skalar(u, k.smer)) > 0.02) out.rb = uholSmeru(k.smer); if (k.prvok) out.nosny = k.prvok; return out;
 }
@@ -65,6 +67,12 @@ export function ukonciNa(prvky, typy, nosne) {
   return prvky.filter(p => p.typ === 'vaznik' && !nosne.includes(p)).flatMap(p => { if (predpona(p.tid) === 'V') { const r = naNosne(prvky, typy, p, nosne); return r ? [r] : []; }
     const N = nosne.filter(v => v.pd === p.pd && pretina(p, v)); if (!N.length) return [];
     const r = skrat({prvky: N, typy, nad: null, pd: p.pd}, p.a, p.b, hrubka(typy, p), predpona(p.tid)); return r.nosny && dlzka(odcitaj(r.b, p.a)) < dlzka(odcitaj(p.b, p.a)) - 1 ? [naKonci(p, r)] : []; });
+}
+// námetok a nárožný, ktorého čiara ide cez nosný väzník (námetok aj cez nárožie strechy): kde sa celý oreže → {b, rb?} | null (nič mu nestojí v ceste)
+//   (24. 12. používateľ: „ak námetok sa stretne takto pod uhlom s väzníkom alebo s nárožákom, tak sa má vždy orezať k nemu.. nemôže rezivo takto trčať do reziva“)
+export function orezNaNosnom(prvky, typy, p, plochy) {
+  const pred = predpona(p.tid), u = jednotkovy(odcitaj(p.b, p.a)), t = hrubka(typy, p), dalej = {a: p.a, b: plus(p.b, u, BLIZKO)}, N = prvky.filter(v => v !== p && v.id !== p.id && v.typ === 'vaznik' && v.pd === p.pd && NOSNE[pred].includes(predpona(v.tid)) && pretina(dalej, v));
+  const {b, rb} = skrat({prvky: N, typy, nad: pred === 'N' ? {plochy} : null, pd: p.pd}, p.a, p.b, t, pred); return skalar(u, odcitaj(p.b, b)) > NA_BOKU ? {b, ...(rb == null ? {} : {rb})} : null;
 }
 const pretina = (p, v) => { const w = odcitaj(v.b, v.a), e = odcitaj(p.b, p.a), d = vektorovy(e, w); if (Math.abs(d) < 1) return false; const q = vektorovy(odcitaj(v.a, p.a), e) / d, s = vektorovy(odcitaj(v.a, p.a), w) / d; return q >= -1e-3 && q <= 1.001 && s > 0 && s < 1; };
 const DALEKO = 3000;      // mm: tak ďaleko za koncom sa ešte hľadá nosný väzník

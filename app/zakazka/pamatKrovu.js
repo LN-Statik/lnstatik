@@ -6,7 +6,7 @@ import {predpona, noveCislo} from '../model/druhy.js';
 import {pisRozostup} from '../model/rad.js';
 import {posledneKrov, ulozKrov} from '../spolocne/skratky.js';
 
-const MALE = ['t', 'hp', 'dp', 'di'], PASY = [...MALE, 'pole'], TYPY = {V: ['vaznik', [...PASY, 'kr']], N: ['vaznik', [...MALE, 'za']], PN: ['vaznik', [...MALE, 'za']], K: ['krov', ['ks', 'kv']], KR: ['krov', ['ks', 'kv']], NK: ['krov', ['ks', 'kv']]};
+const MALE = ['t', 'hp', 'dp', 'di'], PASY = [...MALE, 'pole'], TYPY = {V: ['vaznik', [...PASY, 'kr']], N: ['vaznik', [...MALE, 'za', 'kr']], PN: ['vaznik', [...MALE, 'za']], K: ['krov', ['ks', 'kv']], KR: ['krov', ['ks', 'kv']], NK: ['krov', ['ks', 'kv']]};
 const RAD = ['rad', 'roz', 'rozy', 'koniec', 'zvysok'], NASTROJ = {vaznik: [...RAD, 'roh', 'vejar', 'krokvicky', 'narozna'], krov: RAD}, PRE = {vaznik: ['V', 'N', 'PN', 'KR', 'NK'], krov: ['K']};
 const vyber = (o, K) => Object.fromEntries(K.filter(k => o[k] != null).map(k => [k, o[k]])), rovnake = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 

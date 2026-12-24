@@ -1,0 +1,38 @@
+// Čo končí na inom dreve, sa k nemu celé oreže (24. 12. používateľ: „ak námetok sa stretne takto pod uhlom s väzníkom alebo s nárožákom, tak sa má vždy orezať k nemu.. nemôže rezivo takto trčať do reziva“): námetok cez nárožný a cez nosný, námetok popod úžľabie, krokva na väzníkoch. Len výpočty: node test/nametky.test.mjs
+import {drevaModelu} from '../../app/model/dreva.js';
+import {kolizie, telesaModelu} from '../../app/model/kolizie.js';
+import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
+import {podklady} from '../../app/model/podklad.js';
+import {prvyZlom, skrat} from '../../app/model/nadvaznost.js';
+import {konceNaVaznikoch} from '../../app/model/koniecKrokvy.js';
+import {nadvaznostKrovu} from '../../app/zakazka/krovSoStrechou.js';
+import {navrhKrovu} from '../../app/zakazka/kreslenieKrovu.js';
+import {doplnModel} from '../../app/projekt/model.js';
+import {valbovyKoniec, tvary} from './valby.mjs';
+
+let ok = 0, zle = 0; const J = JSON.stringify, kop = q => JSON.parse(J(q)), chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d.slice(0, 500) : (J(d) || '').slice(0, 700)); } }, blizko = (a, b, t = 0.6) => Math.abs(a - b) <= t;
+const KAM = {pd: 'p1', hl: 'h1'}, druh = (m, t) => m.prvky.filter(p => (p.tid || '').replace(/\d.*/, '') === t), smer = p => { const L = Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]); return [(p.b[0] - p.a[0]) / L, (p.b[1] - p.a[1]) / L]; }, dalej = (p, d) => { const u = smer(p); return [p.b[0] + u[0] * d, p.b[1] + u[1] * d]; }, zPod = m => id => m.podlazia.find(p => p.id === id).z, kolizii = m => kolizie(m.prvky, zPod(m), tvary(m)).length, nalezy = (m, id) => kontrolaVaznikov(m, tvary(m), telesaModelu(m.prvky, zPod(m))).filter(k => (k.ids || []).includes(id)), tvar = (m, id) => { const x = tvary(m).find(x => x.p.id === id), r = v => Math.round(v * 2) / 2; return J(x.dreva.map(d => [d.meno, d.B.map(p => p.map(r))])); };
+
+{ // námetok nakreslený cez nárožný a cez nosný: skončí na jeho boku celý, tak ako ten, ktorý navrhne appka
+  const m = valbovyKoniec({}), N = druh(m, 'N'), sikme = N.filter(p => p.rb != null), rovne = N.filter(p => p.rb == null); chk('skúšobná valba má námetky na nárožnom aj na nosnom', sikme.length > 3 && rovne.length > 0 && kolizii(m) === 0, [sikme.length, rovne.length, kolizii(m)]);
+  for (const [co, p] of [['nárožný', sikme[0]], ['nosný väzník', rovne[0]]]) for (const d of [120, 300, 900]) { const n = kop(m), q = n.prvky.find(q => q.id === p.id); q.b = dalej(p, d); delete q.rb; const bolo = kop(n); chk(co + ' + ' + d + ' mm: tvar je celý orezaný k nemu, nič netrčí', kolizii(n) === 0 && tvar(n, p.id) === tvar(m, p.id), [kolizii(n), tvar(n, p.id), tvar(m, p.id)]);
+      chk(co + ' + ' + d + ' mm: kontrola nič nehlási', !nalezy(n, p.id).length, nalezy(n, p.id)); nadvaznostKrovu(() => {}).uprav(m, n); const r = n.prvky.find(q => q.id === p.id); chk(co + ' + ' + d + ' mm: po zmene sa uloží už orezaný', blizko(r.b[0], p.b[0]) && blizko(r.b[1], p.b[1]) && (p.rb == null ? r.rb == null : blizko(r.rb, p.rb, 0.1)) && J(bolo.prvky.filter(q => q.id !== p.id)) === J(n.prvky.filter(q => q.id !== p.id)), [r, p]); }
+  const kratky = kop(m), s = kratky.prvky.find(q => q.id === rovne[0].id); s.b = dalej(rovne[0], -400); nadvaznostKrovu(() => {}).uprav(m, kratky); chk('kto na nosný nedosiahne, ostane, ako je – nič sa nepredĺži samo', J(kratky.prvky.find(q => q.id === s.id).b) === J(dalej(rovne[0], -400)), s);
+}
+{ // nosný je len tam, kde naozaj je: jeho drevo siaha za čiaru iba v presahu strechy, vnútri domu sa končí
+  const V = {id: 'v1', typ: 'vaznik', ...KAM, a: [2400, 0], b: [2400, 4000], tid: 'V1'}, nad = {r: {body: [[0, 0], [6000, 0], [6000, 8000], [0, 8000]]}, plochy: []}, k = y => skrat({prvky: [V], typy: [{id: 'V1', t: 45}], nad, pd: 'p1'}, [0, y], [3000, y], 45, 'N'); chk('nosný v dome: námetok na ňom skončí', k(2000).nosny === 'v1' && blizko(k(2000).b[0], 2377.5), k(2000)); chk('v presahu strechy tiež', k(-300).nosny === 'v1', k(-300)); chk('za jeho koncom vnútri domu nie', !k(4500).nosny && k(4500).b[0] === 3000, k(4500));
+}
+// dom v tvare L s úžľabím: krídlo dolu, sklon 30° dookola
+const L = (typy = [], prvky = []) => { const S = [[150, 150], [11850, 150], [11850, 6850], [6850, 6850], [6850, 11850], [150, 11850]]; return doplnModel({model: {podlazia: [{id: 'p1', n: '1.NP', z: 0, h: 2800}], hladiny: [{id: 'h1', n: 'Hladina 1', vid: true, zam: false}], typy, prvky: [...S.map((a, i) => ({id: 's' + (i + 1), typ: 'stena', ...KAM, a, b: S[(i + 1) % 6], t: 300, v: 2755, ref: 'os', pom: {s: 145, v: 45}})), {id: 'r1', typ: 'strecha', ...KAM, body: [[0, 0], [12000, 0], [12000, 7000], [7000, 7000], [7000, 12000], [0, 12000]], hrany: S.map(() => ({d: 'sklon', u: 30})), presah: 500, uloz: 'sp', dz: 0}, ...prvky]}}).model; };
+{ // námetok popod úžľabie: horný pás pokračuje, kým nepríde na nárožie
+  const m = L(), {plochy} = podklady(m.prvky, m.podlazia).strechaNad('p1', [6000, 7000], [0, -1], 0, 3000), cez = (P, u, po, pod) => prvyZlom(P, u, po, plochy, null, pod); const a = cez([5000, 12000], [0, -1], 9000, false), b = cez([5000, 12000], [0, -1], 9000, true); chk('L dom: strecha má na čiare zlomy', plochy.length >= 6, plochy.length);
+  const uz = cez([9000, 7000], [-1, 0], 5000, false), pod = cez([9000, 7000], [-1, 0], 5000, true); chk('úžľabie čiaru nezastaví, nárožie a hrebeň áno', (!uz || !pod || pod.s >= uz.s) && (!a || !b || b.s >= a.s) && J(cez([-200, 4000], [1, 0], 5000, true)) === J(cez([-200, 4000], [1, 0], 5000, false)), [uz, pod, a, b]);
+}
+{ // krokva na väzníkoch: kde má väzník pás v plnej výške, skončí na jeho boku; na zníženom leží ďalej
+  const typy = kr => [{id: 'V1', t: 45, hp: 120, dp: 120, di: 70, pole: 2500, kr}, {id: 'KR1', ks: 45, kv: 120}]; for (const kr of [0, 120]) { const m = valbovyKoniec({typy: typy(kr), o: {krokvicky: false}}); m.prvky = m.prvky.filter(p => !['N', 'PN', 'KR', 'NK'].includes((p.tid || '').replace(/\d.*/, ''))); const r = navrhKrovu('krov', m, [[0, 4000], [2700, 4000]], [2700, 4000], {pred: 'KR'}, KAM), P = r.platne().filter(p => p.typ === 'krov'), n = {...m, typy: r.typy, prvky: r.platne()}; if (P.length !== 1) { chk('krokva sa nakreslila', false, P); continue; } const bezOrezu = kop(n); bezOrezu.prvky.find(p => p.id === P[0].id).b = [2700, 4000];
+    if (kr) chk('znížený pás: krokva ide ponad väzník ďalej', blizko(P[0].b[0], 2700) && kolizii(n) === 0, [P[0], kolizii(n)]); else { chk('plná výška pásu: krokva skončí na boku väzníka', blizko(P[0].b[0], 2377.5) && kolizii(n) === 0 && kolizii(bezOrezu) > 0, [P[0], kolizii(n), kolizii(bezOrezu)]); nadvaznostKrovu(() => {}).uprav(m, bezOrezu); chk('to isté pri zmene a kópii', blizko(bezOrezu.prvky.find(p => p.id === P[0].id).b[0], 2377.5), bezOrezu.prvky.find(p => p.id === P[0].id)); } }
+}
+{ // nárožná krokva nakreslená od začiatku nárožného väzníka začne tam, kde sa mu končí horný pás
+  const m = valbovyKoniec({}), PN = druh(m, 'PN')[0], x = tvary(m).find(x => x.p.id === PN.id), u = smer(PN), od = [PN.a[0], PN.a[1]], po = [PN.a[0] + u[0] * (x.tvar.S[1] + 1500), PN.a[1] + u[1] * (x.tvar.S[1] + 1500)]; m.prvky = m.prvky.filter(p => !['NK', 'KR'].includes((p.tid || '').replace(/\d.*/, ''))); if (!m.typy.some(t => t.id === 'NK1')) m.typy.push({id: 'NK1', ks: 45, kv: 120}); const n = {...m, prvky: [...m.prvky, {id: 'nk', typ: 'krov', ...KAM, a: od, b: po, tid: 'NK1'}]}, P = konceNaVaznikoch(n, ['nk']).find(p => p.id === 'nk'), d = Math.hypot(P.a[0] - PN.a[0], P.a[1] - PN.a[1]); chk('nárožná krokva začne na konci horného pásu nárožného', blizko(d, x.tvar.S[1], 1) && J(P.b) === J(po), [d, x.tvar.S, P]);
+}
+console.log('NÁMETKY A KROKVY: OK ' + ok + ' · ZLE ' + zle); process.exitCode = zle ? 1 : 0;

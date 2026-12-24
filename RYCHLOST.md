@@ -53,7 +53,7 @@ Najviac času zaberali presné začiatky a pomocné čiary, rady s rôznymi rozo
 
 ## Otvorenie projektu (24. 12.)
 Používateľ: „pozri sa mi na to, že teraz po tvojich úpravách sa oneskorene objavujú či načítavajú prvky“. Namerané na jeho počítači pred opravou: textúry sa kreslili 1,5 s, karta pripravovala povrchy ďalších 1,2 s a súbory appky chodili v 27 kolách po sebe.
-- **Model hneď, bohatý vzhľad potom:** projekt sa ukáže v jednoduchých farbách; textúry a tiene sa pripravia na pozadí a doplnia naraz (`textury.js`, `scena.js` odev). Stránka na ne nikdy nečaká.
+- **Model hneď, bohatý vzhľad potom:** projekt sa ukáže v jednoduchých farbách; textúry sa pripravia na pozadí a doplnia naraz (`textury.js`, `scena.js` odev). Stránka na ne nikdy nečaká.
 - **Textúry sú hotové obrázky** (`app/textury/`, kreslí ich `tools/textury.mjs`), v prehliadači sa už nepočítajú.
 - **Súbory naraz:** po prihlásení si prehliadač vypýta všetky súbory prostredia naraz (`app/predcitanie.js`); na prihlasovacej strane len jej vlastné. Zoznam stráži kontrola.
-- **Pri kreslení a ťahaní sa tiene nepočítajú** – kus v ruke je čistý, tieň sa doplní po položení.
+- **Tiene v 3D nie sú** (24. 12. používateľ: „tieto fľaky v 3D ma hnevajú“) – ubudli aj tri prechody kreslenia. Karta, ktorej bohatý vzhľad trvá nad 45 ms na snímok, dostane jednoduchý.

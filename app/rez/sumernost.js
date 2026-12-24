@@ -2,7 +2,7 @@
 //   Zapnutá: každá zmena sa urobí aj zrkadlovo – uzol, koniec prúta, lom a koniec pásu, väznica (dvojica v rovnakej výške), nový aj zmazaný prút, výšky. Uzol na osi sa rozdelí: ľavý prút ide doľava, pravý doprava, zvislý ostane.
 //   Čo na druhej strane náprotivok nemá, sa zmení samo. Platí len pod súmernou strechou. Voľbu si pamätá počítač (skratky.js), predvolene je vypnutá.
 // Vlastník: tento súbor; zvonka osX(x) → s osi | null (nesúmerný), zmenaSumerne(m, x, q, s, z, chytit, znova(m)), zrkadlo(p), naprotivok(P, i) → index | -1, naprotiKusom(x, [drevo…], o) → [drevo…], zmazLomSumerne(m, x, q, znova).
-import {nastavStyk, DRUHY, typVModeli, vyplnX, zapisVypln, fZ, prePas} from './druhy.js';
+import {nastavStyk, DRUHY, typVModeli, vyplnX, zapisVypln, fZ, prePas, zmenCely} from './druhy.js';
 import {rovnaky, rovnakyKoniec} from '../model/pruty.js';
 import {rozdelUzol} from '../model/vyplnZlomov.js';
 
@@ -36,6 +36,7 @@ function druhy(x, q, o) {
 export function zmenaSumerne(m, x, q, s, z, chytit, znova) {
   const o = osX(x); if (o == null) return D(x).zmena(m, x, q, s, z, chytit);
   if (q.vlastnost) return D(x).zmena(m, x, q, s, z, chytit);      // číslo typu platí na oboch stranách
+  if (q.cely) { const P = vyplnX(x), j = naprotivok(P, q.i); return zmenCely(m, x, q, s, j < 0 ? null : {p: P[j], os: fZ(x, o)}); }
   const naOsi = Math.abs(q.s - o) <= TOL;
   if (naOsi && q.uzol) { const d = Math.abs(s - o), {S0, S1} = x.tvar.W; if (o - d < S0 || o + d > S1) return false; const f0 = fZ(x, q.s), jeTu = k => k[1] === q.uzol && Math.abs(k[0] - f0) < 1e-6;
     zapisVypln(typVModeli(m, x), vyplnX(x).map(p => { const r = {...p}; for (const [k, i] of [['a', 'b'], ['b', 'a']]) if (jeTu(p[k])) { const f = p[i][0] - f0, zn = Math.abs(f) < 1e-3 ? 0 : Math.sign(f); r[k] = [fZ(x, o + zn * d), ...p[k].slice(1)]; } return r; })); return true; }

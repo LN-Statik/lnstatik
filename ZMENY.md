@@ -1,6 +1,17 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 10:52 – vzdialenosti hneď pri kreslení krovu a presné číslo, námetok sa vždy oreže k nosnému a nárožnému, otočenie väzníka koncom, 3D bez tieňov, rez: celý prút, začiatok úkosu, rovnomerné miesta len ukázané
+- `app/zakazka/zaciatokKrovu.js, klavesyPloche.js` (nové), `kreslenie.js, prichytenie.js, prichytenieKrovu.js, vodiace.js` → prvý bod na odkvape meria od rohu okraja strechy a od susedov, Tab + číslo; pomocná čiara roh nemá; v 3D je bod na hrane presne pod kurzorom (ukazovalo o 344 mm viac); klávesy patria ploche, keď sa myš vráti z panela
+- `app/model/nadvaznost.js` (`orezNaNosnom`), `vaznik.js, tvarVaznika.js, kontrolaVaznikov.js`, `app/zakazka/krovSoStrechou.js, kreslenieKrovu.js, pravyKrov.js, pamatKrovu.js` → námetok a nárožný sa celý oreže po bok nosného, aj keď je čiara dlhšia alebo sa kus otočí a skopíruje; popod úžľabie pokračuje
+- `app/model/koniecKrokvy.js` (nové), `kolizie.js` (`prienik`) → krokva na väzníkoch skončí na boku väzníka, ktorý ju nemá ako pustiť
+- `app/zakazka/uchopyKrovu.js, kreslenie.js` → koniec potiahnutý nabok kus otočí okolo druhého konca; s orto drží smer
+- `app/zakazka/tiene.js` (zmazané), `scena.js, model3d.js, povrchy.js, textury.js` → 3D bez tieňov
+- `app/zakazka/susedia.js`, `styl.css` → pri čísle vzdialenosti už nie je „+“; nový kus otvorí klávesa +
+- `app/rez/druhy.js, sumernost.js, presne.js, prichytenie.js, rez.js, kresba.js, bok.js`, `app/model/rovnomerne.js`, `skratky.js` → stred vybratého prúta posunie celý prút, chytí sa začiatok úkosu, rovnomerné miesta sa len ukážu (vzdialenosť v pravom paneli)
+- `app/model/steny.js` → roh dvoch stien ostane plný, aj keď jedna presahuje po vonkajšie líce
+- testy `nametky, cisla-krovu`; podrobne `git log 3d93a79..`
+
 ## 2026-12-24 08:58 – podhľad jedným tvarom pre celú strechu (aj nárožné a námetky, oblúk ostane), voľné kreslenie s číslami od stien, úpravy strechy po nakreslení berú krov so sebou
 - `app/model/podhlad.js` (nové), `tvarVaznika.js, vaznik.js`, `app/projekt/model.js`, `app/rez/podhladRezu.js` (nové), `rez.js, druhy.js, bok.js` → tvar dolného pásu môže patriť celej streche; každý kus si z neho berie svoj rez
 - `app/model/vzdialenosti.js`, `app/zakazka/mieryKladenia.js, okolieVybrateho.js`, `app/prvky/obdlznik.js` (nové), `susedia.js, kreslenie.js, uchopyNaPloche.js, stlp.js, komin.js, zaklady.js, strop.js, stresneOkno.js` → čísla od stien pri kladení a okolo vybratého prvku, body na bokoch menia rozmer, natočenie podľa steny
@@ -632,9 +643,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 
 ## 2026-12-21 09:26 – Test: obraz pred porovnaním sa ustáli (nestabilná kontrola ľavého ťahania v 2D); poučenie v RIADENIE.md – nahrávať len po zelených testoch
 - (len dokumenty)
-
-## 2026-12-21 09:20 – Vzhľad stien a pomúrnice podľa zmeraných hodnôt starej appky (bez textúr): 3D stena priesvitná sivá, pomúrnica sivohnedá, svetlo a tóny ako predtým; 2D presné farby pôdorysu bez svetla
-- `app/zakazka/materialy.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/scena.js`
-- `app/zakazka/zakazka.js`

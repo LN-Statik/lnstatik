@@ -40,11 +40,11 @@ function spocitajTelesa(steny) {
 }
 
 // koniec k ('a' | 'b') steny w: null = rovný koniec, inak funkcia (časť) → [Q, v] = priamka líca druhej steny, na ktorej koniec leží
-// roh, v ktorom konce nie sú v jednom bode (každá stena skončila na líci druhej – 22. 12. používateľ: „zase vyšla naša známa chyba“): osi sa stretnú kúsok za oboma koncami → roh L v ich priesečníku
+// roh, v ktorom konce nie sú v jednom bode (každá stena skončila na líci druhej – 22. 12. používateľ: „zase vyšla naša známa chyba“): osi sa stretnú kúsok za oboma koncami → roh L v ich priesečníku; rovnako, keď jedna presahuje až po vonkajšie líce a druhá začína v jej osi (inak by sa skrátili obe a roh ostal prázdny)
 function rohVedla(w, k, von, o, uo, steny) {
   const P = w[k], volny = Q => !steny.some(s => s !== w && s !== o && s.pd === w.pd && (rovnake(s.a, Q, TOL) || rovnake(s.b, Q, TOL)));
   for (const kO of ['a', 'b']) { const Q = o[kO], X = priesecnik(P, von, Q, uo); if (!X || Math.hypot(X[0] - P[0], X[1] - P[1]) > w.t + o.t) continue; const dw = skalar(odcitaj(X, P), von), dO = skalar(odcitaj(X, Q), kO === 'b' ? uo : [-uo[0], -uo[1]]);
-    if (dw >= -TOL && dw <= o.t / 2 + TOL && dO >= -TOL && dO <= w.t / 2 + TOL && volny(P) && volny(Q)) return {kO, X}; }
+    if (Math.abs(dw) <= o.t / 2 + TOL && Math.abs(dO) <= w.t / 2 + TOL && (Math.min(dw, dO) >= -TOL || Math.max(dw, dO) <= TOL) && volny(P) && volny(Q)) return {kO, X}; }
   return null;
 }
 function styk(w, k, u, steny) {

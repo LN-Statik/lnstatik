@@ -8,6 +8,7 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 - **Dlhší:** od podpery diagonála do stredu horného pásu a odtiaľ k päte koncovej zvislice.
 - **Zdvihnutý koniec** (odkvap vyššie): zvislica nad podperou a diagonála od jej päty; krátky zdvihnutý má jednu diagonálu k vrchu koncovej zvislice.
 - Nový kus **nepreberá ručne upravený tvar** zo starších pokusov, ktoré v projekte už nič nepoužíva. Tvar typu sa dá vrátiť tlačidlami „Výplň znova automaticky“ a „Pásy znova podľa strechy“.
+- **Vždy sa oreže k nosnému a nárožnému** (24. 12.: „nemôže rezivo takto trčať do reziva“): horný pás, dolný pás aj zvislica skončia na jeho boku, pod uhlom úkosom – aj keď je čiara nakreslená ďalej alebo sa strecha zmení. Horný pás môže ísť ponad znížený nosný ďalej, keď sa klikne zreteľne za neho (150 mm a viac) alebo sa zadá „Horný pás za nosným“. Cez úžľabie námetok prechádza popod.
 - Dolný pás skrátený v reze tak, že **nedočiahne na nosný väzník**, nahlási kontrola (23. 12. používateľ: „sú tie neštandardné námetky… na to si sa pozrel?“) a jedným klikom vráti tvar podľa strechy všetkým kusom typu.
 
 ## Rôzne výšky odkvapov a typ s horným pásom
@@ -28,7 +29,9 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 - **Pätka z jedného kusa** (23. 12.: „ak je tam iba kúsok reziva, to nie je dobre“): krátky vodorovný koniec zdvihnutého dolného pásu nad stenou nie je samostatný kus, šikmý pás ide až po koniec a na podpere má vodorovný zárez. Zárez najviac do polovice výšky pásu (STN EN 1995-1-1, 6.5.2; medza v národnej prílohe OVERIŤ).
 - **Uzol ide vždy celý** (23. 12.: „ak sú 3 v jednom, tak nech to ide spolu… ak tam jednu nechcem, tak vymažem“): ťahanie bodu posunie všetky prúty, ktoré sa v ňom stretávajú; kto ide celý a kto sa zareže, sa pri tom nemení.
 - **Krajná diagonála a koncová zvislica** majú bod na vonkajšej hrane (23. 12.: „pri krajnej diagonále majú bod na kraji… vedel som si to ku kraju pekne doladiť a presne osadiť“); ostatné prúty uzla sa oprú o ich vnútorný bok.
-- **Rovnomerne** rozdelí uzly medzi zlomami a podperami na rovnaké polia; bez výberu celú výplň, s výberom len vybraté prúty.
+- **Rovnomerné miesta** (24. 12.: „iba naznačí, kde by boli symetrické body.. buď to využijem, alebo nie.. automatické rozmiestnenie samé od seba nechcem“): zapnuté ukážu na oboch pásoch značky, ktoré delia pole medzi pevnými miestami (konce, zlomy, podpery, koncová zvislica) na rovnaké diely približne po zadanej vzdialenosti. Dajú sa chytiť, výplň sa nemení (`app/model/rovnomerne.js`).
+- **Celý prút** (24. 12.: „neviem naraz posunúť celý prvok, teda oba konce naraz“): bodka v strede vybratého prúta posunie oba konce po ich pásoch; čo je s ním v uzle, ide s ním; so súmernosťou aj druhá strana – uzol na osi sa rozdelí.
+- **Začiatok úkosu** (24. 12.: „neviem sa chytiť konca úkosu“) je záchytné miesto pre prút, zvislicu aj meranie. Výplň ide najďalej po kratší bok zrezaného konca.
 - **Úkosy** sa značia ako na výrobných výkresoch: pás od kratšieho boku po dlhší, šikmé čiarky = rez vidno spredu, vodorovné = rez je na zadnej strane (`app/model/znackyUkosov.js`).
 - **Os súmernosti:** zmena, výber aj Delete platia pre obe strany a obe sa vyznačia; keď náprotivok nie je, vyznačí sa a zmení len jeden kus. Shift + klik = viac kusov naraz.
 - **Delenie prepravnou výškou:** malý zvyšok nad delením čiapku nemá, väzník je hore rovno zrezaný a vrch sa doplní na stavbe – tak to má na výrobných výkresoch 5 typov (zvyšok 194 – 239 mm, 25 kusov); najnižšia skutočná čiapka má 350 mm. Panel povie, koľko vrchu ostalo bez čiapky, a „Deliť nižšie, s čiapkou“ nájde výšku, pri ktorej sa zloží.
@@ -56,9 +59,11 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 ## Kreslenie a úprava (platí pre väzníky aj klasický krov)
 23. 12. používateľ: „orto nie vždy fungovali, záchytné body boli čudné a vždy iné, hlavne ak som už niečo pridal a chcel upraviť“.
 - **Orto je vždy rovno.** Bod pod kurzorom, ktorý leží vedľa, určí len dĺžku (vedie k nemu vodiaca čiara), smer nezmení. Nárožný, nárožná a úžľabná krokva idú po hrane strechy, orto ich nemení.
-- **Záchytné body majú poradie** (`zakazka/prichytenieKrovu.js`): 1. rohy domu a čiary používateľa, 2. stredy strán, osi priečnych stien, hrebeň a nárožia, 3. líca, odkvap, podpery, 4. hotový krov (až pri druhom bode). To isté miesto kurzora chytí vždy ten istý bod, aj keď pribudnú väzníky. Číslo pri kurzore je vzdialenosť od rohu domu.
+- **Záchytné body majú poradie** (`zakazka/prichytenieKrovu.js`): 1. rohy domu a čiary používateľa, 2. stredy strán, osi priečnych stien, hrebeň a nárožia, 3. líca, odkvap, podpery, 4. hotový krov (až pri druhom bode). To isté miesto kurzora chytí vždy ten istý bod, aj keď pribudnú väzníky. Číslo pri kurzore je vzdialenosť od rohu hrany, po ktorej kurzor ide (pri krove okraj strechy).
 - **Vodiaca čiara** ide len z bodu, pri ktorom kurzor postál.
 - **Ťahanie konca:** za kurzorom ide koniec, ktorý vidno. Kde ho niečo drží, ostane stáť a popis to povie (po okraj strechy, po zlom strechy, na pomúrnici, na PN1, kratší nejde) – model sa vtedy nezmení. Príliš krátky väzník sa neuloží.
+- **Otočenie** (24. 12.: „neviem otočiť väzník“): koniec potiahnutý ďalej od čiary kusa (viac ako 14 px) ho otočí okolo druhého konca; konce ostanú na okraji strechy a na nosnom, popis ukáže uhol. Orto smer drží.
+- **Prvý bod na odkvape** ukáže vzdialenosť od rohu okraja strechy a od najbližších väzníkov; Tab prepína, číslo + Enter alebo klik položí presne. Meria sa po čiare, po ktorej ide kurzor – pomocná čiara roh nemá.
 - **Ťahanie stredu** posúva nabok; z čiar chytá len rovnobežné, susedný väzník nie.
 - Stráži `kreslenie-krovu.test.mjs` (náhodné kurzory, celé dráhy koncov, obrazovka 2D aj 3D).
 

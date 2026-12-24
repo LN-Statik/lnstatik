@@ -40,10 +40,10 @@ try {
   }
   chk('žiadna chyba v konzole', !S.chyby.length, S.chyby);
 } finally { await S.zavri(); }
-{ // model je hneď v jednoduchých materiáloch, bohatý vzhľad príde sám a stránka naň nečaká; vybraté a kreslené ostáva bez tieňa
-  const T = await skusobna({sirka: 1000, vyska: 640, pohlad: '3d', tiene: true, model: {prvky: [...DOM, {id: 'no1', typ: 'nosnik', ...KAM, a: [0, 3000], b: [L, 3000], s: [140, 200], mat: 'drevo', ref: 'vrch', od: 'steny', z: 300, ul: 200}]}});
+{ // model je hneď v jednoduchých materiáloch, bohatý vzhľad príde sám a stránka naň nečaká; tiene sa nekreslia (24. 12. používateľ: „tieto fľaky v 3D ma hnevajú“)
+  const T = await skusobna({sirka: 1000, vyska: 640, pohlad: '3d', bohato: true, model: {prvky: [...DOM, {id: 'no1', typ: 'nosnik', ...KAM, a: [0, 3000], b: [L, 3000], s: [140, 200], mat: 'drevo', ref: 'vrch', od: 'steny', z: 300, ul: 200}]}});
   try { const kluc = id => T.p.evaluate(id => { const o = window.__P.m3.objekty().find(o => o.userData.id === id); return o.material.customProgramCacheKey().slice(0, 12); }, id), mapa = () => T.p.evaluate(() => { const o = window.__P.m3.objekty().find(o => o.material.map); return !!o && o.material.map.image.width; });
-    for (let i = 0; i < 80 && !/^povrch/.test(await kluc('no1')); i++) await T.pockaj(150); chk('bohatý vzhľad: drevo dostane kresbu', /^povrch drev/.test(await kluc('no1')), await kluc('no1')); chk('bohatý vzhľad: murivo má obrázok', await mapa() > 500, await mapa()); await T.vyber(['no1']); await T.pockaj(80); chk('vybraté ostáva jednoduché (bez tieňa zo starého miesta)', !/^povrch/.test(await kluc('no1')), await kluc('no1')); chk('bohatý vzhľad bez chyby v konzole', !T.chyby.length, T.chyby);
+    for (let i = 0; i < 80 && !/^povrch/.test(await kluc('no1')); i++) await T.pockaj(150); chk('bohatý vzhľad: drevo dostane kresbu', /^povrch drev/.test(await kluc('no1')), await kluc('no1')); chk('bohatý vzhľad: murivo má obrázok', await mapa() > 500, await mapa()); await T.vyber(['no1']); await T.pockaj(80); chk('v 3D nič nevrhá ani neprijíma tieň', await T.p.evaluate(() => { let o = window.__P.SC.vrstva; while (o.parent) o = o.parent; let n = 0; o.traverse(q => { if (q.castShadow || q.receiveShadow) n++; }); return n; }) === 0); chk('vybraté ostáva jednoduché', !/^povrch/.test(await kluc('no1')), await kluc('no1')); chk('bohatý vzhľad bez chyby v konzole', !T.chyby.length, T.chyby);
   } finally { await T.zavri(); }
 }
 console.log(`VOĽNÉ KRESLENIE: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

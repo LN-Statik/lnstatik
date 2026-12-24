@@ -436,6 +436,8 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-sumernost.plna{stroke-opacity:.3}
 .rz-novy{fill:none;stroke:#C75A6E;stroke-opacity:.4}
 .rz-os{fill:none;stroke:#F2F4F6;stroke-width:1.2}
+.rz-miesto{fill:none;stroke:#7FA6F5;stroke-width:1.6;pointer-events:none}
+.rz-miesto.pod{stroke:#16181B;stroke-width:4}
 .rz-vod{fill:none;stroke:#AFB8C2;stroke-opacity:.45}
 .rz-bod{fill:#16181B;stroke:#C9D1DC}
 .rz-znacka{fill:none;stroke:#F2D46B;stroke-width:1.4;stroke-linejoin:round}
@@ -899,11 +901,9 @@ i.zpn-x{display:block}
 .zp-presahy button{cursor:pointer;transition:color .12s}
 .zp-presahy button:hover{color:#F1F2F4}
 .zp-presahy input{width:44px;outline:0;color:#fff;background:#17191D;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
-/* vzdialenosti vybratého väzníka k susedom a „+“ na nový kus; pás s novými kusmi */
-.zp-sus > *{display:flex;align-items:center;gap:1px;padding:0 1px 0 5px;background:rgba(16,18,20,.82);color:#A9B3BF}
+/* vzdialenosti vybratého väzníka k susedom; pás s novými kusmi */
+.zp-sus > *{display:flex;align-items:center;padding:0 5px;background:rgba(16,18,20,.82);color:#A9B3BF}
 .zp-sus button{padding:0;border:0;background:none;color:inherit;font:inherit}
-.zp-sus .zp-plus{width:18px;height:18px;border-radius:5px;font-size:14px;line-height:16px}
-.zp-sus .zp-plus:hover{background:rgba(255,255,255,.1)}
 .zp-sus input{height:16px;padding:0 3px;border:0;border-radius:4px;font:inherit;text-align:center}
 .zp-kopie{flex-wrap:nowrap}
 .zp-medzi{display:flex;align-items:center;gap:2px;margin-left:4px;padding:0 4px 0 12px;border-left:1px solid rgba(255,255,255,.08);color:#8A96A3;font-size:10.5px;font-weight:600;white-space:nowrap}
