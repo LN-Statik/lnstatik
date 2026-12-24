@@ -4,7 +4,7 @@
 //   Veniec a základ sú liate v celku: v rohu ani v styku stien nesmie byť škára ani čiara (23. 12. používateľ: „takéto čiary na venci v rohu nechcem mať v 3D ani vlastne nikde“). Líce majú spoločné so stenou – že vidno vždy veniec a nič nebliká, dáva odsadenie priesvitnej steny (materialy.js).
 // Vlastník: tento súbor; zvonka kresliBeton(c) – c dáva model3d.js (c.murivo = telesaMuriva, c.telesa = telesaModelu).
 import * as THREE from '../vendor/three.module.min.js';
-import {obrys} from '../model/obrys.js';
+import {obrysyTelies} from '../model/obrys.js';
 import {plocha, jednotkovy, odcitaj} from '../model/rovina.js';
 import {idTelesa} from '../model/liatyBeton.js';
 import {poleNosnikov} from '../model/stropDoska.js';
@@ -22,12 +22,6 @@ function doska({B, diery = [], z0, z1}) {
 }
 const ciary = (H, z) => H.flatMap(([a, b]) => [...a, z, ...b, z]).map(v => v * 0.001), obvod = B => B.map((a, i) => [a, B[(i + 1) % B.length]]);
 
-// čo z telies vidno, keď sú vedľa seba (veniec, pás, múrik): boky, vodorovné hrany hore a dole, zvislé hrany v rohoch. Kde sa výška mení (stupeň), je vidno len ten stupeň, inak nič.
-function obrysyTelies(K) {
-  const pre = (k, f) => { const L = [k, ...K.filter(q => q !== k && f(q))]; return obrys(L.map(q => q.B))[0]; };
-  return K.map(k => { const vsetky = pre(k, q => q.z0 < k.z1 && q.z1 > k.z0), plne = pre(k, q => q.z0 <= k.z0 && q.z1 >= k.z1), je = new Set(vsetky.rohy.map(String)), vedla = K.filter(q => q !== k && q.z0 < k.z1 && q.z1 > k.z0), od = Math.min(k.z1, ...vedla.map(q => q.z0)), po = Math.max(k.z0, ...vedla.map(q => q.z1));
-    return {hrany: plne.hrany, horne: pre(k, q => q.z1 === k.z1).hrany, dolne: pre(k, q => q.z0 === k.z0).hrany, zvisle: [...vsetky.rohy.map(r => [r, k.z0, k.z1]), ...plne.rohy.filter(r => !je.has(String(r))).flatMap(r => [[r, k.z0, od], [r, po, k.z1]])].filter(([, a, b]) => b - a > 1)}; });
-}
 export function kresliBeton(c) {
   // plné teleso má aj po vybratí len hrany, ktoré naozaj vidno – skryté by presvitali cez dosku nad ním (23. 12. používateľ: „a tu je tiež nejaká anomália“)
   const {MAT, HRANA} = c, v2d = c.pohlad === '2d', hrana = (id, zaklad, plne = !v2d) => c.vyber(id) ? plne ? HRANA.vyberDreva : HRANA.vyber : c.zle(id) ? HRANA.kolizia : c.nad(id) ? HRANA.nad : zaklad;

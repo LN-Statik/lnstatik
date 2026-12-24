@@ -1,4 +1,4 @@
-// Okno a dvere na obrazovke: ukážem na stenu, vidím otvor s kótami k rohu, stene alebo susednému otvoru; klik = vložené, ďalší klik ďalší. Číslo + Enter = presná vzdialenosť od bližšej strany, Tab = pánty na druhú stranu.
+// Okno a dvere na obrazovke: ukážem na stenu, vidím otvor s kótami k rohu, stene alebo susednému otvoru; klik = vložené, ďalší klik ďalší. Číslo + Enter = presná vzdialenosť od bližšej strany, Tab = od druhej; v strede steny, medzery a úseku sa chytí presne.
 //   Otvor je časť steny (model/otvory.js), preto nemá vlastný prvok – vybratý má id „stena:o1“ a jeho panel dáva vyberOtvorov(). Úchopy: zakazka/uchopyOtvorov.js.
 // Vlastník: tento súbor; zvonka OTVOR_UI (nástroje okno, dvere), vyberOtvorov(c, ids, zmiesane) → riadky panelu (c.konce = názvy začiatku a konca steny v pohľade na stenu, meria sa po ráme), panelNastroja(d, voľby, daj, kde?) → riadky nástroja (kde 'von' | 'dnu' = stena je známa), vlozOtvor(model, stena, {…}) → návrh nového otvoru, nazovOtvoru(o), kotyVybrateho(m, id) → kóty jedného vybratého otvoru.
 import {h} from '../spolocne/ui.js';
@@ -6,14 +6,14 @@ import {cast, dvojica, hodnota, pole, prepinac, seg, spolocne, dalsie} from '../
 import {mriezkaVzorov, nazovVzoru} from '../zakazka/vzoryStien.js';
 import {ramOtvoru, zmenRam} from '../model/ramOtvoru.js';
 import {PONUKA, OTVOR, OTVOR_DNU, idOtvoru, pridajOtvor, najdiOtvor, zmenOtvor} from '../model/otvory.js';
-import {stenaPod, miesto, osad, odstupy, kotyOtvoru, smery} from '../model/miestoOtvoru.js';
+import {stenaPod, miesto, osad, odstupy, usekyLica, kotyOtvoru, smery} from '../model/miestoOtvoru.js';
 import {vonkajsia} from '../model/drevostena.js';
 import {castPrekladu} from './murivo.js';
 import {jeDrevena, typSteny, vyskaPrekladu} from '../model/typSteny.js';
 import {rolaSteny} from '../model/rolaSteny.js';
-import {odcitaj, plus, jednotkovy, skalar} from '../model/rovina.js';
+import {odcitaj, plus, jednotkovy} from '../model/rovina.js';
 
-const mm = v => Math.round(v).toLocaleString('sk-SK'), DOSAH = 400, PRI_PX = 14;      // mm: v pôdoryse sa stena chytí aj kúsok vedľa; px: chytený bod je pri kurzore
+const mm = v => Math.round(v).toLocaleString('sk-SK'), DOSAH = 400, PRI_PX = 12;      // mm: v pôdoryse sa stena chytí aj kúsok vedľa; px: na toľko sa otvor chytí stredu alebo úseku
 export const nazovOtvoru = o => o.d === 'okno' ? 'Okno' : 'Dvere';
 const KRIDLA = {okno: [['1', '1'], ['2', '2'], ['0', 'Pevné']], dvere: [['1', '1'], ['2', '2'], ['s', 'Posuvné'], ['0', 'Otvor', 'len otvor bez dverí']]}, zKr = v => v === 's' ? 's' : +v;
 // ľavé dvere = pánty vľavo pri pohľade zo strany, kam sa otvárajú
@@ -33,29 +33,30 @@ function riadkyRozmeru(d, H, daj) {
 export function panelNastroja(d, o, daj, kde = null) {
   const sada = q => (kde || q.kde) === 'dnu' ? q.dnu : q, rozmer = fn => daj(q => { const c = {...q, ...sada(q)}; fn(c); for (const k of ['w', 'h', 'p']) sada(q)[k] = c[k]; q.kr = c.kr; });
   return [cast('Rozmer'), kde ? null : seg('V stene', o.kde, [['von', 'Obvodová'], ['dnu', 'Vnútorná']], v => daj(q => { q.kde = v; }), 'data-kde'), ...riadkyRozmeru(d, {...o, ...sada(o)}, rozmer),
-    d === 'dvere' && o.kr === 1 ? seg('Pánty', o.ruka, [['l', 'Ľavé'], ['p', 'Pravé']], v => daj(q => { q.ruka = v; }), 'data-ruka') : null, cast('Vkladanie'), pole('Krok posunu', o.krok, 'mm', v => daj(q => { q.krok = v; }), {max: 1000})].filter(Boolean);
+    d === 'dvere' && o.kr === 1 ? seg('Pánty', o.ruka, [['l', 'Ľavé'], ['p', 'Pravé']], v => daj(q => { q.ruka = v; }), 'data-ruka') : null, cast('Vkladanie'), pole('Krok posunu', o.krok, 'mm', v => daj(q => { q.krok = v; }), {max: 1000}),
+    pole('Rozdeliť stenu na', o.useky || null, 'úsekov', v => daj(q => { q.useky = v || 0; }), {prazdne: true, max: 20, placeholder: '–'})].filter(Boolean);
 }
 const nastroj = d => ({
-  moznosti: {...OTVOR[d], dnu: {...OTVOR_DNU[d]}, kde: 'von', ruka: 'l', krok: 10}, bezCiary: true,
+  moznosti: {...OTVOR[d], dnu: {...OTVOR_DNU[d]}, kde: 'von', ruka: 'l', krok: 10}, bezCiary: true, volny: true,      // miesto si nájde sám – rohy, hrany a stredy iných prvkov sa pri ňom nechytajú (24. 12. používateľ: „vyskakujú nejaké čierne body, neviem načo“)
   panel: c => panelNastroja(d, c.o, fn => c.K.nastav(M => fn(M[d]))),
-  tab: o => { o.ruka = o.ruka === 'l' ? 'p' : 'l'; },
-  navrh: (c, body, K) => poloz(c, d, K, null),
-  cislo: (c, body, K, L) => poloz(c, d, K, L), cisloHned: true,
+  tab: o => { o.druha = !o.druha; },      // číslo platí pre druhú stranu; pánty: Shift + koliesko (druhyNastrojov.js) alebo panel
+  navrh(c) { const N = c.cislo >= 0 ? poloz(c, d, c.cislo) : null; return N && !N.chyba ? N : poloz(c, d, null); },
+  cislo: (c, body, K, L) => poloz(c, d, L), cisloHned: true,
 });
-// otvor v stene pod kurzorom; L = napísaná vzdialenosť od bližšej strany (inak podľa kurzora)
-function poloz(c, d, K, L) {
+// otvor v stene pod kurzorom; L = napísaná vzdialenosť (inak podľa kurzora)
+function poloz(c, d, L) {
   const m = c.m, pd = w => m.podlazia.find(x => x.id === w.pd) || m.podlazia[0], steny = m.prvky.filter(p => p.typ === 'stena' && c.Z.viditelny(p, 'stena') && (c.pohlad === '3d' || pd(p) === c.pd)), luc = c.luc(), X = luc && stenaPod(steny, luc, w => pd(w).z, DOSAH); if (!X) return {chyba: 'Ukáž na stenu.'};
-  // chytený bod platí, len keď je na stene pri kurzore – v 3D sa cez priesvitnú stenu chytá aj hrana pri podlahe za ňou a okno by skočilo o metre
-  const {w, strana} = X, u = jednotkovy(odcitaj(w.b, w.a)), s = skalar(odcitaj(K, w.a), u), chytene = c.chytene && Math.abs(s - X.s) <= c.naMm(PRI_PX, [...plus(w.a, u, X.s), pd(w).z]); return vlozOtvor(m, w, {d, o: c.o, strana, s: chytene ? s : X.s, L, chytene});
+  const {w, strana, s} = X, u = jednotkovy(odcitaj(w.b, w.a)); return vlozOtvor(m, w, {d, o: c.o, strana, s, L, dosah: c.naMm(PRI_PX, [...plus(w.a, u, s), pd(w).z])});
 }
-// nový otvor so stredom v s: {prvky, ids, o, D (odstupy), koty, popis, hotovo} | {chyba} – pôdorys, 3D aj pohľad na stenu
-//   strana = na ktorej strane steny sa meria (miestoOtvoru.js), str = kam sa otvára
-export function vlozOtvor(m, w, {d, o: volby, strana, str = strana, s: kde, L = null, chytene = false}) {
-  const M = miesto(m.prvky, m.typy, m.podlazia, w), {ruka: r, krok, dnu, kde: _, ...rozmer} = volby, vonku = rolaSteny(w, m.prvky.filter(p => p.typ === 'stena'), m.typy).vonku, nova = {...w}, o = pridajOtvor(nova, {d, s: 0, ...rozmer, ...(vonku ? {} : dnu), zav: zavPodla(r, str), str});
-  let s = osad(M, o, kde - o.w / 2, {krok: chytene ? 1 : krok, strana, stred: !chytene}); if (s == null) return {chyba: nazovOtvoru(o) + ' ' + mm(o.w) + ' sa sem nezmestí.'};
-  if (L != null) { const D = odstupy(M, {...o, s}, strana), chce = D.l.d <= D.p.d ? D.l.s + L : D.p.s - L - o.w; s = osad(M, o, chce, {krok: 0, stred: false}); if (Math.abs(s - chce) > 1) return {chyba: 'Vo vzdialenosti ' + mm(L) + ' sa ' + nazovOtvoru(o).toLowerCase() + ' nezmestí.'}; }
-  o.s = s; const D = odstupy(M, o, strana), blizsie = D.l.d <= D.p.d ? D.l : D.p, OD = {roh: 'od rohu', stena: 'od steny', otvor: 'od otvoru'};
-  return {prvky: m.prvky.map(p => p === w ? nova : p), ids: [idOtvoru(w, o)], hotovo: true, o, D, koty: kotyOtvoru(M, o, strana), popis: mm(o.w) + ' × ' + mm(o.h) + ' · ' + mm(blizsie.d) + ' ' + OD[blizsie.co]};
+// nový otvor so stredom v s: {prvky, ids, o, D (odstupy), koty, miery [{v (smer k tomu, od čoho sa meria), B (kraj otvoru), d, akt (túto určí číslo)}…], von (smer od steny ku kótam), pri (čoho sa chytil), useky [{s, X, co}…] (steny rozdelenej na úseky), popis, hotovo} | {chyba} – pôdorys, 3D aj pohľad na stenu
+//   strana = na ktorej strane steny sa meria (miestoOtvoru.js), str = kam sa otvára, dosah = mm, na ktoré sa chytí stredu a úseku, L = napísaná vzdialenosť od bližšej strany (o.druha: od druhej), presne = stred presne v s
+export function vlozOtvor(m, w, {d, o: volby, strana, str = strana, s: kde, L = null, dosah, presne = false}) {
+  const M = miesto(m.prvky, m.typy, m.podlazia, w), {ruka: r, krok, dnu, kde: _, druha, useky = 0, ...rozmer} = volby, vonku = rolaSteny(w, m.prvky.filter(p => p.typ === 'stena'), m.typy).vonku, nova = {...w}, o = pridajOtvor(nova, {d, s: 0, ...rozmer, ...(vonku ? {} : dnu), zav: zavPodla(r, str), str});
+  const R = osad(M, o, kde - o.w / 2, {krok: presne ? 0 : krok, strana, stred: dosah, useky}); if (!R) return {chyba: nazovOtvoru(o) + ' ' + mm(o.w) + ' sa sem nezmestí.'};
+  const D0 = odstupy(M, {...o, s: R.s}, strana), od = D0.l.d <= D0.p.d === !druha ? 'l' : 'p'; let {s, pri} = R;
+  if (L != null) { const chce = od === 'l' ? D0.l.s + L : D0.p.s - L - o.w, P = osad(M, o, chce, {krok: 0}); if (Math.abs(P.s - chce) > 1) return {chyba: 'Vo vzdialenosti ' + mm(L) + ' sa ' + nazovOtvoru(o).toLowerCase() + ' nezmestí.'}; s = P.s; pri = null; }
+  o.s = s; const D = odstupy(M, o, strana), na = q => plus(plus(w.a, M.u, q), M.n, strana * w.t / 2), miery = [['l', o.s, -1], ['p', o.s + o.w, 1]].map(([k, kraj, zn]) => ({v: [M.u[0] * zn, M.u[1] * zn], B: na(kraj), d: D[k].d, akt: k === od})), OD = {roh: 'od rohu', stena: 'od steny', otvor: 'od otvoru'};
+  return {prvky: m.prvky.map(p => p === w ? nova : p), ids: [idOtvoru(w, o)], hotovo: true, o, D, koty: kotyOtvoru(M, o, strana), miery, von: [M.n[0] * strana, M.n[1] * strana], pri, useky: useky > 1 ? usekyLica(M, o.s + o.w / 2, strana, useky).map(q => ({...q, X: na(q.s)})) : [], popis: mm(o.w) + ' × ' + mm(o.h) + ' · ' + mm(D[od].d) + ' ' + OD[D[od].co] + (pri ? ' · ' + pri : '')};
 }
 export const OTVOR_UI = {typ: 'otvor', nazov: 'Otvor', nastroje: {okno: nastroj('okno'), dvere: nastroj('dvere')}};
 

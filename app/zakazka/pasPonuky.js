@@ -1,4 +1,4 @@
-// Pás ponuky nad dolnou lištou: „aj na 23 rovnakých [Enter]“, „Celý rad: 18 väzníkov po 900 [Enter]“. Je jeden a stojí vždy na tom istom mieste; čo v ňom je a čo spraví Enter, vie ten, kto ponúka (app/spoje/ponuka.js, ponuka.js).
+// Pás ponuky pri spojoch nad dolnou lištou: „aj na 23 rovnakých [Enter]“. Stojí vždy na tom istom mieste; čo v ňom je a čo spraví Enter, vie ten, kto ponúka (app/spoje/ponuka.js).
 // Vlastník: tento súbor; zvonka pasPonuky(plocha) → {ukaz(kto, kľúč | null, () => [obsah], potvrd?) (kľúč null = nič neponúka; s rovnakým kľúčom sa znova nekreslí), zrus()}.
 import {h, vymen} from '../spolocne/ui.js';
 

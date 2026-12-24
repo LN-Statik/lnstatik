@@ -2,7 +2,7 @@
 //   presah ťahaním len jednému kusu, posun nosného aj s tým, čo na ňom stojí, dva kliky = jeden kus, vzdialenosti k susedom a nové kusy vedľa, značka krokvy.
 import {uchopyKrovu, navrhPrvkuKrovu, popisPrvkuKrovu} from '../../app/zakazka/uchopyKrovu.js';
 import {posunKusy} from '../../app/zakazka/posunKrovu.js';
-import {ponukaValby} from '../../app/zakazka/ponukyKrovu.js';
+import {doplnValbu} from './valbove-konce.mjs';
 import {vzdialenosti, rovnomerne, kopieVedla, posunNa} from '../../app/zakazka/kopieVedla.js';
 import {drevaModelu} from '../../app/model/dreva.js';
 import {susedia} from '../../app/model/susedia.js';
@@ -25,7 +25,7 @@ for (const uloz of ['sp', 'hp']) for (const k of ['a', 'b']) {      // presah
 chk('nezmyselný presah sa pri otvorení zahodí', (() => { const m = sedlo('sp'); m.prvky.find(p => p.id === 'v1').hpp = 'x'; return !('hpp' in doplnModel({cislo: 'T', model: m}).model.prvky.find(p => p.id === 'v1')); })());
 
 { // posun nosného väzníka valby
-  const m = model([30, 30, 30, 30], 'sp', [V('v1', [2200, -150], [2200, 6150], 'V2'), V('v2', [3200, -150], [3200, 6150], 'V2'), V('v3', [4200, -150], [4200, 6150], 'V2')]), W = ponukaValby(m, {...PREDVOLENE.vaznik}, {pd: 'p1', hl: 'h1'}); m.prvky = W.prvky; m.typy = W.typy; const druh = (M, d) => M.prvky.filter(p => predpona(p.tid || '') === d), na = (M, p) => nosnyPriKonci(M.prvky, M.typy, p, 'b');
+  const m = model([30, 30, 30, 30], 'sp', [V('v1', [2200, -150], [2200, 6150], 'V2'), V('v2', [3200, -150], [3200, 6150], 'V2'), V('v3', [4200, -150], [4200, 6150], 'V2')]), W = doplnValbu(m, {...PREDVOLENE.vaznik}, {pd: 'p1', hl: 'h1'}); m.prvky = W.prvky; m.typy = W.typy; const druh = (M, d) => M.prvky.filter(p => predpona(p.tid || '') === d), na = (M, p) => nosnyPriKonci(M.prvky, M.typy, p, 'b');
   chk('valba: má nárožné, námetky aj krokvy', druh(m, 'PN').length === 2 && druh(m, 'N').length > 4 && druh(m, 'KR').length > 0, W.text);
   for (const d of [300, -400, 700]) { const M = kopia(m), v1 = M.prvky.find(p => p.id === 'v1'), prec = posunKusy(M, [v1], () => { v1.a[0] += d; v1.b[0] += d; }), PN = druh(M, 'PN'), N = druh(M, 'N'); chk('posun ' + d + ': nárožné končia na boku nosného', PN.every(p => { const n = na(M, p); return n && n.id === 'v1' && Math.abs(n.d) <= NA_BOKU; }), PN.map(p => na(M, p)));
     chk('posun ' + d + ': každý námetok má nosný', N.every(p => { const n = na(M, p); return n && Math.abs(n.d) <= NA_BOKU; }), N.filter(p => { const n = na(M, p); return !n || Math.abs(n.d) > NA_BOKU; })); chk('posun ' + d + ': zaniknuté naozaj nie sú', prec.every(id => !M.prvky.some(p => p.id === id)) && M.prvky.length === m.prvky.length - prec.length);

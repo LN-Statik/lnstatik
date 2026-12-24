@@ -1,12 +1,13 @@
 // Podklad väzby (väzníka aj klasického krovu): čo je na čiare v pôdoryse nad ňou (strecha) a pod ňou (steny, pomúrnice).
 // Vlastník: tento súbor; zvonka VODOROVNE, rozsah, rozsahPasu, obrysNaCiare, usekyStrechy, naCiare, poOkraj, podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId, všetky?) → [{B, z (vrch), zs (vrch steny), pom, drevena?, nosnik? (id), zd? (jeho spodok), mat?}] (steny, pomúrnice, nosníky; všetky = aj nosníky nižšie ako koruna stien), pd(id)}.
-import {odcitaj, jednotkovy, kolmy, plus, skalar, orez} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, orez, vObryse} from './rovina.js';
 import {plochyStrechy, presahHrany} from './strecha.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
 import {vyskyNosnika} from './nosnik.js';
 import {jeDrevena} from './typSteny.js';
 
+const PRI_DOME = 600;      // mm: koniec väzby najviac toľko od obrysu domu je pri ňom (hrúbka obvodovej steny s rezervou)
 export const EPS = 0.5, VODOROVNE = 1e-3;      // sklon rezu strechou, ktorý je ešte vodorovný: pootočený dom má rohy na celé mm, takže väzník pod valbou s ňou nie je presne rovnobežný
 // ── priamka a mnohouholník: rozsah s, kde čiara P + s·u (od0 ≤ s ≤ po0) leží v B (aj nevypuklý – od prvého po posledný bod), alebo null
 export function rozsah(P, u, od0, po0, B) {
@@ -39,10 +40,10 @@ export function usekyStrechy(P, u, od0, po0, plochy, kde = null) {
 }
 // podpora na čiare väzby (k > 0: pod pásom širokým 2·k): s0…s1 = miesto uloženia, w0…w1 = stena pod ním; null = čiara cez ňu nejde
 export function naCiare(P, u, od, po, o, k = 0) { const kde = B => k ? rozsahPasu(P, u, k, od, po, B) : rozsah(P, u, od, po, B), r = kde(o.B); if (!r || r[1] - r[0] <= 1) return null; const w = kde(o.stena) || r; return {s0: r[0], s1: r[1], w0: w[0], w1: w[1], z: o.z, zs: o.zs, pom: o.pom, id: o.id, ...(o.nosnik ? {nosnik: o.nosnik, zd: o.zd, mat: o.mat} : {})}; }
-// strecha nad väzbou P…L predĺžená až po jej okraj: čiara sa predĺži, ak strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy a koniec ostane, kde je nakreslený); kde ako pri úsekoch
-export function poOkraj(P, u, L, nad, kde = null) {
-  const E = 2 * Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) + 500, U = usekyStrechy(P, u, -E, L + E, nad.plochy, kde); if (!U) return null;
-  const od = U[0][0] > -E + 1 ? U[0][0] : 0, po = U[U.length - 1][1] < L + E - 1 ? U[U.length - 1][1] : L;
+// strecha nad väzbou P…L predĺžená až po jej okraj: čiara sa predĺži, ak je jej koniec pri obryse domu alebo za ním (hlbšie vnútri domu väzba naozaj končí – 24. 12. skutočný dom: väzník nakreslený po vnútornú stenu sa natiahol o 2,8 m) a strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy); mimo toho ostane koniec, kde je nakreslený; kde ako pri úsekoch; uprav = kde sa pri kúte skončí väzník (kutPresahu.js)
+export function poOkraj(P, u, L, nad, kde = null, uprav = U => U) {
+  const E = 2 * Math.max(...nad.r.hrany.map((_, i) => presahHrany(nad.r, i))) + 500, U0 = usekyStrechy(P, u, -E, L + E, nad.plochy, kde), U = U0 && uprav(U0); if (!U) return null;
+  const priObryse = s => !vObryse(nad.r.body, plus(P, u, s)), od = U[0][0] > -E + 1 && priObryse(-PRI_DOME) ? U[0][0] : 0, po = U[U.length - 1][1] < L + E - 1 && priObryse(L + PRI_DOME) ? U[U.length - 1][1] : L;
   return U.map(x => [Math.max(x[0], od), Math.min(x[1], po), x[2], x[3]]).filter(x => x[1] - x[0] > EPS);
 }
 

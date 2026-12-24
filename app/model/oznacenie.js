@@ -33,7 +33,7 @@ const mm = v => Math.round(v).toLocaleString('sk-SK'), des = v => String(v).repl
 const vystuz = v => [v.n + ' ø' + v.d + ', strmienky ø' + v.ds + ' po ' + mm(v.as)], BETON = {ocel: 'Oceľový', beton: 'ŽB', drevo: 'Drevený'};
 
 const DRUHY = {      // druh prvku → riadky textu; k = {m, V (drevá), pd (podlažie)}
-  stlp(p, k) { const f = profil(p.pf), v = mm(vyskaStlpa(p, k.pd)); return [BETON[p.mat || 'drevo'] + ' stĺp ' + (f ? f.n : p.kruh ? 'ø' + mm(p.s[0]) : x(...p.s)), [p.c, 'výška ' + v].filter(Boolean).join(', ')]; },
+  stlp(p, k) { const f = profil(p.pf), v = mm(vyskaStlpa(p, k.pd, k.m.prvky)); return [BETON[p.mat || 'drevo'] + ' stĺp ' + (f ? f.n : p.kruh ? 'ø' + mm(p.s[0]) : x(...p.s)), [p.c, 'výška ' + v].filter(Boolean).join(', ')]; },
   nosnik(p) { const f = profil(p.pf); return [BETON[p.mat] + (p.mat === 'beton' ? ' prievlak ' : ' nosník ') + (f ? f.n : x(...p.s)), [p.c, 'dĺžka ' + mm(dlzka(odcitaj(p.b, p.a)))].filter(Boolean).join(', ')]; },
   patka: (p, k) => ['Základová pätka ' + p.s.map(mm).join(' × ') + ' × ' + mm(p.v), p.c + ', základová škára ' + textVysky(k.pd.z - skara(p, vrchZakladu(k.m.prvky, p)))], zpas: (p, k) => zaklad(p, p, k), zven: (p, k) => veniec(p, k),
   zdoska: (p, k) => ['Základová doska hr. ' + mm(p.v), p.c + ', horná hrana ' + textVysky(k.pd.z - p.z)],

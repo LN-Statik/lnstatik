@@ -39,7 +39,8 @@ function kusyKrovu(x, zR) {      // zR = výška rezu alebo null → {pod: [], r
 }
 function kusyTelies(H, zR) {      // zvislé hranoly: steny z jedného materiálu so spoločným obrysom, murovaná stena s otvormi má pri reze časti okolo nich
   const G = new Map(), out = {pod: [], rez: [], nad: []}, L = zR == null ? H : H.flatMap(k => k.casti ? k.casti.map(c => ({...k, ...c})) : [k]);
-  for (const k of L) { const kde = zR == null || k.z1 <= zR ? 'pod' : k.z0 >= zR ? 'nad' : 'rez', kl = kde + '|' + (SPOLOCNY_OBRYS(k) ? [k.druh, kde === 'rez' ? srafaSteny(k.w) || '' : k.z1].join('|') : k.id + '|' + k.z1); (G.get(kl) || G.set(kl, {kde, L: []}).get(kl)).L.push(k); }
+  for (const k of L) { const kde = zR == null || k.z1 <= zR ? 'pod' : k.z0 >= zR ? 'nad' : 'rez'; if (k.pata && kde !== 'rez') continue;      // čo zo steny ide pod podlahu, zakrýva podlaha; vidno ju, len keď ju reže rovina základov
+    const kl = kde + '|' + (SPOLOCNY_OBRYS(k) ? [k.druh, kde === 'rez' ? srafaSteny(k.w) || '' : k.z1].join('|') : k.id + '|' + k.z1); (G.get(kl) || G.set(kl, {kde, L: []}).get(kl)).L.push(k); }
   for (const {kde, L: K} of G.values()) { const O = obrys(K.map(k => k.B)), znama = K[0].druh === 'stena' || K[0].druh === 'pom' ? K[0].druh : 'teleso'; out[kde].push({druh: K[0].druh, id: K[0].w.id, idy: K.map(k => k.w.id), tr: znama + (kde === 'rez' ? 'Rez' : ''), vypln: K.map(k => k.B), hrany: O.flatMap(o => o.hrany), casti: K.flatMap(k => casti(k.B)), hore: () => K[0].z1, z: K[0].z1, ...(kde === 'rez' && K[0].druh === 'stena' && srafaSteny(K[0].w) ? {srafa: srafaSteny(K[0].w)} : {})}); }
   return out;
 }

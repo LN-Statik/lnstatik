@@ -6,12 +6,14 @@
 //   tvar = {z0 (spodok), S:[od, do] po čiare (celý), W (rozsah dolného pásu a osi pásov – pruty.js), H:[[s, z]…] (vrch horného pásu), G (spodok dolného pásu), R (strecha), pruty:[{d:'hp'|'dp'|'di'|'zv', B:[[s, z]…]}], uzly:{h:[{s, z}], d:[{s, z}]}}; s = vzdialenosť od bodu a, z = absolútna výška (mm)
 import {odcitaj, jednotkovy, kolmy, skalar, vektorovy, dlzka} from './rovina.js';
 import {podklady} from './podklad.js';
+import {medzeVKutoch} from './kutPresahu.js';
 import {platnePruty} from './pruty.js';
 import {platneSpoje} from './delenie.js';
 import {tvarVaznika} from './tvarVaznika.js';
+import {stojiVCeste} from './zaNosnym.js';
 import {predpona, vrstvy, hrubkaVaznika, POLOVICNE} from './druhy.js';
 import {ocisluj} from './cislovanie.js';
-import {nosnyPriKonci, orezNaNosnom, NA_BOKU} from './nadvaznost.js';
+import {nosnyPriKonci, pozdlzSteny, orezNaNosnom, NA_BOKU} from './nadvaznost.js';
 import {pamat} from './pamat.js';
 import {VYROBNE_POLE} from './vyplnNametku.js';
 
@@ -33,12 +35,12 @@ export function platnyVaznik(p) { for (const k of Object.values(PRESAH)) if (!(N
 
 export function vazniky(prvky, typy, podlazia) {
   const V = prvky.filter(p => p.typ === 'vaznik'); if (!V.length) return [];
-  const {strechaNad, opory} = podklady(prvky, podlazia), hotove = new Map();
-  // väzník uložený na inom: koniec na boku nosného je vnútorný (nepredlžuje sa po okraj strechy); bez steny leží tak vysoko ako nosný
-  const naBoku = (p, k) => { if (predpona(p.tid) !== 'V') return null; const n = nosnyPriKonci(V, typy, p, k); return n && Math.abs(n.d) <= NA_BOKU ? n.id : null; };
+  const {strechaNad, opory} = podklady(prvky, podlazia), hotove = new Map(), kuty = medzeVKutoch(V, p => hrubkaVaznika(typVaznika(typy, p.tid), p), (p, u, L) => strechaNad(p.pd, p.a, u, 0, L));
+  // väzník uložený na inom: koniec na boku nosného je vnútorný (nepredlžuje sa po okraj strechy); bez steny leží tak vysoko ako nosný. Aj námetok môže začínať na boku väzníka (pri kúte dvoch krídel), hore končí vždy na nosnom.
+  const naBoku = (p, k, nad) => { const cely = predpona(p.tid) === 'V'; if (!cely && k === 'b') return null; const n = nosnyPriKonci(V, typy, p, k); return n && Math.abs(n.d) <= NA_BOKU && (cely || !nad || !pozdlzSteny(V.find(v => v.id === n.id), nad.r.body)) ? n.id : null; };
   const vazba = p0 => { if (hotove.has(p0.id)) return hotove.get(p0.id); hotove.set(p0.id, null);      // null = práve sa počíta (dva väzníky opreté o seba navzájom)
-    const e = odcitaj(p0.b, p0.a), u = jednotkovy(e), typ = typVaznika(typy, p0.tid), nad = strechaNad(p0.pd, p0.a, u, 0, dlzka(e)), orez = nad && POLOVICNE.has(predpona(p0.tid)) ? orezNaNosnom(V, typy, p0, nad.plochy) : null, p = orez ? {...p0, rb: undefined, ...orez} : p0, L = dlzka(odcitaj(p.b, p.a)), O = nad ? opory(nad.pd).filter(o => naPriamke(p.a, u, o.B)) : [], na = [naBoku(p, 'a'), naBoku(p, 'b')];
-    const Z = na.map(id => id && vazba(V.find(q => q.id === id))).filter(x => x && x.tvar).map(x => x.tvar.z0), kon = {ra: p.ra, rb: p.rb, nosne: na.map(Boolean), vyskaNosnych: Z.length ? Math.max(...Z) : nad && !O.length ? vyskaVedla(p.a, u, L, opory(nad.pd)) : null}, n = vrstvy(typ, p);
+    const e = odcitaj(p0.b, p0.a), u = jednotkovy(e), typ = typVaznika(typy, p0.tid), nad = strechaNad(p0.pd, p0.a, u, 0, dlzka(e)), orez = nad && POLOVICNE.has(predpona(p0.tid)) ? orezNaNosnom(V, typy, p0, nad.plochy) : null, p = orez ? {...p0, rb: undefined, ...orez} : p0, L = dlzka(odcitaj(p.b, p.a)), O = nad ? opory(nad.pd).filter(o => naPriamke(p.a, u, o.B)) : [], na = [naBoku(p, 'a', nad), naBoku(p, 'b')];
+    const Z = na.map(id => id && vazba(V.find(q => q.id === id))).filter(x => x && x.tvar).map(x => x.tvar.z0), kon = {ra: p.ra, rb: p.rb, medze: kuty.get(p0.id), nosne: na.map(Boolean), vyskaNosnych: Z.length ? Math.max(...Z) : nad && !O.length ? vyskaVedla(p.a, u, L, opory(nad.pd)) : null}, n = vrstvy(typ, p); if (nad && POLOVICNE.has(predpona(p.tid))) kon.stop = stojiVCeste(p, u, L, {...typ, t: typ.t * n, ...(p.za >= 0 ? {za: p.za} : {})}, nad.plochy, V, vazba);
     const x = {p: p0, typ, u, n: kolmy(u), sirka: hrubkaVaznika(typ, p), vrstiev: n, ...(orez ? {orez} : {}), ...tvarRaz(JSON.stringify([p.a, p.b, p.za, p.hpv, p.hpp, n, kon, typ, nad && [nad.z, nad.r], O]), () => hotovy(p, u, L, typ, n, nad, O, kon))}; hotove.set(p0.id, x); return x; };
   const out = V.map(vazba); ocisluj(out, typy); return out;
 }

@@ -60,13 +60,13 @@ export function akcie(sk, R) {
     stav: async () => pouzi('.spj-stav, .spj-pocet, .spj-plus', stlac), panel: async () => { await vyberSpoje(); return pouzi('.rp input, .rp select', upravPole); },
   };
   naPloche.push([7, 'spoje', async () => { if (!await p.evaluate(() => window.__P.SP.st.zapnute)) { await stlacJeden('[data-rezim=spoje]'); await sk.pockaj(150); } let k = vyber(Object.keys(SPOJE)); if (['vymena', 'zmaz', 'panel'].includes(k) && !await suSpoje()) k = 'navrh'; const t = await SPOJE[k](); if (R() < 0.35) await stlacJeden('[data-rezim=model]'); return k + (t ? ' ' + t : ''); }]);
-  // ── ponuky pri kreslení krovu: kurzor nad strechou, prípadne číslo, potom Enter, tlačidlo, Esc alebo klik vedľa – aj viac ponúk za sebou (rad → valba → rovnaké miesta)
-  const ponuka = async () => {
-    const k = vyber(['vaznik', 'vaznik', 'vaznik', 'krov', 'panel']), [x, y, X, Y] = dom(await M()), co = []; await sk.nastroj(k); if (R() < 0.3) await pouzi('.rp .rp-seg button', stlac);
-    for (let i = cele(1, 4); i > 0; i--) { const s = await sk.px([x + (X - x) * R(), y + (Y - y) * R()], 2800); if (!naMape(s)) break; await p.mouse.move(...s); await sk.pockaj(20); if (R() < 0.35) await p.keyboard.type(vyber(['1500', '2100', '1000', '40', '99999', '12,5']));
-      const t = await p.evaluate(() => { const e = document.querySelector('.zp-ponuka'); return e && !e.hidden ? e.textContent.slice(0, 12) : ''; }), r = R(); if (r < 0.6) await klavesa('Enter'); else if (r < 0.72) await p.evaluate(() => { const e = document.querySelector('.zp-ponuka'); if (e && !e.hidden) e.querySelector('button').click(); }); else if (r < 0.85) await klavesa('Escape'); else await p.mouse.click(...s); co.push(t || 'nič'); await sk.pockaj(20); }
+  // ── celý kus krovu: kurzor nad strechou, prípadne číslo, potom dva kliky, Enter, Esc alebo klik inam; aj s rovnomernými miestami a radom
+  const celyKus = async () => {
+    const k = vyber(['vaznik', 'vaznik', 'vaznik', 'krov', 'vaznica', 'panel']), [x, y, X, Y] = dom(await M()), co = []; await sk.nastroj(k); if (R() < 0.5) await pouzi('.rp .rp-seg button', stlac); if (R() < 0.3) await stlacJeden('[data-prepinac="Rovnomerne"]');
+    for (let i = cele(1, 4); i > 0; i--) { const s = await sk.px([x + (X - x) * R(), y + (Y - y) * R()], 2800); if (!naMape(s)) break; await p.mouse.move(...s); await sk.pockaj(20); if (R() < 0.35) { await p.keyboard.type(vyber(['1500', '2100', '1000', '40', '99999', '12,5'])); if (R() < 0.2) await klavesa('Tab'); await klavesa('Enter'); }
+      const r = R(); if (r < 0.55) { await p.mouse.click(...s); await p.mouse.click(...s); co.push('dva kliky'); } else if (r < 0.75) { await p.mouse.click(...s); await klavesa('Enter'); co.push('klik a Enter'); } else if (r < 0.85) { await klavesa('Escape'); co.push('Esc'); } else { await p.mouse.click(...s); co.push('klik'); } await sk.pockaj(20); }
     await koniec(); return k + ' ' + co.join(' → '); };
-  naPloche.push([8, 'ponuka', ponuka]);
+  naPloche.push([8, 'celý kus', celyKus]);
   // ── drevená stena: dvojklik v 2D aj 3D otvorí pohľad na ňu
   naPloche.push([5, 'pohľad na stenu', async () => { const S = (await M()).prvky.filter(q => q.typ === 'stena' && q.tid); if (!S.length) return 'nič'; await klavesa('Escape'); await klavesa('Escape'); const w = vyber(S), v3d = R() < 0.6; await sk.pohlad(v3d ? '3d' : '2d'); const s = await sk.px(na(w.a, w.b, 0.2 + 0.6 * R()), v3d ? w.v * (0.2 + 0.7 * R()) : 0); if (!naMape(s)) return 'mimo'; await p.mouse.move(...s); await p.mouse.click(...s, {count: 2, clickCount: 2}); await sk.pockaj(200); return w.id + ' ' + v3d; }]);
   // kreslenie kusov v pohľade na stenu: nástroj, pár klikov do steny, prípadne číslo, Tab, Shift

@@ -33,7 +33,9 @@ const stenyHranola = ({B, z0, z1}) => [B.map(q => [q[0], q[1], z0]), B.map(q => 
 function telesa(Z, G, v, {na, h0, h1, len = null}) {
   const pdv = v.druh === 'podorys' ? Z.pd(v.pd) : Z.pd(G.x.p.pd), je = p => Z.pd(p.pd) === pdv, {hranoly, murivo, krov} = Z.telesa(), out = [], daj = (o, steny) => { const Q = steny.map(V => V.map(na)), P = plosky(Q); if (!P.length) return; const b = obal(P.flatMap(p => p.B)), H = Q.flat().map(q => q[2]); if (b[2] - b[0] > 0 && b[3] - b[1] > 0) out.push({...o, P, o: b, h: [Math.min(...H), Math.max(...H)]}); };      // h = odkiaľ pokiaľ siaha do hĺbky
   for (const x of krov) { if (!x.dreva || !x.tvar || x.p.typ === 'stuz' || !je(x.p)) continue; const N = menaKusov(x.dreva); x.dreva.forEach((d, i) => { if (len && !len(d)) return; const jeho = G.x && x.p.id === G.x.p.id, rovno = G.x && !len && Math.abs(vektorovy((d.doska || d).u || x.u, G.x.u)) <= ROVNOBEZNE; if (rovno && !jeho) return; daj({id: x.p.id, druh: x.druh, kus: N[i], vlastne: jeho && (rovno || !!len)}, telesoDreva(d).steny.map(q => q.V)); }); }
-  if (!len) for (const k0 of v.druh === 'podorys' ? hranoly.concat(murivo) : hranoly) if (je(k0.w) && (v.druh !== 'podorys' || ZAKLADY.has(k0.druh) === (v.rez != null && v.rez < 0))) for (const k of k0.casti || [k0]) if (k.B && k.B.length > 2) daj({id: k0.w.id, druh: k0.druh, pri: k0.pri, kus: '', murovane: true}, stenyHranola({...k0, ...k}));
+  // na pôdoryse podlažia nie je nič spod podlahy (zakrýva to ona), v reze základmi sú základy a steny, ktoré na nich stoja
+  const podorys = v.druh === 'podorys', podPodlahou = podorys && v.rez != null && v.rez < 0, patri = k => !podorys || (podPodlahou ? ZAKLADY.has(k.druh) || k.druh === 'stena' : !ZAKLADY.has(k.druh));
+  if (!len) for (const k0 of podorys ? hranoly.concat(murivo) : hranoly) if (je(k0.w) && patri(k0)) for (const k of k0.casti || [k0]) if (k.B && k.B.length > 2 && !(podorys && !podPodlahou && k.z1 <= pdv.z)) daj({id: k0.w.id, druh: k0.druh, pri: k0.pri, kus: '', murovane: true}, stenyHranola({...k0, ...k}));
   return out;
 }
 // mriežka obalov: v okolí bodu len kusy, ktoré ho môžu zakryť

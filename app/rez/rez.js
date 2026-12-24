@@ -3,7 +3,7 @@
 //   Koliesko približuje k bodu, stredné / pravé tlačidlo posúva, dvojklik kolieskom = celý pohľad. Prút: bod → bod, ide za sebou; číslo + Enter = dĺžka; Shift alebo Ctrl = rovno v smere kurzora; Esc ukončí.
 //   Klik na drevo alebo pomúrnicu ho vyberie a panel ukáže jeho nastavenia, Delete zmaže čokoľvek, čo je vybraté alebo v ruke (mazanie.js); vybratý pás má konce, lomy a stredy úsekov (stred = nový lom); uzol alebo väznica: klik zoberie, ďalší klik položí (číslo + Enter = posun, Esc vráti). Zmena patrí typu – platí pre všetky jeho kusy. Dvojklik na väznicu otvorí jej rez.
 // Drevená stena (pohľad na stenu, stena.js) používa to isté okno: jej druh má navyše zrkadlo(x) → 1 | −1 (kam ide os s), okraj {hore, dole, boky} (miesto na kóty, mm), kresli(x, V, D, voľby) → svg, prichyt(x, úchop, [s, z], dosah) → {p, druh, vod, popis}, popis(x, úchop),
-//   zmaz(m, x, výber), panel(…) → riadky nastavení, info(…) → riadky údajov, nastroje {kľúč: {navrh({m, x, o, V, dosah, body, zamok}, [s, z], číslo) → {chyba} | {bod (klikne sa ďalší), znak, popis} | {tvar | skutocne (náhľad = čo v stene pribudne), koty, kotyZ (výška čiary), zvislo? [od, po, s], popis, zmen(m) → výber}, tab?(), cislo?(text) → čo napísané číslo znamená (inak mm)}} (číslo + Enter = vzdialenosť od kraja, výška alebo dĺžka).
+//   zmaz(m, x, výber), panel(…) → riadky nastavení, info(…) → riadky údajov, nastroje {kľúč: {navrh({m, x, o, V, dosah, body, zamok}, [s, z], číslo) → {chyba} | {bod (klikne sa ďalší), znak, popis} | {tvar | skutocne (náhľad = čo v stene pribudne), koty, kotyZ (výška čiary), zvislo? [od, po, s], popis, zmen(m) → výber}, tab?(voľby), cislo?(text) → čo napísané číslo znamená (inak mm)}} (číslo + Enter = vzdialenosť od kraja, výška alebo dĺžka).
 // Vlastník: tento súbor (pohľad, nástroj, výber); kresba.js kreslí, druhy.js mení model, info.js je ľavý panel s údajmi, bok.js pravý s nastaveniami, pudorys.js malý pôdorys. Zvonka rez(plocha, {stav, id, moznosti (voľby nástrojov okno, dvere), naZnacku(značka), naZavri}) → {zavri()} | null (väzba nemá tvar).
 import {h, s, vymen} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
@@ -234,7 +234,7 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naZa
     if (ev.key === 'Delete' || !tah && ev.key === 'Backspace' && nastroj === 'vyber') { ev.preventDefault(); if (tah) zrusTah(); return zmaz(); }
     if (zamkni(ev)) return;
     if (ev.key === 'Tab' && tah && !D().prichyt) { ev.preventDefault(); const n = udaje().length + 1; if (pisane && !napis()) return; tah.udaj = (tah.udaj + (ev.shiftKey ? n - 1 : 1)) % n; return kresliNahlad(); }
-    if (ev.key === 'Tab' && vlastny() && vlastny().tab) { ev.preventDefault(); vlastny().tab(); kresliBok(); return kresliNahlad(); }
+    if (ev.key === 'Tab' && vlastny() && vlastny().tab) { ev.preventDefault(); vlastny().tab(moznosti[nastroj]); kresliBok(); return kresliNahlad(); }
     const a = body[body.length - 1]; if (!tah && !vlastny() && (!jePrut(nastroj) || !a)) return;
     if (/^[0-9]$/.test(ev.key) || (/^[.,]$/.test(ev.key) && !/[.,]/.test(pisane)) || ev.key === '-' && !pisane && tah && tah.udaj) { ev.preventDefault(); pisane += ev.key; return kresliNahlad(); }
     if (ev.key === 'Backspace') { ev.preventDefault(); pisane = pisane.slice(0, -1); return kresliNahlad(); }

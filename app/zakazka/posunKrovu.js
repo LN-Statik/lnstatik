@@ -14,7 +14,7 @@ const smer = p => jednotkovy(odcitaj(p.b, p.a)), vzdialene = (A, B) => dlzka(odc
 export const plochyNad = (m, Pk = podklady(m.prvky, m.podlazia)) => p => (Pk.strechaNad(p.pd, p.a, smer(p), 0, dlzka(odcitaj(p.b, p.a))) || {}).plochy;
 
 // námetok, nárožný a krokva na väzníkoch ukončené ako pri kreslení, keby klik siahal o PREDLZ ďalej | null (nemajú na čom)
-export function akoKreslenie(m, p, Pk) { const typ = m.typy.find(t => t.id === p.tid), X = plus(p.b, smer(p), PREDLZ), k = polovicny(m, m.typy, typ, p.a, X, p.pd, null, Pk); return vzdialene(k.b, X) && !vzdialene(k.a, p.a) ? k : null; }
+export function akoKreslenie(m, p, Pk) { const typ = m.typy.find(t => t.id === p.tid), X = plus(p.b, smer(p), PREDLZ), k = polovicny(m, m.typy, typ, p.a, X, p.pd, null, Pk, true); return vzdialene(k.b, X) && !vzdialene(k.a, p.a) ? k : null; }
 export const ukonci = (p, k) => { if (!k || dlzka(odcitaj(k.b, p.a)) < NAJKRATSI) return false; p.b = k.b; if (k.rb == null) delete p.rb; else p.rb = k.rb; return true; };
 // čo po posune urobiť s koncami kusa | null
 function drzKonce(m, p, Pk) {

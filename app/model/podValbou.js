@@ -1,5 +1,5 @@
-// Horný pás väzníka pod valbou: vodorovný pás leží nižšie o krokvu, ktorá cezeň prejde, a šikmé pásy idú ponad jeho kraje až po nárožie (zmerané na výrobných výkresoch).
-// Vlastník: tento súbor (čistá geometria v reze); zvonka znizena(U) → {C: lomená čiara hornej hrany, spicky: [{s, z (kde by sa stretli strechy), uzol: [s, z], vlavo (šikmý pás je vľavo), k, q}]} (U = [od, do, sklon, posun, o koľko nižšie]; špička = šikmý pás stúpa k vodorovnému pod valbou),
+// Horný pás väzníka pod valbou: vodorovný pás (na dome, ktorý nie je pravouhlý, mierne šikmý ako strecha nad ním) leží nižšie o krokvu, ktorá cezeň prejde, a šikmé pásy idú ponad jeho kraje až po nárožie (zmerané na výrobných výkresoch).
+// Vlastník: tento súbor (čistá geometria v reze); zvonka znizena(U) → {C: lomená čiara hornej hrany, spicky: [{s, z (kde by sa stretli strechy), uzol: [s, z], vlavo (šikmý pás je vľavo), k, q}]} (U = [od, do, sklon, posun, o koľko nižšie, je nižšie o krokvu?, je pod valbou?]; špička = šikmý pás stúpa k vodorovnému pod valbou; pod hrebeňom nie je),
 //   orezVyskou(C, z) (tá istá čiara, ak je celá nižšie), dlhsiPas(B, špička, výška pásu, vpravo, P, u, t, smer nárožia) → {B, rez}, obdlznikPasu(B, vlavo, vpravo) (vodorovný pás na koncoch so špičkou bez pokosu) a kratsiPas(B, špička, výška šikmého pásu).
 import {plus, orez, vektorovy} from './rovina.js';
 import {dlzkaUkosu, rovinaRezu} from './ukosy.js';
@@ -12,7 +12,7 @@ export function znizena(U) {
   for (;;) { X = L.slice(1).map((b, i) => styk(L[i], b)); const d = L.map((_, i) => (i < X.length ? X[i] : po) - (i ? X[i - 1] : od)), i = d.indexOf(Math.min(...d)); if (d[i] >= 1 || L.length < 2) break; L.splice(i, 1); }      // úsek, na ktorý medzi susedmi neostalo miesto, sa vynechá
   const C = [[od, z(L[0], od)], ...X.map((x, i) => [x, Math.min(z(L[i], x), z(L[i + 1], x))]), [po, z(L[L.length - 1], po)]];
   // špička: šikmý pás stúpa k nižšie položenému vodorovnému a presiahne ho až po zlom strechy
-  const spicky = X.flatMap((x, i) => { const [a, b] = [L[i], L[i + 1]], vlavo = b[4] > a[4], m = vlavo ? a : b, v = vlavo ? b : a, s = vlavo ? a[1] : b[0]; return Math.abs(a[4] - b[4]) > ROVNAKO && Math.abs(v[2]) < ROVINA && (vlavo ? m[2] > ROVINA : m[2] < -ROVINA) ? [{s, z: z(m, s), uzol: C[i + 1], vlavo, k: m[2], q: m[3] - m[4]}] : []; });
+  const spicky = X.flatMap((x, i) => { const [a, b] = [L[i], L[i + 1]], vlavo = b[4] > a[4], m = vlavo ? a : b, v = vlavo ? b : a, s = vlavo ? a[1] : b[0]; return Math.abs(a[4] - b[4]) > ROVNAKO && (v[5] || v[6] && Math.abs(v[2]) < ROVINA) && (vlavo ? m[2] - Math.max(0, v[2]) > ROVINA : m[2] - Math.min(0, v[2]) < -ROVINA) ? [{s, z: z(m, s), uzol: C[i + 1], vlavo, k: m[2], q: m[3] - m[4]}] : []; });
   return {C, spicky};
 }
 export function orezVyskou(C, z) {

@@ -6,7 +6,7 @@ import {presahHrany} from '../../app/model/strecha.js';
 import {usekyStrechy, podklady} from '../../app/model/podklad.js';
 import {plochaNad} from '../../app/model/nadvaznost.js';
 import {predpona, hrubkaVaznika} from '../../app/model/druhy.js';
-import {lenCiste} from '../../app/model/ciste.js';
+import {lenCiste} from './ciste.mjs';
 import {navrhKrovu, typTu, rozTu} from '../../app/zakazka/kreslenieKrovu.js';
 
 const TOL = 1, HREBEN = 300, VYSTUPOK = 1200, KRIZOM = 0.3, NAJMENEJ = 300;      // mm: ten istý bod; vodorovný vrch plochy dlhší ako toto je hrebeň; kratší výstupok steny na konci krídla rad nezastaví; hotový väzník najviac o toľko šikmejšie od kolmice je bok krídla; posledné pole pri susednom rade

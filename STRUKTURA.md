@@ -34,7 +34,7 @@ app/
     pasStrechy.js           pás pri kurzore po uzavretí obrysu strechy: sklon, presah, odkvap
     obrazokOdkvapu.js       skutočný rez okrajom strechy v paneli (krokva, HP, SP)
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
-    prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica
+    prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica · hranyPriKurzore.js všetko, čo pri kurzore vidno: rohy a hrany kusov a miesta, kde sa dva kusy krížia (tvary dáva model/hranyKusov.js)
     nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
     projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby
     skladbyKarta.js         skladby na karte Projekt: zoznam, úprava vrstiev, poradie ťahaním
@@ -43,14 +43,14 @@ app/
     oplastenie3d.js         dosky po kusoch, debnenie, obklad, laty a rošty na ploche
     doskyPanel.js           riadky panela pre dosky: strany, formát, kladenie, sponky (stena, väzník, nástroj, vrstva skladby)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
-    kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse · zaciatokKrovu.js vzdialenosti pri prvom bode na odkvape (od rohu, od suseda), dajú sa napísať · klavesyPloche.js klávesy patria ploche, keď sa myš vráti z panela
-    pasPonuky.js            pás ponuky nad dolnou lištou (jeden pre krov aj spoje)
-    ponuka.js               ponuka pri kreslení krovu (zásady a meranie: RYCHLOST.md): bledý návrh a pás s Enter (číslo ho mení, Esc zahodí) · ponukyKrovu.js čo sa ponúkne: celý rad, valbové konce, rovnaké miesta · pamatKrovu.js rozmery a rozostupy ako naposledy (tlačidlo v paneli)
+    kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse · celyKus.js celý kus z jedného miesta nad strechou (tenká čiara pod kurzorom, dva kliky) · zaciatokKrovu.js vzdialenosti pri prvom bode na odkvape (najprv od najbližšieho suseda, od rohu posledná) a rovnomerné miesta medzi susedmi · klavesyPloche.js klávesy patria ploche, keď sa myš vráti z panela
+    pasPonuky.js            pás nad dolnou lištou s ponukou spojov
+    pamatKrovu.js           rozmery a rozostupy krovu ako naposledy (tlačidlo v paneli)
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
     pravyKlasika.js         riadky klasického krovu: časti väzby, hrebeň a koniec krokvy, rad s plnými väzbami, konce väznice
     uchopyKrovu.js          úchopy krovu v pôdoryse: konce po čiare, stred kolmo · posunKrovu.js kus posunutý nabok (úchop stredu, nový rozostup) skončí znova na nosnom väzníku, nároží, v úžľabí alebo v hrebeni
-    krovSoStrechou.js       po úprave strechy (obrys, sklon, štít) sa nakreslený krov prispôsobí sám – volá ho model/stav.js pri každej zmene a ťahanie strechy už v náhľade · narozneSoStrechou.js nárožné, vejár a námetok pri kúte · strechaZaStenou.js stena sa posunula a strecha ostala → tlačidlo Posunúť strechu
-    susedia.js              vzdialenosti vybratého prvku na ploche, dajú sa prepísať; kláves + otvorí pás s kópiami · okolieVybrateho.js odkiaľ sa berú (krov aj ostatné prvky) · kopieVedla.js nové kusy krovu · mieryKladenia.js čísla pri kladení stĺpa, pätky, komína a otvoru
+    krovSoStrechou.js       po úprave strechy (obrys, sklon, štít) sa nakreslený krov prispôsobí sám – volá ho model/stav.js pri každej zmene a ťahanie strechy už v náhľade · narozneSoStrechou.js nárožné, vejár a námetok pri kúte · uzlabneSoStrechou.js úžľabné a krokvy, ktoré pri úžľabí začínajú · strechaZaStenou.js stena sa posunula a strecha ostala → tlačidlo Posunúť strechu
+    susedia.js              vzdialenosti vybratého prvku na ploche, dajú sa prepísať; kláves + otvorí pás s kópiami · okolieVybrateho.js odkiaľ sa berú (krov aj ostatné prvky) · kopieVedla.js nové kusy krovu · mieryNaLici.js prvý bod steny na líci: vzdialenosti na obe strany · mieryKladenia.js čísla pri kladení stĺpa, pätky, komína a otvoru, tabuľka pri kurzore
     uchopyCasti.js          úchopy časti venca a základu pozdĺž steny
     pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka · vzoryStien.js výber rohu, styku a orámovania obrázkom · pamatStien.js štýl steny a rozmery otvorov ako naposledy
     uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
@@ -132,7 +132,7 @@ app/
     ── murovaný dom (rozhodnutia, čísla a zdroje: MUROVANY.md) – KNOW-HOW, časom na server
     murivo.js               murovaná stena: materiál, veniec, preklady a základ ako časti steny, nosné steny, ich telesá · tvarnice.js materiály, hrúbky, moduly · veniec.js betón, výstuž, hmotnosť
     preklady.js             preklad nad otvorom podľa materiálu, hrúbky steny a svetlosti (druh, kusy, dĺžka, uloženie, izolácia)
-    zaklady.js              základový pás pod stenou, pätka, základová doska; základová škára a nezámrzná hĺbka
+    zaklady.js              základový pás pod stenou, pätka, základová doska; základová škára a nezámrzná hĺbka · stojiNa.js na čom stojí stena a stĺp: na podlahe, bez dosky až na základe
     castiPoStene.js         veniec a základ po častiach pozdĺž steny · liatyBeton.js ich časti ako samostatne vyberateľné prvky
     stropDoska.js           murovaný strop: železobetónová doska alebo keramické nosníky s vložkami, veniec v hrúbke stropu
     profily.js              oceľové profily a materiál nosníkov a stĺpov · otoceny.js obdĺžnik prvku otočený v pôdoryse (pätka, stĺp, otvor)
@@ -140,26 +140,26 @@ app/
     ── stuženie väzníkov (druhy, čísla a zdroje: STUZENIA.md) – KNOW-HOW, časom na server
     stuzenie.js             štyri druhy latiek (PZDP, DZDiag, PZDiag, PZHP) po väzníkoch, cez ktoré idú: miesto, dĺžky, nadviazanie, výpis, čo nesedí
     kolizieLatiek.js        latky stuženia v priestore: prienik so stenou, iným drevom a medzi sebou
-    obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše
+    obrys.js                spoločný obrys telies, ktoré sa dotýkajú – v styku stien bez plochy a čiary navyše (aj telesá rôznej výšky)
     strecha.js              strešné roviny z obrysu ľubovoľného tvaru (krídla, úžľabia): sklon / štít / polvalba pri hrane, presah; plochy ako vyberateľné časti
     podklad.js              čo je na čiare väzby nad ňou (strecha) a pod ňou (steny, pomúrnice)
     vaznik.js               väzník: tvar zo strešnej roviny a uloženia (pásy, uzly, výplň), značky
     rad.js                  rad rovnobežných kusov: rozostup ako číslo alebo zoznam polí (1000 5×840 1000), zvyšok na konci / v strede / rovnomerne
-    valba.js                valbový koniec: nárožné, námetky, vejár, krokvy · zmenaObrysu.js čo sa stalo s obrysom strechy (kam išiel roh a strana) · rovnake.js rovnaké rohy strechy (otočené aj zrkadlené) · susedia.js čo je vedľa kusa krovu
+    valba.js                valbový koniec: strany a rohy, pokiaľ siaha nárožie · zmenaObrysu.js čo sa stalo s obrysom strechy (kam išiel roh a strana) · susedia.js čo je vedľa kusa krovu
     vzdialenosti.js         vzdialenosti prvku k okoliu v pôdoryse (steny, stĺpy, nosníky, základy, komín, otvor v strope) – osi alebo hrany
     kontrolaVaznikov.js     čo na väzníkoch nesedí a prečo: veta a tlačidlo s opravou · kontrolaPomurnic.js krov na murive bez pomúrnice
-    ciste.js                čo z navrhnutých kusov ide položiť bez prieniku a bez visiaceho kusu – ostatné ponuka vynechá · predlzPom.js pomúrnice vytiahnuté pod krajný väzník v presahu štítu
+    predlzPom.js            pomúrnice vytiahnuté pod krajný väzník v presahu štítu
     styk.js                 styk diagonál na hrane pásu (kto ide celý, kto sa zareže, čo ide uzlom) – zmerané na skutočných väzníkoch
     tvarVaznika.js          tvar väzníka: pásy (lomy, presahy), uzly, výplň – automatická aj upravená v reze
     druhy.js                čo prvok krovu je podľa predpony typu: V · N · PN · K · KR · NK · P · W · GL
     podValbou.js            horný pás pod valbou: nižší vodorovný, šikmé ponad neho
     zarez.js                zárez vodorovného pásu pod valbou, aby diagonála dosadla celou plochou na šikmý (zmerané na výrobných súboroch: VAZNIKY.md)
     podhlad.js              spoločný tvar spodných pásov celej strechy: výška podľa vzdialenosti od stien, vo valbe sa zatvorí (V, PN aj N)
-    patka.js                pätka zdvihnutého dolného pásu z jedného kusa · vyplnZlomov.js diagonála v každom zlome pásu aj pri vlastnej výplni · rovnomerne.js miesta uzlov rovnako ďaleko od seba (len ukázané)
+    patka.js                pätka zdvihnutého dolného pásu z jedného kusa · vyplnZlomov.js diagonála v každom zlome pásu aj pri vlastnej výplni · rovnomerne.js miesta rovnako ďaleko od seba, najviac po zadanom rastri (len ukázané – uzly v reze aj medzera medzi kusmi krovu)
     vyplnNametku.js         výplň námetku a nárožného väzníka podľa dĺžky (zmerané na výrobných dátach: VAZNIKY.md)
     tvarTypu.js             tvar typu väzníka upravený v reze (pásy, výplň) a návrat na automatický
     podStrechou.js          horný pás orezaný po všetkých rovinách nad sebou · schody.js dolný pás na stenách rôznej výšky
-    nadvaznost.js           pokles pod rovinou, zlomy strechy, skrátenie námetku / nárožného prvku po nosný väzník alebo nárožie · koniecKrokvy.js krokva na väzníkoch skončí na boku väzníka, cez ktorý by išla
+    nadvaznost.js           pokles pod rovinou, zlomy strechy, skrátenie námetku / nárožného prvku po nosný väzník alebo nárožie · zaNosnym.js pokiaľ ide ich horný pás za nosný a čo mu stojí v ceste · kutPresahu.js ktorý kus ide po odkvap v kúte dvoch krídel · koniecKrokvy.js krokva na väzníkoch skončí na boku väzníka, cez ktorý by išla; úžľabnú rozdelí medzi väzníky až tlačidlo
     ukosy.js                zvislé šikmé rezy koncov (nárožie, roh strechy) · znackyUkosov.js ich značky v reze a na výkrese · telesoDreva.js drevo ako uzavreté teleso (steny lícom von, hrany, objem)
     ciapka.js               delenie podľa prepravnej výšky: rezivá pod čiapkou
     delenie.js              delenie pásov na kusy z kupovaného reziva (4 970, 4 470 …) – KNOW-HOW, časom na server
@@ -168,7 +168,7 @@ app/
     znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
     miestaDreva.js          kde má prvok bodky: konce a stred na jeho viditeľnom dreve · miestaZnaciek.js rozmiestnenie značiek tak, aby neležali na iných prvkoch, značkách spojov ani na sebe (plocha aj výkres) · ramy.js miesto, ktoré zaberá popis, značka alebo drevo, a ako hlboko sa prekrývajú
     znackyPrvkov.js         texty v pôdoryse: značka väzby (V1, V1a / V1b), steny (AW01), popis stropu – plocha aj výkresy · znackaOtvoru.js značka okna a dverí
-    hranyStrechy.js         hrany strešných rovín s výškou (prichytenie, pôdorys na výkrese)
+    hranyStrechy.js         hrany strešných rovín s výškou (prichytenie, pôdorys na výkrese) · hranyKusov.js hrany, rohy a steny kusa zhora aj v priestore (chytanie na všetko, čo vidno)
     panel.js                panely v rovine strechy: zavetrovací väzník W, rebrík GL
     pasy.js                 lomené čiary pásov a orezanie dreva medzi ne
     odkvap.js               výška odkvapu od vrchu steny: krokva / HP / SP ↔ výška roviny (dz)
@@ -240,12 +240,12 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
   test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu · panely-rezu.test.mjs údaje vľavo, nastavenia vpravo
-  test/nametky.test.mjs     námetok a krokva sa orežú k tomu, na čom končia · cisla-krovu.test.mjs vzdialenosti pri začiatku, klávesy ploche, otočenie koncom (2D aj 3D)
-  test/kreslenie-krovu.test.mjs orto vždy rovno, stále záchytné body, úchopy po svojej osi, body v reze · krov-so-strechou.test.mjs úpravy strechy po nakreslení krovu (valba, L, sedlo; v appke ťahanie, hlásenie, krok späť)
+  test/nametky.test.mjs     námetok a krokva sa orežú k tomu, na čom končia · krov-detaily.test.mjs detaily krovu zo skutočných striech (koniec vnútri domu, väzník v ceste, úžľabná, krokva pri úžľabí) · cisla-krovu.test.mjs vzdialenosti pri začiatku, klávesy ploche, otočenie koncom (2D aj 3D)
+  test/kreslenie-krovu.test.mjs orto vždy rovno, stále záchytné body, úchopy po svojej osi, body v reze · krov-so-strechou.test.mjs úpravy strechy po nakreslení krovu (valba, L, sedlo; v appke ťahanie, hlásenie, krok späť) · vkladanie.test.mjs okná, dvere a začiatok steny: stred, úseky, číslo na obe strany · chytanie.test.mjs chytanie na hrany, rohy a kríženia všetkého v 2D aj 3D · rychle-kreslenie.test.mjs celý kus dvoma klikmi, poradie vzdialeností, rovnomerné miesta (valbove-konce.mjs, kridlo.mjs a ciste.mjs postavia krov pre testy)
   test/lista.test.mjs       dolná lišta: poradie nástrojov, pevné miesta, rýchle voľby s hviezdičkou, koliesko so Shift a Ctrl
   test/rez-uzly.test.mjs    zárez, úkosy, krajný a celý prút, rovnomerné miesta, výber viacerých v reze · rez-uprava.test.mjs úpravy bodov, presné čísla, Delete v reze · mazanie.test.mjs Delete na ploche a výkrese
   test/telesa.test.mjs      každé drevo je uzavreté teleso s presným objemom (kontrola-telies.mjs – aj po každom kroku diagnostiky) · vykres-prepnutie.test.mjs výkres bez čakania, 3D pohľad sa nepohne · prekrytie-listu.mjs čo sa na liste prekrýva
-  test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · ponuky.test.mjs rýchle kreslenie krovu (rad, valba, rovnaké miesta, aj v skúšobni) · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
+  test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stoji-na.test.mjs stena a stĺp bez dosky po základ (3D, výkaz, výkresy) · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/

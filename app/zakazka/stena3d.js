@@ -1,4 +1,4 @@
-// Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa a krídlo – okno modrasté, dvere sivé; 23. 12. používateľ: „v 3D nechaj tak, ako bolo… tam sa mi to páčilo“), značka steny AW01.
+// Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa a krídlo – okno modré, dvere hnedé, 24. 12. používateľ: „nech sa ľahšie zbadá, kde je čo“), značka steny AW01.
 // Drevo zo skladby steny (ostatné vrstvy sa nekreslia): dosky v pôdoryse ako jemné čiary; v 3D dosky a laty kreslí oplastenie3d.js.
 // Vlastník: tento súbor; zvonka doskaVrstvy(stena, vrstva, z) → [teleso…] (celá vrstva s otvormi), kresliSteny(c) (drevené steny a otvory všetkých stien aj murovaných; c dáva model3d.js: čo je vidno, vybraté, v kolízii, materiály a pridaj()).
 import {plus} from '../model/rovina.js';
@@ -56,5 +56,5 @@ export function kresliSteny(c) {
   for (const w of c.prvky) { if (w.typ !== 'stena' || !w.otvory || !c.viditelny(w, druhSteny(w)) || !c.viditelny(w, 'otvor')) continue; const x = ramy.get(w.id), zle = new Set((x ? x.chyby.filter(q => !q.info) : chybyOtvorov(w, ...c.rozsah(w), w.v)).map(q => q.o));
     for (const o of w.otvory) { const id = idOtvoru(w, o), vyb = c.vyber(id) || c.vyber(w.id), hrana = vyb ? HRANA.vyber : zle.has(o.id) ? HRANA.kolizia : c.nad(id) ? HRANA.nad : HRANA.otvor;
       const [T, symbol] = c.daj('n' + JSON.stringify([w.a, w.b, w.t, w.v, w.pom, o, c.z(w), pohlad]), () => { const r = tvarOtvoru(w, o, c.z(w), pohlad); return [tvar(r), r.symbol.length ? tvar({ciary: r.symbol}) : null]; });
-      c.pridaj(T, vyb ? MAT.vyberOtvoru : MAT[o.d], hrana, id, w, 'otvor'); if (symbol) c.pridaj(symbol, null, vyb || hrana !== HRANA.otvor ? hrana : HRANA.symbol, id, w, 'otvor'); } }
+      c.pridaj(T, MAT[(vyb ? 'vyber-' : '') + o.d], hrana, id, w, 'otvor'); if (symbol) c.pridaj(symbol, null, vyb || hrana !== HRANA.otvor ? hrana : HRANA.symbol, id, w, 'otvor'); } }
 }

@@ -115,3 +115,5 @@
 - 24. 12.: do 3D som pridal tiene, hoci v `ZAMER.md` je od 14. 12. „bez tieňov“ – používateľ ich musel odmietnuť dvakrát. Opatrenie: pred novým vzhľadom najprv vyhľadať v `ZAMER.md` a `DIZAJN.md`, či o tom už nerozhodol.
 - 24. 12.: „Rovnomerne rozmiestniť“ som spravil tak, že prvky presunie samo; chcel len vidieť, kde by boli. Opatrenie: pri pomôcke na rozmiestnenie najprv ukázať miesta, zmenu nechať na ňom.
 - 24. 12.: číslo „od rohu“ som skúšal na dome bez pomocných čiar a s okrajom v línii stien – na jeho projekte ukázalo 499 986 mm. Opatrenie: každé meranie skúsiť aj na jeho projekte s pomocnými čiarami a s presahom strechy.
+- 24. 12.: bledé ponuky krovu odmietol 23. 12. (celý rad) aj 24. 12. (valbové konce) – prvý raz som zrušil len tú, na ktorú ukázal. Opatrenie: keď odmietne jeden prípad automatiky, prejsť a navrhnúť na zrušenie všetky rovnakého druhu naraz.
+- 24. 12.: skúška 3D klikala na miesto vo výške steny, hoci človek ukazuje na strechu – test prešiel, no v appke by sa bod chytil inde. Opatrenie: v 3D skúšať kliky na to, čo na tom mieste naozaj vidno.

@@ -2,7 +2,7 @@
 // (21. 12. používateľ: „spojenie rohov… zbytočná časť šrafy a v pôdoryse čiara, čo by tam nemala byť“).
 //   hrany telesa sa rozdelia v miestach styku s inými telesami; časť hrany, za ktorou (o 1 mm von) je iné teleso, je vnútorná → nekreslí sa
 //   zvislá hrana v rohu pôdorysu sa kreslí, len ak je tam skutočný roh spoločného obrysu (nie rovný líc)
-// Vlastník: tento súbor; zvonka obrys(telesa) → pre každé teleso {hrany: [[P, Q]…] (vonkajšie časti hrán), rohy: [bod…] (zvislé hrany)}, vTelese(B, bod, tolerancia) → je bod v mnohouholníku alebo na jeho hrane?
+// Vlastník: tento súbor; zvonka obrys(telesa) → pre každé teleso {hrany: [[P, Q]…] (vonkajšie časti hrán), rohy: [bod…] (zvislé hrany)}, obrysyTelies([{B, z0, z1}…]) (telesá rôznej výšky) → pre každé {hrany (boky po celej výške), boky: [[P, Q, od, do]…] (len ich viditeľné časti – pre priesvitné telesá), horne, dolne, zvisle: [[bod, od, do]…]}, vTelese(B, bod, tolerancia) → je bod v mnohouholníku alebo na jeho hrane?
 // Telesá = mnohouholníky (mm) proti alebo v smere hodín (aj nevypuklé).
 import {odcitaj, jednotkovy, kolmy, plus, plocha, vektorovy} from './rovina.js';
 
@@ -52,4 +52,11 @@ export function obrys(telesa) {
     })());
     return {hrany, rohy};
   });
+}
+// čo z telies vidno, keď sú vedľa seba (veniec, pás, múrik, päta steny): boky, vodorovné hrany hore a dole, zvislé hrany v rohoch. Kde sa výška mení (stupeň), je vidno len ten stupeň, inak nič.
+export function obrysyTelies(K) {
+  const pre = (k, f) => { const L = [k, ...K.filter(q => q !== k && f(q))]; return obrys(L.map(q => q.B))[0]; };
+  return K.map(k => { const vsetky = pre(k, q => q.z0 < k.z1 && q.z1 > k.z0), plne = pre(k, q => q.z0 <= k.z0 && q.z1 >= k.z1), je = new Set(vsetky.rohy.map(String)), vedla = K.filter(q => q !== k && q.z0 < k.z1 && q.z1 > k.z0), od = Math.min(k.z1, ...vedla.map(q => q.z0)), po = Math.max(k.z0, ...vedla.map(q => q.z1));
+    const zn = plocha(k.B) > 0 ? 1 : -1, boky = plne.hrany.flatMap(([P, Q]) => { const von = plus(plus(P, odcitaj(Q, P), 0.5), kolmy(jednotkovy(odcitaj(Q, P))), -zn), za = vedla.filter(q => vTelese(q.B, von)); return (za.length ? [[k.z0, Math.min(...za.map(q => q.z0))], [Math.max(...za.map(q => q.z1)), k.z1]] : [[k.z0, k.z1]]).filter(([a, b]) => b - a > 1).map(([a, b]) => [P, Q, a, b]); });
+    return {hrany: plne.hrany, boky, horne: pre(k, q => q.z1 === k.z1).hrany, dolne: pre(k, q => q.z0 === k.z0).hrany, zvisle: [...vsetky.rohy.map(r => [r, k.z0, k.z1]), ...plne.rohy.filter(r => !je.has(String(r))).flatMap(r => [[r, k.z0, od], [r, po, k.z1]])].filter(([, a, b]) => b - a > 1)}; });
 }

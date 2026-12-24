@@ -43,10 +43,12 @@ function vodiaca(p, {a, smer, zdroje, kolmo, obr, mx, my}) {
 export function bodPriKurzore(C, {p, a = null, pomocky: P, stopa: S, zdroje = [], krok = krokUhla(P), kolmy = null, os = null, zamok = null, chytat = P.prichytenie, kolmoPrv = false, luc = null, obr, mx, my}) {
   const naObraze = (A, B) => { const [x, y] = obr(A), [u, v] = obr(B); return Math.hypot(x - u, y - v); }, hladaj = (q, X, Y, smer = null, lenVSmere = false) => chytat ? chyt(C, {p: q, a, typy: P.typy, obr, mx: X, my: Y, px: DOSAH, luc: q === p ? luc : null, smer, ziskane: S.body, smery: S.smery, kolmoPrv, lenVSmere}) : null;
   const smer = a && (os || !zamok && (kolmy || (krok > 0 ? smerKroku(a, p, krok) : null))); if (smer) return poSmere(smer, kolmy && !os ? 'kolmo' : null);
-  const ch = hladaj(p, mx, my); S.chytene(ch);
+  const ch0 = hladaj(p, mx, my), vodi = () => P.vodiace ? vodiaca(p, {a: zdroje[zdroje.length - 1] || null, smer: null, zdroje: S.body.concat(zdroje), kolmo: P.typy.kolmo, obr, mx, my}) : null;
+  // čo je pri kurzore len vidno (stĺpik v stene), nenakriví kus, ktorý ide rovno: keď je kurzor bližšie k vodiacej čiare, platí ona; pomocné čiary od takých rohov nevznikajú
+  const rovno = ch0 && ch0.len && a && !zamok ? vodi() : null, ch = rovno && (([x, y]) => Math.hypot(x - mx, y - my))(obr(rovno.p)) <= ch0.d ? null : ch0; S.chytene(ch && ch.len ? null : ch);
   if (a && zamok) return podlaZamku(ch && BODOVE.has(ch.druh) ? ch.p : null);
   if (ch) return {p: ch.p, druh: ch.druh, vod: ch.vod, chytene: true, z: ch.z};
-  const w = (P.vodiace ? vodiaca(p, {a: zdroje[zdroje.length - 1] || null, smer: null, zdroje: S.body.concat(zdroje), kolmo: P.typy.kolmo, obr, mx, my}) : null) || medzi(p);
+  const w = rovno || vodi() || medzi(p);
   return w ? {p: w.p, druh: w.druh, vod: w.vod, chytene: false} : {p, druh: null, vod: [], chytene: false};
 
   // stred medzi dvoma prvkami, medzi ktorými je kurzor; dosah v mm podľa smeru, ktorý v pohľade nie je skrátený – v šikmom 3D by sa inak chytalo z veľkej diaľky a inak ako v pôdoryse

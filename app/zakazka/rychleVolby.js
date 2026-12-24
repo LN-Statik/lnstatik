@@ -16,6 +16,7 @@ const sipka = () => s('svg', {viewBox: '0 0 12 12', width: 9, height: 9, 'aria-h
 const LICE_X = {l: 6.5, os: 10, p: 13.5};
 function obrazokPolohy(p) {
   if (p.typ === 'parapet') return h('span', {}, '↥ ' + p.akt); const svg = (...d) => s('svg', {viewBox: '0 0 20 20', width: 20, height: 20, 'aria-hidden': 'true'}, ...d);
+  if (p.typ === 'panty') return svg(s('path', {d: p.akt === 'l' ? 'M4 16V4M4 4a12 12 0 0 1 12 12' : 'M16 16V4M16 4A12 12 0 0 0 4 16', class: 'zv-os'}), s('path', {d: 'M2 16h16', class: 'zv-teleso'}));
   if (p.typ === 'lice') return svg(s('path', {d: 'M6.5 3h7v14h-7z', class: 'zv-teleso'}), s('path', {d: `M${LICE_X[p.akt]} 3v14`, class: 'zv-os'})); return svg(s('path', {d: 'M4 4h12v12H4z', class: 'zv-teleso'}), s('circle', {cx: 4 + p.akt % 3 * 6, cy: 4 + Math.floor(p.akt / 3) * 6, r: 2.9, class: 'zv-bod'}));
 }
 
@@ -32,7 +33,7 @@ export function rychleVolby({K, S, naposledy}) {
     const o = M()[z.volby], R = rozmery(z, o, S.p.model), P = poloha(z, o), L = bezne(D), vonku = D.length < 2 ? [] : D.filter(q => L.includes(q.k) || q === d); if (!R && okno === 'rozmery' && D.length <= BEZNYCH || !P && okno === 'poloha') okno = null;
     vymen(prvok, [h('div', {trieda: 'zv-druhy'}, vonku.map(q => { const b = tl('zv-d' + (q === d ? ' on' : ''), q.n, () => zvolDruh(q), obrazok(q, 22)); b.dataset.druhVolby = q.k; return b; })),
       R || D.length > BEZNYCH ? tl('zv-vel' + (okno === 'rozmery' ? ' on' : ''), (R ? 'rozmer' : 'druh') + ' – klik = všetky' + (R ? '; Ctrl + koliesko na ploche = ďalší' : ''), () => otvor('rozmery'), R ? h('span', {'data-rozmer': ''}, R.text) : null, sipka()) : null,
-      P ? tl('zv-po' + (okno === 'poloha' ? ' on' : ''), (P.L.find(q => q[0] === P.akt) || ['', P.typ])[1] + ' – Shift + koliesko na ploche = ďalšia poloha', () => P.typ === 'lice' ? zmen(z, q => P.daj(q, P.L[(P.L.findIndex(x => x[0] === P.akt) + 1) % P.L.length][0])) : otvor('poloha'), obrazokPolohy(P)) : null,
+      P ? tl('zv-po' + (okno === 'poloha' ? ' on' : ''), (P.L.find(q => q[0] === P.akt) || ['', P.typ])[1] + ' – Shift + koliesko na ploche = ďalšia poloha', () => P.typ === 'lice' || P.typ === 'panty' ? zmen(z, q => P.daj(q, P.L[(P.L.findIndex(x => x[0] === P.akt) + 1) % P.L.length][0])) : otvor('poloha'), obrazokPolohy(P)) : null,
       okno === 'rozmery' ? oknoRozmerov(D, d, z, R, L) : okno === 'poloha' ? oknoPolohy(z, P) : null]);
     if (okno === 'rozmery') for (const e of prvok.querySelectorAll('.zv-zoz .on, .zv-lavy .on')) { const q = e.closest('.zv-zoz, .zv-lavy'); q.scrollTop = e.offsetTop - q.offsetTop - q.clientHeight / 2 + e.offsetHeight / 2; }
   }

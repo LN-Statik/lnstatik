@@ -9,6 +9,7 @@ import {PODDRUHY, PO_HRANE, PO_JEDNOM, nazovDruhu, predpona, vrstvy, noveCislo, 
 import {deleniePasov} from '../model/delenie.js';
 import {vyskaKusu, rozdelVysku, bezCiapky, rezivaPod, pridajReziva} from '../model/ciapka.js';
 import {kratkePomurnice, predlzPom} from '../model/predlzPom.js';
+import {medziVaznikmi, rozdelUzlabnu} from '../model/koniecKrokvy.js';
 import {SCHOD} from '../model/schody.js';
 import {PRESAH} from '../model/vaznik.js';
 import {ukonceny, drzStyky, dotiahni} from '../model/nadvaznost.js';
@@ -103,9 +104,6 @@ function castStitu(S, x) {
 // rozostup radu: číslo, alebo zoznam polí „1000 5x840 1000“ (posledné sa opakuje)
 const ZVYSOK = [['koniec', 'Na konci', 'posledné pole kratšie'], ['stred', 'V strede', 'rovnaké polia od oboch krajov'], ['rovno', 'Rovno', 'rovnaké polia, najviac po rozostupe']];
 const poleRozostupu = (hodnota, uloz, popis = 'Rozostup') => Object.assign(poleTextu(popis, pisRozostup(hodnota), t => { const v = citajRozostup(t); return v != null && [].concat(v).every(x => x >= 50) ? (uloz(v), true) : false; }), {title: 'číslo, alebo polia za sebou: 1000 5x840 1000'});
-// valba: čísla, podľa ktorých appka ponúkne valbové konce (ponukyKrovu.js)
-const jeValba = (m, pd) => m.prvky.some(p => p.typ === 'strecha' && p.pd === pd && p.hrany.filter(h => h.d === 'sklon').length > 2);
-const castValby = (o, daj, rozNametkov) => [cast('Valba'), pole('Námetok od rohu', o.roh, 'mm', daj('roh'), {min: 300}), rozNametkov, prepinac('Vejár v rohu', o.vejar, daj('vejar')), prepinac('Krokvy', o.krokvicky, daj('krokvicky')), prepinac('Nárožná krokva', o.narozna, daj('narozna'))];
 
 export function nastrojKrovu({S, K, Z}, druh) {
   const m = S.p.model, o = K.moznosti[druh], n = fn => K.nastav(M => fn(M[druh])), daj = k => v => n(x => { x[k] = v; });
@@ -118,8 +116,9 @@ export function nastrojKrovu({S, K, Z}, druh) {
   // Rad je voľba: bez nej sú dva kliky jeden kus; na nároží a v úžľabí rad nie je
   const jeRad = o.rad && !PO_JEDNOM.has(pred), kraj = PO_JEDNOM.has(pred) ? null : riadokKraja(o.kraj, n), rozNa = (p, popis) => poleRozostupu(rozTu(o, p), v => n(x => { x.rozy = {...x.rozy, [p]: v}; }), popis), rad = PO_JEDNOM.has(pred) ? [] : [cast('Rad', {zap: !!o.rad, zmen: daj('rad')})]; if (jeRad) rad.push(
     druh === 'vaznica' ? pole('Rozostup', o.roz, 'mm', daj('roz'), {prazdne: true, min: 50, placeholder: 'len 2 krajné'}) : rozNa(pred), o.zvysok && !Array.isArray(rozTu(o, pred)) ? seg('Zvyšok', o.zvysok, ZVYSOK, daj('zvysok'), 'data-zvysok') : null, o.roz && (!o.zvysok || o.zvysok === 'koniec' || Array.isArray(rozTu(o, pred))) ? prepinac('Aj na konci radu', o.koniec, daj('koniec')) : null, ...plne.riadky);
-  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, kraj, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), ...rad,
-    ...(druh === 'vaznik' && jeValba(m, Z.podlazie().id) ? castValby(o, daj, jeRad && pred === 'N' ? null : rozNa('N', 'Rozostup námetkov')) : []),
+  // miesta medzi susedmi, ktoré sa len ukážu (24. 12. používateľ: „rozdeľ na časti tak, aby si dodržal raster max 1000 mm.. ale nech to viem nastaviť“)
+  const {rovno} = K.pomocky, dajRovno = z => K.nastav((_, P) => { P.rovno = {...P.rovno, ...z}; }), rovnomerne = PO_JEDNOM.has(pred) ? [] : [cast('Rovnomerne', {zap: rovno.on, zmen: on => dajRovno({on})}), rovno.on ? pole('Najviac po', rovno.po, 'mm', po => dajRovno({po}), {min: 100}) : null];
+  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, kraj, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), ...rad, ...rovnomerne,
     cast('Typ ' + znackaTypu(T1.id)), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
 }
 
@@ -161,6 +160,7 @@ export function vyberKrovu({S, K}, W, zmiesane) {
   // námetková krokva: po posune sa konce dajú znova dotiahnuť po nárožie, úžľabie alebo hrebeň
   const namet = pred === 'KR' && W.every(p => (m.typy.find(t => t.id === p.tid) || {}).zarez > 0); if (namet) { const N = plochyNad(m), D = W.map(p => { const F = N(p), q = F && dotiahni(F, p.a, p.b); return q && Math.max(dlzka(odcitaj(q.a, p.a)), dlzka(odcitaj(q.b, p.b))) > 1 ? q : null; }); if (D.some(Boolean)) out.push(tlacidlo('Dotiahnuť po hranu strechy', 'data-dotiahnut', () => uprav((M, P) => P.forEach(p => { const q = D[W.findIndex(w => w.id === p.id)]; if (q) { p.a = q.a; p.b = q.b; } })))); }
   if (pred === 'K' && V.some(x => x.tvar && x.tvar.zarez != null && Math.abs(x.tvar.zarez - x.typ.zarez) > 1)) out.push(...castOsadenia(S, typKrovu(m.typy, W[0].tid), W[0].pd));
+  if (pred === 'UK' && W.some(p => medziVaznikmi(m, p))) out.push(tlacidlo('Rozdeliť medzi väzníky', 'data-rozdel-uzlabnu', () => { let N = []; S.zmen(M => { N = ids.flatMap(id => { const L = rozdelUzlabnu(M, id); return L.length ? L : [id]; }); }); K.vyber(N); }));
   if (roz !== undefined) out.push(poleRozostupu(roz == null ? medzery(W) : roz, v => uprav((M, P) => posunKusy(M, P, () => novyRozostup(P, v)))));
   if (roz !== undefined && W.length > 2 && W.every(p => predpona(p.tid) === 'K')) out.push(...plneVybrate(S, W));
   if (druh === 'vaznik') out.push(...castOplasteniaVaznika(W, jeden, kazdy));

@@ -24,15 +24,15 @@ const MAT = {
   vyber: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1, transparent: true, opacity: 0.10, depthWrite: false, toneMapped: false}, odsadSteny)),      // vybraté / upravované: jemná sivá výplň, tenká sivá hrana (21. 12. používateľ: „Sivé jemné“)
   vyberPom: new THREE.MeshStandardMaterial(Object.assign({color: 0xC8D2E1, emissive: 0x1A2230, roughness: 0.8, metalness: 0}, odsad)),      // vybratá pomúrnica aj väzník ostáva PLNÝ (výber mení farbu, nie podstatu prvku – 21. 12.)
   vyberStrechy: new THREE.MeshBasicMaterial({color: 0xC8D2E1, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
-  // okno = sklo, dvere = krídlo; vybraté majú len inú farbu
-  okno: new THREE.MeshBasicMaterial({color: 0x9CC4E4, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
-  dvere: new THREE.MeshBasicMaterial({color: 0xAEB8C4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
+  // okno = modré sklo, dvere = hnedé krídlo (24. 12. používateľ: „obe sú takmer úplne priehľadné biele.. nedá sa ich nejako jemne rozlíšiť?“) – tmavšie než drevo, aby sa s ním nemýlilo
+  okno: new THREE.MeshBasicMaterial({color: 0x6FA9DD, transparent: true, opacity: 0.36, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
+  dvere: new THREE.MeshBasicMaterial({color: 0x7B5B45, transparent: true, opacity: 0.68, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
   opl: new THREE.MeshStandardMaterial(Object.assign({color: 0xAE9C7C, roughness: 0.95, metalness: 0}, odsadTenke)), vyberOpl: new THREE.MeshStandardMaterial(Object.assign({color: 0xC8D2E1, emissive: 0x1A2230, roughness: 0.8, metalness: 0}, odsadTenke)),      // opláštenie a záklop
   kovanie: new THREE.MeshStandardMaterial({color: 0xA9B4C0, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide}), vyberKovania: new THREE.MeshStandardMaterial({color: 0xC8D2E1, emissive: 0x3A4A66, roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide}),      // spoje: uholníky, strmene, skrutky…
   zleKovanie: new THREE.MeshStandardMaterial({color: 0xE5484D, emissive: 0x3A0D10, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}), bledeKovanie: new THREE.MeshStandardMaterial({color: 0xD3DBE4, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide}),      // nesadne · návrh
-  ponuka: new THREE.MeshBasicMaterial(Object.assign({color: 0xD9C6A2, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false}, odsad)),      // bledý návrh krovu (ponuka.js) – v modeli ešte nie je
+  ponuka: new THREE.MeshBasicMaterial(Object.assign({color: 0xD9C6A2, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false}, odsad)),      // bledé nové kusy vedľa vybratého (susedia.js) – v modeli ešte nie sú
   nenapadna: new THREE.MeshBasicMaterial(Object.assign({color: 0x9AA6B2, transparent: true, opacity: 0.05, depthWrite: false, toneMapped: false}, odsad)),      // pôdorys: doska alebo základ, ktorý sa dá vybrať, ale nezakryje nič pod sebou
-  vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
+  vyberOtvoru: new THREE.MeshBasicMaterial({color: 0xE4ECF7, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}), otvorStropu: new THREE.MeshBasicMaterial({color: 0xAEB8C4, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, toneMapped: false}),
 };
 // stuženie: každý druh svoju farbu ako na výkrese krovu (model/stuzenie.js), stlmenú
 const STUZENIE = {stuzDp: [0x5F8FCB, 0x35608F], stuzDd: [0xC46A5E, 0x8E3B32], stuzPd: [0xD29A4C, 0x9A6A22], stuzHp: [0x6FA878, 0x3F7248]};
@@ -41,8 +41,8 @@ for (const [k, [f]] of Object.entries(STUZENIE)) MAT[k] = new THREE.MeshStandard
 export const FARBA_MURIVA = {ker: 0xC4653F, por: 0xD9CDA2, vap: 0xE8ECEF, dt: 0x5C7F93, teh: 0x9E3326, kam: 0x8A7355, zb: 0x7E8FA6};
 for (const [k, color] of Object.entries(FARBA_MURIVA)) MAT['stena-' + k] = Object.assign(MAT.stena.clone(), {color: new THREE.Color(color)});
 // vybratá priesvitná stena a strop ostávajú vo svojej farbe, len o kúsok plnšie; zvýrazní ich obrys (24. 12. používateľ: „keď označím stenu, tak už nevidím, že by bola oranžová“)
-const vybrate = (M, plnsie) => { for (const k of ['stena', ...Object.keys(FARBA_MURIVA).map(k => 'stena-' + k)]) { const v = M['vyber-' + k] = M[k].clone(); v.opacity += plnsie; } };
-vybrate(MAT, 0.2);
+const vybrate = (M, plnsie, ...dalsie) => { for (const k of ['stena', ...dalsie, ...Object.keys(FARBA_MURIVA).map(k => 'stena-' + k)]) { const v = M['vyber-' + k] = M[k].clone(); v.opacity += plnsie; } };
+vybrate(MAT, 0.2, 'okno', 'dvere');
 const HRANA = {
   ...Object.fromEntries(Object.entries(STUZENIE).map(([k, [, f]]) => [k, farbaCiary({color: f, toneMapped: false})])),
   stena: farbaCiary({color: 0xA9B0B8, transparent: true, opacity: 0.55}), pom: farbaCiary({color: 0x6E675E}),
@@ -55,10 +55,12 @@ const HRANA = {
 };
 const bez = {toneMapped: false};      // 2D: farby presne, bez úpravy tónov
 const beton2 = (color, opacity) => new THREE.MeshBasicMaterial(Object.assign({color, transparent: true, opacity, depthWrite: false}, odsad, bez));
+const pole2 = (color, opacity) => new THREE.MeshBasicMaterial({color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, toneMapped: false});
 const MAT2 = Object.assign({}, MAT, {
   stena: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8DCF0, transparent: true, opacity: 0.12, depthWrite: false}, odsadSteny, bez)),
   pom: new THREE.MeshBasicMaterial(Object.assign({color: 0xA1A19F}, odsad, bez)),
   vyberPom: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1}, odsad, bez)),
+  okno: pole2(0x9CC4E4, 0.16), dvere: pole2(0xAEB8C4, 0.22), 'vyber-okno': MAT.vyberOtvoru, 'vyber-dvere': MAT.vyberOtvoru,      // v pôdoryse ich rozlíši značka; pole v stene len naznačené, aby sa dvere nemýlili s drevom
   vypln: new THREE.MeshBasicMaterial(Object.assign({color: 0xCDB28A, transparent: true, opacity: 0.2, depthWrite: false}, odsad, bez)),      // drevená stena medzi stojkami
   vyberVyplne: new THREE.MeshBasicMaterial(Object.assign({color: 0xC8D2E1, transparent: true, opacity: 0.2, depthWrite: false}, odsad, bez)),
   drevo: new THREE.MeshBasicMaterial(Object.assign({color: 0xCDB28A}, odsad, bez)), dreveny: new THREE.MeshBasicMaterial(Object.assign({color: 0xCDB28A}, odsad, bez)), ocel: new THREE.MeshBasicMaterial(Object.assign({color: 0x7F93AB}, odsad, bez)), beton: new THREE.MeshBasicMaterial(Object.assign({color: 0x95989A}, odsad, bez)),
@@ -75,7 +77,7 @@ const HRANA2 = Object.assign({}, HRANA, {vyber: farbaCiary({color: 0x8A94A3, dep
 // 3D pohľad na výkrese (biely papier): každý druh materiálu – aj nový – dostane svoju papierovú verziu sám: 'papier' = biele plochy s jemným tieňom, 'papierFarba' = vlastná svetlejšia farba; hrany tmavé, hrubé v mm papiera (PX_NA_PAPIERI)
 export const PX_NA_PAPIERI = 300 / 25.4;      // bodov obrázka na 1 mm papiera (300 dpi)
 const papier = farebny => { const plocha = m => { const c = new THREE.Color(0xFFFFFF), t = m.color.getHSL({}, THREE.SRGBColorSpace); if (farebny) c.setHSL(t.h, Math.min(0.62, t.s * 2.1), 0.86, THREE.SRGBColorSpace); return new THREE.MeshLambertMaterial(Object.assign({color: c, side: m.side}, odsad, m.polygonOffset ? {polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits} : {})); };      // ten istý odtieň, sýtejší a svetlý
-  const P = Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, plocha(m)])); P.strecha = new THREE.MeshBasicMaterial({color: farebny ? 0x7F9CC4 : 0x9A9A9A, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false});
+  const P = Object.fromEntries(Object.entries(MAT).map(([k, m]) => [k, plocha(m)])); P.dvere = plocha(MAT2.dvere); P.strecha = new THREE.MeshBasicMaterial({color: farebny ? 0x7F9CC4 : 0x9A9A9A, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false});
   const ciara = (color, mm) => farbaCiary({color, px: mm * PX_NA_PAPIERI, toneMapped: false}), tmava = ciara(farebny ? 0x3A3128 : 0x1A1A1A, 0.13); return {MAT: P, HRANA: Object.assign(Object.fromEntries(Object.keys(HRANA).map(k => [k, tmava])), {strecha: ciara(farebny ? 0x6F86A6 : 0x5E5E5E, 0.13)})}; };
 // Dve hrany na tom istom mieste (stena na doske, stojka na prahu…) sa nebijú: každý druh má pevné poradie, neskorší v zozname je vždy navrchu (23. 12. používateľ: „ak sú dve hrany na sebe, tak to nejako zaopatri, aby sa navzájom nekolidovali“)
 const PORADIE_HRAN = [['strecha', 'vrstva', 'symbol', 'zaRezom'], ['stena'], ['zaklad', 'murik', 'doska', 'izolacia'], ['beton', 'keram', 'porob', 'tehla'], ['pom', 'opl', 'ocel', ...Object.keys(STUZENIE)], ['drevo'], ['sklo', 'otvor', 'ponuka', 'nadDreva', 'vyberDreva', 'nad']], KROK_HRAN = 6;      // najmenších krokov hĺbky medzi druhmi (zmerané: pri 4 sa ešte sem-tam bijú, od 5 nie)
@@ -114,5 +116,6 @@ export const ZNACKY = {
 };
 export const UCHOP = {bod: kruh(2.5, '#16181B', '#C9D1DC'), stred: kruh(2, '#16181B', 'rgba(201,209,220,0.55)'),      // stred hrany: o kúsok menší a tlmenejší ako roh (21. 12. používateľ: „jemne rozlíšiť bodky v rohoch“)
   nad: kruh(4, 'rgba(201,209,220,0.45)', '#FFFFFF'), novy: kruh(5, '#16181B', '#FFFFFF', true),      // novy = tu sa dá pridať roh
+  miesto: farbaCiary({color: 0x7FA6F5, px: 1.6, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}),      // rovnomerné miesta (rovnaká farba ako v reze)
   lic: farbaCiary({color: 0xB03A48, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}),
   sipka: new THREE.MeshBasicMaterial({color: 0xE5484D, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false, side: THREE.DoubleSide})};      // plná šípka v rohu stien (22. 12. používateľ: „krajšie“)

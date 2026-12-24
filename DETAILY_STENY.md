@@ -66,6 +66,18 @@ Diery v stene prerušia stĺpiky; čo niesli, musí preniesť **preklad** a ceze
 - Predvolené: obvodová okno 1 200 × 1 500 s parapetom 900 a dvere 1 100 × 2 400 (hore rovnako), vnútorná dvere 900 × 2 100.
 - **Obvodová / vnútorná:** drevená podľa typu, murovaná podľa toho, z ktorej strany je dom. **Nosná / nenosná:** drevená podľa typu (Obvodová a Vnútorná nosná áno, Vnútorná nie), murovaná obvodová vždy a vnútorná od 200 mm; dá sa prepnúť. Zatiaľ podľa toho appka ponúka veniec a základ a stráži otvor bez prekladu; statika to použije ďalej.
 
+## Z videí, ktoré poslal používateľ (24. 12.)
+Len fakty; [V1] = lekcia o rohoch a stykoch, [V2] = novinky programu na steny, [V3] = časti steny s otvormi, [V4] = základy rámovania (odkazy v zdrojoch).
+- **Priebežná a dosadajúca stena** [V1]: najprv určiť, ktorá ide cez roh. **Vrchný z dvoch horných prahov** patrí najprv dosadajúcej a siaha cez priebežnú až po jej vonkajšie líce, potom sa doplní na priebežnej – tak sú steny hore zviazané. Rovnako vnútorná stena na obvodovej [V1, V2, V4]. Dolný prah vždy drží podlaha.
+- **Roh** [V1]: drevo na dosku z oboch strán a prístup pre izoláciu zvnútra. Tretí kus naležato to spĺňa; štvorstĺpikový roh s odrezkami nechá dutinu, do ktorej sa po opláštení nedá dostať – chladné miesto. Dva stĺpiky a príchytky na dosku = ešte viac izolácie.
+- **Styk T** [V1, V4]: stĺpik naležato širší ako pripojená stena (na každej strane asi 25 mm na skrutku), rozpery po 600, alebo **žliabok** – dva stĺpiky a medzi nimi jeden naležato pri vnútornom líci.
+- **Vlastné riešenia rohu a styku** [V2]: zoznam, v ktorom má každé názov, podmienku (hrúbky stien), zostavu pre jednu aj druhú stenu a kóty od čoho do čoho; dá sa skopírovať, upraviť a zoradiť. Rohové stĺpiky môžu mať iný prierez než ostatné.
+- **Raster** [V3]: osi sa nemenia ani vtedy, keď stĺpik vyjde hneď vedľa priebežného pri okne – kvôli doskám. [V2] má na výber aj raster, ktorý sa pri každom otvore začne znova.
+- **Poradie rozmeriavania** [V4]: najprv priebežné stĺpiky pri otvoroch, potom raster.
+- **Priečniky proti krúteniu stĺpikov** [V4] sa dávajú striedavo v dvoch výškach (asi 1 070 a 1 370), aby sa dali klincovať priamo do čela; nie sú nutné, stenu spevnia.
+- **Drevo pre dosky** [V4]: pri každom vnútornom rohu na obe strany a na strope pozdĺž steny, s ktorou idú väzníky rovnobežne.
+- **Výroba panelov** [V2]: kusy, ktoré sa pribíjajú až na stavbe (prahy cez roh), sú označené zvlášť; otvory na popruhy na zdvíhanie v hornom prahu; plocha a hmotnosť steny na výkrese; v hrubej stene stĺpik z dvoch kusov (vonkajší a vnútorný).
+
 ## OVERIŤ
 Zapustenie prekladu 20 mm · počet krátkych stĺpikov podľa zaťaženia · medzera nad priečkou 10 mm je z nórskej praxe pre bežné rozpätia, pri širokých otvoroch ju určí priehyb prekladu.
 
@@ -77,4 +89,5 @@ Zapustenie prekladu 20 mm · počet krátkych stĺpikov podľa zaťaženia · me
 - **Styky:** [K] obr. 2.99 a 2.100 · [PNNL, izolovaný styk stien](https://basc.pnnl.gov/resource-guides/advanced-framing-insulated-interiorexterior-wall-intersections)
 - **Otvory:** [K] s. 64 – 65 · [Fine Homebuilding, správny preklad pre každú stenu](https://www.finehomebuilding.com/2016/11/17/right-header-every-wall) · PNNL, izolované preklady a úsporné rámovanie otvorov · SINTEF, drevené domy (priečka oddelená od prekladu)
 - **História:** [Encyclopedia of the Great Plains, balloon frame](https://plainshumanities.unl.edu/encyclopedia/doc/egp.arc.056.html) · príručky tesárstva z prelomu 19. a 20. storočia · [K] s. 54 – 57
+- **Videá od používateľa:** [V1] [rohy a styky stien](https://www.youtube.com/watch?v=PKlSDZ0XBI4) · [V2] video o novinkách programu na drevené steny 2026.2 (súbor od používateľa) · [V3] [časti steny s otvormi](https://www.youtube.com/watch?v=c7_q1WdVhTw) · [V4] [základy rámovania](https://www.youtube.com/watch?v=y8W7KbJTg7A)
 - **Rozmery dverí:** cenník Sapeli 2024 a tabuľka Sepos (krídlo + 100, výška 2 020 od čistej podlahy) · 41 výrobných výkresov používateľa

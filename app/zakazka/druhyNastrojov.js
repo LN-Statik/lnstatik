@@ -1,7 +1,7 @@
-// Rýchle voľby nástroja: druh (ikona), rozmer (číslo) a poloha – líce steny, bod vloženia stĺpa, parapet okna (23. 12. používateľ: „keď vyberiem prvok stena, tak musí byť rýchla voľba, akú stenu… a rozmery“, „ak stlačím Ctrl a točím kolieskom… šírku steny alebo že 300 (IPE)“).
+// Rýchle voľby nástroja: druh (ikona), rozmer (číslo) a poloha – líce steny, bod vloženia stĺpa, parapet okna, pánty dverí (23. 12. používateľ: „keď vyberiem prvok stena, tak musí byť rýchla voľba, akú stenu… a rozmery“, „ak stlačím Ctrl a točím kolieskom… šírku steny alebo že 300 (IPE)“).
 //   Mení tie isté voľby ako pravý panel (kreslenie.moznosti). Ponúka vyrábané hrúbky, profily z tabuľky a bežné prierezy; iný rozmer sa dá napísať. Poradie druhov = bežné prvé (kým si ich používateľ nezvolí sám).
 // Vlastník: tento súbor (len údaje, nič nekreslí); zvonka druhyMiesta(miesto) → [{k, n (názov), ik (ikona) | vzor: ['ciara' | 'srafa', kľúč], nastroj, volby (kľúč v moznosti), je(o), daj(o, minulé), pole(o) → čo si druh pamätá, prerus?}…],
-//   aktDruh(miesto, nástroj, M) → druh | null, rozmery(druh, o, m) → {text, L: [{n, t? (doplnok), je, daj(o)}…], iny: {znak, daj(čísla) → fn(o) | null} | null} | null, poloha(druh, o) → {typ: 'lice' | 'bod' | 'parapet', akt, L: [[hodnota, názov]…], daj(o, v)} | null,
+//   aktDruh(miesto, nástroj, M) → druh | null, rozmery(druh, o, m) → {text, L: [{n, t? (doplnok), je, daj(o)}…], iny: {znak, daj(čísla) → fn(o) | null} | null} | null, poloha(druh, o) → {typ: 'lice' | 'bod' | 'parapet' | 'panty', akt, L: [[hodnota, názov]…], daj(o, v)} | null,
 //   krokVolby(nástroj, M, m, 'rozmer' | 'poloha', ±1 | 0) → {zmen(M), popis} | null (koliesko na ploche), krokPrvku(prvok, m, ±1 | 0) → {zapis(prvky, prvok), popis} | null (rozmer vybratej steny, stĺpa, nosníka).
 import {MURIVO} from '../model/tvarnice.js';
 import {zmenHrubku} from '../model/upravy.js';
@@ -84,7 +84,8 @@ export const rozmery = (d, o, m) => d && ROZMER[d.nastroj] ? ROZMER[d.nastroj](d
 // ── poloha: kde na prvku je kurzor (Shift + koliesko)
 const LICE = [['os', 'os'], ['l', 'ľavé líce'], ['p', 'pravé líce']], lice = o => ({typ: 'lice', akt: o.ref || 'os', L: LICE, daj: (q, v) => { q.ref = v; }}), bod = o => ({typ: 'bod', akt: o.bod == null ? STRED : o.bod, L: BODY, daj: (q, v) => { if (v === STRED) delete q.bod; else q.bod = v; }});
 const PARAPETY = [0, 600, 900, 1200, 1500], parapet = o => { const p = sada(o).p; return {typ: 'parapet', akt: p, L: (PARAPETY.includes(p) ? PARAPETY : [...PARAPETY, p].sort((a, b) => a - b)).map(v => [v, 'parapet ' + mm(v)]), daj: (q, v) => { sada(q).p = v; }}; }, KRAJE = [['os', 'os'], ['l', 'ľavý kraj'], ['p', 'pravý kraj']], kraj = o => o.sposob === 'stena' ? null : {typ: 'lice', akt: o.kraj || 'os', L: KRAJE, daj: (q, v) => { if (v === 'os') delete q.kraj; else q.kraj = v; }};      // kraj = voľný pás, voľný veniec, nosník, väzník, krokvy, väznica
-const krajKrovu = o => PO_JEDNOM.has(o.pred) ? null : kraj(o), POLOHA = {vaznik: krajKrovu, krov: krajKrovu, vaznica: krajKrovu, stena: lice, dstena: lice, stlp: bod, patka: bod, komin: bod, otvorStropu: bod, vylez: bod, okno: parapet, nosnik: kraj, zaklad: kraj, veniec: kraj};
+const PANTY = [['l', 'pánty vľavo'], ['p', 'pánty vpravo']], panty = o => o.kr === 1 ? {typ: 'panty', akt: o.ruka, L: PANTY, daj: (q, v) => { q.ruka = v; }} : null;
+const krajKrovu = o => PO_JEDNOM.has(o.pred) ? null : kraj(o), POLOHA = {vaznik: krajKrovu, krov: krajKrovu, vaznica: krajKrovu, stena: lice, dstena: lice, stlp: bod, patka: bod, komin: bod, otvorStropu: bod, vylez: bod, okno: parapet, dvere: panty, nosnik: kraj, zaklad: kraj, veniec: kraj};
 export const poloha = (d, o) => d && POLOHA[d.nastroj] ? POLOHA[d.nastroj](o) : null;
 
 // ── koliesko na ploche: Ctrl = ďalší rozmer, Shift = ďalšia poloha (0 = len či sa dá)

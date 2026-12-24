@@ -1,30 +1,30 @@
-# Rýchle kreslenie krovu – ako sa kreslí, zásady ponúk, ako sa meria (23. 12. 2026)
+# Rýchle kreslenie krovu – ako sa kreslí, zásady, ako sa meria (23. – 24. 12. 2026)
 
-Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie zdržuje, a spraviť na to riešenie. Z toho vyšlo: **ukáž miesto, appka ukáže zvyšok bledo, Enter = áno.** Bledý celý rad väzníkov pod kurzorom používateľ zrušil (23. 12.: „toto, že mi sem ponúkne takto dve rezivá, sa mi nepáči… to daj preč“) – ostali valbové konce a „aj na rovnakých miestach“; merané časy nižšie sú ešte s ním.
+Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie zdržuje, a spraviť na to riešenie. Prvé riešenie boli bledé ponuky (celý rad, valbový koniec, rovnaké rohy – Enter ich položil). Používateľ ich zrušil: 23. 12. „toto, že mi sem ponúkne takto dve rezivá, sa mi nepáči“, 24. 12. **„toto automatické veci daj preč.. skús to robiť tak, aby to nešlo automaticky, ale aby ručne to išlo rýchlo spraviť“** a prečo: „to automatické mi napríklad nedalo dobre tie vzdialenosti a vymazať či upraviť mi to trvalo dlhšie“. Potom poslal ukážku kreslenia, kde pod kurzorom vidno celý kus: „či by to nebolo lepšie“ – je, preto je takto.
 
 ## Ako sa rýchlo kreslí
 1. Steny číslami, nástroj Strecha, klik do domu, Enter. Sklony, štíty a presahy v paneli.
 2. Nástroj Väzník (alebo Väzba). Kým v projekte žiadny nie je, v paneli je „Ako naposledy“ – rozmery a rozostupy z posledného kreslenia na tomto počítači.
-3. Dva kliky zo steny na stenu = jeden väzník. V paneli alebo v lište zapni Rad, ťahaj ho a klikni (číslo + Enter = dĺžka). Vedľa vybratého väzníka vidno vzdialenosti k susedom – číslo sa dá prepísať, plus pridá ďalší.
-4. K hotovým väzníkom sa ponúknu valbové konce naraz (nárožné, námetky, vejár, krokvy) → Enter. Číslo = prvý námetok od rohu.
-5. Čo ponuka nepozná, nakresli raz v jednom rohu → „Aj na 3 rovnakých miestach“ → Enter.
-6. Bez pomocných čiar: kurzor na stenu, číslo a Enter = začiatok tak ďaleko od bližšieho rohu; druhý klik stačí približne oproti, kus ide presne kolmo.
+3. **Celý kus dvoma klikmi:** kdekoľvek nad strechou vidno pod kurzorom tenkou čiarou celý kus (väzník cez dom, námetok po nosný, nárožný po celej hrane, krokva od nosného hore). Dva kliky na tom istom mieste, alebo klik a Enter, ho položia. Klik, posun a klik = vlastné dva body ako vždy.
+4. **Číslo ešte pred klikom:** pri kurzore je najprv vzdialenosť od najbližšieho suseda, potom od druhého, od rohu posledná (24. 12.: „väčšinou chcem zadávať skôr vzdialenosť od väzníka“). Napíš číslo, Tab = ďalšia miera, Enter = začiatok.
+5. **Rovnomerne** (v paneli, vypnuté, kým si ho nezapneš): medzera medzi susedmi sa rozdelí na rovnaké diely, najviac po zadanom rastri; miesta sú len krížiky, na ktoré sa kurzor chytí.
+6. Rad: v paneli alebo v lište zapni Rad, ťahaj ho a klikni (číslo + Enter = dĺžka). Vedľa vybratého väzníka vidno vzdialenosti k susedom, dajú sa prepísať.
+7. Druhá strana domu: vyber a zrkadli.
 
-## Zásady ponúk
-- Bledé = návrh, uloží ho len Enter alebo tlačidlo na páse. Klik kreslí ako vždy, pravé tlačidlo ponuku nikdy neprijme, Esc zruší najprv číslo a potom ponuku. Vypína sa v Skratkách.
-- Čo je bledo, to sa uloží. Každý kus je samostatný a vznikne tou istou cestou ako nakreslený rukou; jeden Enter = jeden krok späť.
-- Radšej menej kusov ako chyba: čo by išlo cez iný kus alebo by viselo, ponuka vynechá (`app/model/ciste.js`). Keby z radu ostalo menej ako polovica, neponúkne nič.
-- Kus, ktorý na tom mieste už stojí, sa druhýkrát neponúkne.
-- Všetky čísla sú v paneli nástroja, predvolené na jednom mieste (`PREDVOLENE` v `app/projekt/model.js`): prvý väzník 2 000 a prvá väzba 1 000 od steny valby, prvý námetok 1 200 od rohu.
-- Ponuka sa počíta raz a pamätá sa, kým sa model nezmení.
+## Zásady
+- **Nič sa nepoloží ani nenavrhne samo.** Pomôcka ukáže miesto alebo celý kus pod kurzorom, položí ho klik. Čo appka nepozná, neskúša uhádnuť – výnimky (iné vzdialenosti, neobvyklý koniec) sú časté a oprava trvá dlhšie ako kreslenie.
+- Celý kus vznikne tou istou cestou ako kus nakreslený dvoma bodmi (rovnaký koniec, úkos aj presah).
+- Kus, ktorý na tom mieste už stojí, sa pod kurzorom neukáže.
+- Všetky čísla sú v paneli nástroja, predvolené na jednom mieste (`PREDVOLENE` v `app/projekt/model.js`).
+- Ponuka ostala len pri spojoch (spoj „aj na rovnakých“).
 
 ## Ako sa meria
 - 17 skutočných striech z archívu a 3 vymyslené klasické krovy (v archíve žiadny nebol). V repe nie sú žiadne údaje o zákazkách.
 - Program v skúšobni kreslí tie isté strechy skutočnými klikmi, číslami a klávesmi v appke pred zmenami a po nich a počíta úkony. Čas = klik 1,1 s · číslo s Enter 1,5 s · výber nástroja 1 s · klávesa 0,4 s · premyslenie kroku 1,5 s.
 - Je to odhad z počtu úkonov, nie stopky: program výkres vopred pozná, človek bude pomalší pred aj po. Platí pomer, nie minúty. Pri meraní „po“ už boli v pamäti („Ako naposledy“) jeho obvyklé rozmery.
-- Každá zmena ponúk: `cd api && node test/ponuky.test.mjs`. Navyše hromadná skúška na náhodných domoch (13 tvarov po 60): 0 kusov cez seba, 0 pripomienok kontroly.
+- Tabuľka je zo dňa, keď ešte boli ponuky – rozdiel pri valbách robili ony. Kreslenie celých kusov po zrušení ponúk takto zmerané nie je. Stráži ho `cd api && node test/rychle-kreslenie.test.mjs`.
 
-## Výsledok (kliky pred → po, koľkokrát rýchlejšie)
+## Výsledok s ponukami, 23. 12. (kliky pred → po, koľkokrát rýchlejšie)
 | strecha | kliky | rýchlejšie |
 |---|---|---|
 | sedlo strmé, 3× nosník pod hrebeňom | 53 → 40 | 1,3× |
@@ -50,6 +50,13 @@ Zadanie používateľa: nakresliť 20 rôznych striech, nájsť, kde kreslenie z
 | **spolu 20 striech** | **1653 → 703** | **1,9×** |
 
 Najviac času zaberali presné začiatky a pomocné čiary, rady s rôznymi rozostupmi a valbové konce (nárožné, námetky, krokvy v každom rohu zvlášť). Pomalé ostávajú zložité obrysy a strmé T, kde sa časť kusov kladie po jednom.
+
+## Chytanie (24. 12.)
+Používateľ: „neviem sa chytiť teraz ani hrán ničoho.. toto nie len tu.. všade, kde sa to dá využiť, to chcem mať“ a krížiace sa kusy so štyrmi rohmi: „to sú body, ktorých sa chcem vedieť chytiť“.
+- Chytá sa na všetko, čo pri kurzore vidno: rohy, stredy a hrany kusov, stien, základov, okien a miesta, kde sa dva kusy krížia. V 3D na skutočné hrany; čo je za iným kusom, nie.
+- Najprv vždy to, od čoho sa krov kladie (steny, okraj strechy, nosný), až potom ostatné hrany.
+- Ťahaný kus sa bokom priloží k rovnobežnému kusu, lícu steny a okraju strechy.
+- Namerané na dome so 120 kusmi: pohyb myši 0,8 ms v pôdoryse a 1,8 ms v 3D (limit v teste 8 ms).
 
 ## Otvorenie projektu (24. 12.)
 Používateľ: „pozri sa mi na to, že teraz po tvojich úpravách sa oneskorene objavujú či načítavajú prvky“. Namerané na jeho počítači pred opravou: textúry sa kreslili 1,5 s, karta pripravovala povrchy ďalších 1,2 s a súbory appky chodili v 27 kolách po sebe.

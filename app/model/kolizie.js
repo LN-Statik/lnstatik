@@ -14,15 +14,17 @@ import {jeDrevena} from './typSteny.js';
 import {kvadre} from './otvory.js';
 import {kolizieLatiek} from './kolizieLatiek.js';
 import {prekryvajuSa} from './prekrytie.js';
+import {patySteny} from './stojiNa.js';
 
 const TOL = 1;      // mm – menšie presahy sú zaokrúhlenie, nie chyba
 
-// všetky plné telesá modelu (jeden vlastník – kreslenie aj kontrola): {w, id, druh, B (mm), z0, z1 (mm), sam, casti? (murovaná stena s oknami a dverami: jej hranoly okolo otvorov)}; zPod(pdId) → výška podlažia v mm
+// všetky plné telesá modelu (jeden vlastník – kreslenie aj kontrola): {w, id, druh, B (mm), z0, z1 (mm), sam, casti? (murovaná stena s oknami a dverami alebo s pätou: jej hranoly okolo otvorov; pata = kus pod podlahou – stojiNa.js)}; zPod(pdId) → výška podlažia v mm
 export function telesaModelu(prvky, zPod) {
   const steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny), out = [];
   for (const w of steny) { const z = zPod(w.pd), vrch = z + w.v, t = T.get(w.id);
     if (jeDrevena(w)) continue;      // rám drevenej steny je medzi drevom (dreva.js)
-    out.push({w, id: w.id, druh: 'stena', B: t.stena, z0: z, z1: vrch, ...(w.otvory ? {casti: castiSteny(w, t.stena, z)} : {})});      // stena celá po svoj vrch, pomúrnica NAD stenou (21. 12. používateľ)
+    const paty = patySteny(prvky, w, t.stena).map(q => ({B: q.B, z0: z + q.z, z1: z, pata: true}));
+    out.push({w, id: w.id, druh: 'stena', B: t.stena, z0: z, z1: vrch, ...(w.otvory || paty.length ? {casti: [...castiSteny(w, t.stena, z), ...paty]} : {})});      // stena celá po svoj vrch, pomúrnica NAD stenou (21. 12. používateľ)
     for (const K of telesaPom(w, t.pom)) out.push({w, id: K.id, druh: 'pom', B: K.B, z0: vrch, z1: vrch + K.v, sam: !!K.kus}); }
   return out.concat(...VLASTNE.map(x => x.telesa ? x.telesa(prvky, zPod) : []));
 }

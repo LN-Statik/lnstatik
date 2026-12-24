@@ -18,7 +18,7 @@ import {navrchuVKrizeni} from '../kusySteny.js';
 import {znackyUkosov} from '../znackyUkosov.js';
 
 export const OKRAJ = 100;      // mm: voľný okraj výrezu
-const DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny
+const DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny; čo je pod prvkom hlbšie (základová doska pod väzníkom), ho nenesie
 
 // cudzie drevo na pohľade: teleso ako v 3D, na(bod) → [vodorovne, zvislo, vzdialenosť od oka], [h0, h1] = líca prvku (h0 bližšie k oku) → {V: obrys, rez, h} | null (do prvku nezasahuje)
 const VIDNO = 0.5, PLOSKA = 25, ROVNOBEZNE = 0.05;      // mm: menej ako toto do prvku len dosadá; mm²: menšia plôška sa nekreslí; sínus uhla, pod ktorým je drevo s prvkom rovnobežné
@@ -63,7 +63,7 @@ export function pohladPrvku(Z, {prvok, obrat = false}) {
       if (H.length) { kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: H, o: null}); body.pridaj('strecha', s.p.id, H.flat(), {H: H.map((_, i) => [2 * i, 2 * i + 1])}); } }
     const uzly = x.tvar.uzly && x.tvar.uzly.h ? [...x.tvar.uzly.h, ...x.tvar.uzly.d].map(q => [q.s, q.z]) : []; if (uzly.length) body.pridaj(x.druh, x.p.id, zr(uzly), {H: [], kus: 'uzly'});
   }
-  const vl = kusy.filter(k => k.vlastne || R).reduce((o, k) => spoj(o, k.o), null), jeho = podpery.filter(p => p.o[0] < vl[2] + 1 && p.o[2] > vl[0] - 1), pod = jeho.map(p => p.z), dole = Math.min(vl[1], ...pod) - (pod.length ? KUS_STENY : 0);
+  const vl = kusy.filter(k => k.vlastne || R).reduce((o, k) => spoj(o, k.o), null), jeho = podpery.filter(p => p.o[0] < vl[2] + 1 && p.o[2] > vl[0] - 1 && p.z > vl[1] - KUS_STENY), pod = jeho.map(p => p.z), dole = Math.min(vl[1], ...pod) - (pod.length ? KUS_STENY : 0);
   const L = jeho.filter(p => p.o[3] > dole).reduce((o, p) => spoj(o, p.o), vl), vyrez = [Math.min(vl[0], L[0]) - OKRAJ, dole - (pod.length ? 0 : OKRAJ), Math.max(vl[2], L[2]) + OKRAJ, vl[3] + OKRAJ];
   return {kusy, body: body.L, vyrez, x, krov, zr, ...(x.p.typ === 'stena' && !R ? {retaze: retazeListu(x, zr)} : {})};
 }

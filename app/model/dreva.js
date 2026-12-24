@@ -3,7 +3,7 @@
 // Vlastník: tento súbor; zvonka JE_KROV(typ), drevaModelu(prvky, typy, podlazia), podorys(prvok), podorysDreva(d), platneTypy(T), platnyKrov(p), typyDruhu(typy, druh), predvolenyTyp(druh, predpona?).
 import {vazniky, platneTypyVaznikov, platnyVaznik, TYP_VAZNIKA, NAVYSE} from './vaznik.js';
 import {krovy, platneTypyKrovu, TYP_KROVU, TYP_VAZNICE, KROKVICKA} from './krov.js';
-import {PODDRUHY, predpona} from './druhy.js';
+import {PODDRUHY, KRATKE, predpona} from './druhy.js';
 import {pasPodorysu, podorysDosky} from './podorysDreva.js';
 import {panely, platneTypyPanelov, platnyPanel, TYP_W, TYP_GL} from './panel.js';
 import {odcitaj, dlzka} from './rovina.js';
@@ -18,7 +18,7 @@ export const platneTypy = T => { const Z = Array.isArray(T) ? T.filter(t => t &&
 export const platnyKrov = p => platnyVaznik(p) && (p.typ !== 'vaznica' || Number.isFinite(p.z)) && (p.typ !== 'panel' || platnyPanel(p));
 // typy druhu (vaznik, krov, vaznica); s predponou len ten poddruh (druhy.js: V, N, PN, K, KR, NK, P)
 export const typyDruhu = (typy, druh, pred = null) => { const P = pred ? [pred] : PODDRUHY[druh].map(x => x[0]); return typy.filter(t => P.includes(predpona(t.id))); };
-export const predvolenyTyp = (druh, pred = PODDRUHY[druh][0][0]) => Object.assign({id: pred + '1'}, {vaznik: TYP_VAZNIKA, krov: TYP_KROVU, vaznica: TYP_VAZNICE, panel: pred === 'GL' ? TYP_GL : TYP_W}[druh], NAVYSE[pred], pred === 'KR' || pred === 'NK' ? KROKVICKA : null);
+export const predvolenyTyp = (druh, pred = PODDRUHY[druh][0][0]) => Object.assign({id: pred + '1'}, {vaznik: TYP_VAZNIKA, krov: TYP_KROVU, vaznica: TYP_VAZNICE, panel: pred === 'GL' ? TYP_GL : TYP_W}[druh], NAVYSE[pred], KRATKE.has(pred) ? KROKVICKA : null);
 
 export const podorys = x => { if (x.obrys) return x.obrys; const [a, b] = x.tvar ? x.tvar.S : [0, dlzka(odcitaj(x.p.b, x.p.a))]; return pasPodorysu(x.p.a, x.u, x.n, a, b, -x.sirka / 2, x.sirka / 2); };
 export const podorysDreva = podorysDosky;

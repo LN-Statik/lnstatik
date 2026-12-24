@@ -1,6 +1,18 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 15:21 – presné vkladanie okien, dverí a stien (vzdialenosti na obe strany, stred, úseky), okno a dvere v 3D odlíšené, chytanie hrán a krížení všade, krov bez automatických ponúk, stĺp a stena po základ, úpravy strechy s krovom
+- `app/model/miestoOtvoru.js`, `app/prvky/otvor.js`, `app/zakazka/kreslenie.js, uchopyOtvorov.js`, `app/rez/stena.js` → okno a dvere: vzdialenosti na obe strany hneď pri vkladaní, číslo platí pre bližšiu, Tab = druhá strana; presne do stredu steny, medzery alebo úseku; „Rozdeliť stenu na … úsekov“; body iných prvkov sa pri nich nechytajú
+- `app/zakazka/mieryNaLici.js` (nové), `mieryKladenia.js` → začiatok steny a nosníka na inej stene: to isté (obe strany, číslo, Tab, stred)
+- `app/zakazka/materialy.js, stena3d.js, strop3d.js` → v 3D okno modré, dvere hnedé; pomocné čiary modré namiesto čiernych bodiek; pánty dverí = Shift + koliesko alebo ikona v lište
+- `app/zakazka/hranyPriKurzore.js`, `app/model/hranyKusov.js`, `app/zakazka/celyKus.js` (nové), `kreslenie.js, prichytenie.js, prichytenieKrovu.js, vodiace.js` → chytiť sa dá hrán, rohov a krížení všetkého, čo vidno (2D aj 3D); rovná stena sa rohom stĺpika nenakriví; v 3D klik do domu s nástrojom Strecha vezme celý dom, nie spodok zadnej steny
+- `app/zakazka/kreslenieKrovu.js, zaciatokKrovu.js, pravyKrov.js`; zmazané `ponuka.js, ponukyKrovu.js`, `app/model/rovnake.js` → celý kus krovu dvoma klikmi (voľba), čísla od najbližšieho kusa, „Rovnomerne“; automatické ponuky krovu preč
+- `app/model/stojiNa.js` (nové), `stlp.js, steny.js`, `app/prvky/stlp.js`, `murivo3d.js` → stĺp a murovaná stena bez dosky siahnu po pätku alebo pás
+- `app/model/zaNosnym.js, kutPresahu.js` (nové), `koniecKrokvy.js, nadvaznost.js, tvarVaznika.js, valba.js, vaznik.js, podValbou.js` → námetok, nárožný a úžľabný končia vždy na boku nosného; krokva k boku námetku; kút presahu
+- `app/zakazka/krovSoStrechou.js, uzlabneSoStrechou.js` (nové), `uchopyKrovu.js, posunKrovu.js` → zmena strechy berie so sebou aj úžľabné kusy
+- `app/model/ciste.js` → `api/test/ciste.mjs` (patrí testom)
+- testy `vkladanie, chytanie, rychle-kreslenie, krov-detaily, stoji-na` (nové); podrobne `git log 3280413..`
+
 ## 2026-12-24 10:52 – vzdialenosti hneď pri kreslení krovu a presné číslo, námetok sa vždy oreže k nosnému a nárožnému, otočenie väzníka koncom, 3D bez tieňov, rez: celý prút, začiatok úkosu, rovnomerné miesta len ukázané
 - `app/zakazka/zaciatokKrovu.js, klavesyPloche.js` (nové), `kreslenie.js, prichytenie.js, prichytenieKrovu.js, vodiace.js` → prvý bod na odkvape meria od rohu okraja strechy a od susedov, Tab + číslo; pomocná čiara roh nemá; v 3D je bod na hrane presne pod kurzorom (ukazovalo o 344 mm viac); klávesy patria ploche, keď sa myš vráti z panela
 - `app/model/nadvaznost.js` (`orezNaNosnom`), `vaznik.js, tvarVaznika.js, kontrolaVaznikov.js`, `app/zakazka/krovSoStrechou.js, kreslenieKrovu.js, pravyKrov.js, pamatKrovu.js` → námetok a nárožný sa celý oreže po bok nosného, aj keď je čiara dlhšia alebo sa kus otočí a skopíruje; popod úžľabie pokračuje
@@ -640,6 +652,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/pravy.js`
-
-## 2026-12-21 09:26 – Test: obraz pred porovnaním sa ustáli (nestabilná kontrola ľavého ťahania v 2D); poučenie v RIADENIE.md – nahrávať len po zelených testoch
-- (len dokumenty)

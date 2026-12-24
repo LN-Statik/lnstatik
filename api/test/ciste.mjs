@@ -1,11 +1,11 @@
-// Čo z navrhnutých kusov krovu ide položiť čisto: bez prieniku s hotovými aj medzi sebou (kolizie.js) a bez pripomienky, že kus visí alebo nekončí na nosnom (kontrolaVaznikov.js, kontrolaKrovu.js).
-//   Ponuka kreslenia ostatné vynechá – radšej menej kusov ako chyba (23. 12.). Z dvoch nových, ktoré idú cez seba, ustúpi ten menej dôležitý.
-// Vlastník: tento súbor (čistý výpočet); zvonka lenCiste(m, nove, navyse?) → {prvky, ids}: m = model aj s novými kusmi, nove = ich id, navyse(zlé, zvyšné) → ďalšie id, ktoré bez vyradených nemajú zmysel.
-import {drevaModelu} from './dreva.js';
-import {kolizieTelies, telesaModelu} from './kolizie.js';
-import {kontrolaVaznikov} from './kontrolaVaznikov.js';
-import {kontrolaKrovu} from './kontrolaKrovu.js';
-import {predpona} from './druhy.js';
+// Pomôcka testov: čo z navrhnutých kusov krovu ide položiť čisto: bez prieniku s hotovými aj medzi sebou (kolizie.js) a bez pripomienky, že kus visí alebo nekončí na nosnom (kontrolaVaznikov.js, kontrolaKrovu.js).
+//   Z dvoch nových, ktoré idú cez seba, ustúpi ten menej dôležitý.
+// Zvonka: lenCiste(m, nove, navyse?) → {prvky, ids}: m = model aj s novými kusmi, nove = ich id, navyse(zlé, zvyšné) → ďalšie id, ktoré bez vyradených nemajú zmysel.
+import {drevaModelu} from '../../app/model/dreva.js';
+import {kolizieTelies, telesaModelu} from '../../app/model/kolizie.js';
+import {kontrolaVaznikov} from '../../app/model/kontrolaVaznikov.js';
+import {kontrolaKrovu} from '../../app/model/kontrolaKrovu.js';
+import {predpona} from '../../app/model/druhy.js';
 
 const VAHA = {KR: 1, N: 2, UK: 3, NK: 3, W: 3, GL: 3, PN: 4, V: 5, K: 5}, KOLA = 8, prvok = id => String(id).split(':')[0];
 function prekazky(m, ids) {

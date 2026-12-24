@@ -59,13 +59,27 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 ## Kreslenie a úprava (platí pre väzníky aj klasický krov)
 23. 12. používateľ: „orto nie vždy fungovali, záchytné body boli čudné a vždy iné, hlavne ak som už niečo pridal a chcel upraviť“.
 - **Orto je vždy rovno.** Bod pod kurzorom, ktorý leží vedľa, určí len dĺžku (vedie k nemu vodiaca čiara), smer nezmení. Nárožný, nárožná a úžľabná krokva idú po hrane strechy, orto ich nemení.
-- **Záchytné body majú poradie** (`zakazka/prichytenieKrovu.js`): 1. rohy domu a čiary používateľa, 2. stredy strán, osi priečnych stien, hrebeň a nárožia, 3. líca, odkvap, podpery, 4. hotový krov (až pri druhom bode). To isté miesto kurzora chytí vždy ten istý bod, aj keď pribudnú väzníky. Číslo pri kurzore je vzdialenosť od rohu hrany, po ktorej kurzor ide (pri krove okraj strechy).
+- **Celý kus z jedného miesta** (24. 12., `celyKus.js`): nad strechou vidno pod kurzorom tenkou čiarou celý kus, dva kliky na tom istom mieste (alebo klik a Enter) ho položia; klik, posun a klik sú vlastné dva body. Väzník ide cez dom po spáde, pod valbou rovnobežne s jej odkvapom, námetok od odkvapu po nosný, nárožný a úžľabná po celej hrane, krokva od nosného hore.
+- **Záchytné body majú poradie** (`zakazka/prichytenieKrovu.js`): 1. rohy domu a čiary používateľa, 2. stredy strán, osi priečnych stien, hrebeň a nárožia, 3. líca, odkvap, podpery, 4. hotový krov (až pri druhom bode), 5. hrany a kríženia všetkého, čo pri kurzore vidno (`hranyPriKurzore.js`). To isté miesto kurzora chytí vždy ten istý bod, aj keď pribudnú väzníky. Číslo pri kurzore je vzdialenosť od rohu hrany, po ktorej kurzor ide (pri krove okraj strechy).
 - **Vodiaca čiara** ide len z bodu, pri ktorom kurzor postál.
 - **Ťahanie konca:** za kurzorom ide koniec, ktorý vidno. Kde ho niečo drží, ostane stáť a popis to povie (po okraj strechy, po zlom strechy, na pomúrnici, na PN1, kratší nejde) – model sa vtedy nezmení. Príliš krátky väzník sa neuloží.
 - **Otočenie** (24. 12.: „neviem otočiť väzník“): koniec potiahnutý ďalej od čiary kusa (viac ako 14 px) ho otočí okolo druhého konca; konce ostanú na okraji strechy a na nosnom, popis ukáže uhol. Orto smer drží.
-- **Prvý bod na odkvape** ukáže vzdialenosť od rohu okraja strechy a od najbližších väzníkov; Tab prepína, číslo + Enter alebo klik položí presne. Meria sa po čiare, po ktorej ide kurzor – pomocná čiara roh nemá.
-- **Ťahanie stredu** posúva nabok; z čiar chytá len rovnobežné, susedný väzník nie.
+- **Prvý bod na odkvape** ukáže vzdialenosť od najbližšieho väzníka, od druhého suseda a od rohu okraja strechy – v tomto poradí (24. 12.: „väčšinou chcem zadávať skôr vzdialenosť od väzníka“); Tab prepína, číslo + Enter alebo klik položí presne. „Rovnomerne“ v paneli ukáže krížiky, ktoré medzeru medzi susedmi rozdelia na rovnaké diely najviac po zadanom rastri. Meria sa po čiare, po ktorej ide kurzor – pomocná čiara roh nemá.
+- **Ťahanie stredu** posúva nabok; kus sa bokom priloží k rovnobežnému kusu, lícu steny a okraju strechy.
+- **Krokva k boku námetku** (24. 12.: „radšej to pridávanie sprav zjednodušene na bok, ale nie automaticky“): po oboch bokoch námetku je čiara, na ktorej sa ho krokva dotýka, a na nej miesto, kde má začať – pred nosným sa prekrýva rovnako ako horný pás námetku za ním.
 - Stráži `kreslenie-krovu.test.mjs` (náhodné kurzory, celé dráhy koncov, obrazovka 2D aj 3D).
+
+## Zo skutočných striech (24. 12.)
+24. 12. boli v appke nakreslené všetky steny a väzníky z 21 zákaziek; kde to nesedelo, opravil sa tvar. Odkiaľ je ktoré pravidlo:
+- **Koniec väzníka vnútri domu ostane, kde je nakreslený.** Predĺži sa po okraj strechy, len keď je pri obryse domu (do 600 mm) – inak sa väzník po vnútornú stenu natiahol o 2,8 m.
+- **Kút dvoch krídel** (`kutPresahu.js`): každý kus ide po svoj odkvap; keď sa dva stretnú v presahu, ide ďalej celý väzník a námetok mu ustúpi, z dvoch námetkov ten, ktorý je pred úžľabím.
+- **Horný pás za nosným** (`zaNosnym.js`) skončí na boku väzníka, ktorý mu stojí v ceste a má pás v plnej výške (vrchol valby, hrebeň prístrešku). Väzník so zníženým pásom mu miesto necháva.
+- **Pod hrebeňom** má väzník pás v plnej výške; nižší o krokvu je len pod rovinou, ktorá stúpa naprieč, aj keď je dom odklonený od pravého uhla (skutočné 1,3° a 11,3°).
+- **Väzník môže skončiť aj na námetku** (kút pri úžľabí). Väzník ležiaci pozdĺž steny (prievlak prístrešku) námetky nezastaví.
+- **Úžľabná krokva na väzníkoch** je 45 × 120 bez zárezu. Na výkresoch je niekde z kusov medzi väzníkmi (148, 155, 163) a niekde vcelku cez niekoľko (047), preto ju appka nakreslí vcelku a rozdelí ju až tlačidlo „Rozdeliť medzi väzníky“.
+- **Krokva pri úžľabí** začína 200 – 480 mm za ním; patrí rovine, po ktorej stúpa, a po zmene strechy začne rovnako ďaleko od nového úžľabia.
+- **Horný pás za podperou:** niektoré väzníky majú dolný pás len po nosný a horný ide o 170 – 625 mm ďalej (013, 018, 019, 025, 039). Appka to sama nerobí; v reze sa horný pás potiahne za svoj koniec.
+- Úpravy strechy po nakreslení krovu (922 skúšok na týchto strechách): chybu malo predtým 44 % úprav, teraz 14 %. Zvyšok sú najmä krokvy, ktoré po posune nedosahujú po nový okraj, a krátke výklenky.
 
 ## Čo je OVERIŤ
 Výplň je tvar, nie posudok – prierezy, styčníkové dosky a potrebu stuženia určí až statika.

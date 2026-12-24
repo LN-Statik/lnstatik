@@ -830,7 +830,7 @@ try {
   { const rozmer = () => A.$eval('.ns', e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }), R = [];
     for (const n of ['Vitajte', 'Zariadenia', 'Skratky']) { await A.$$eval('.ns-nav button', (B, n) => B.find(b => b.textContent === n).click(), n); await W(500); R.push(await rozmer()); }
     chk('nastavenia: rovnaká poloha a veľkosť vo všetkých oddieloch', R.every(r => r === R[0]), R.join(' | ')); }
-  chk('Skratky: pravé tlačidlo predvolene vypnuté, ponuky zapnuté, F8 v zozname kláves', await A.$$eval('.ns-prep', P => P.map(p => p.classList.contains('on')).join() === 'false,false,true') && /F8/.test(await A.$eval('.ns-obsah', e => e.textContent)));
+  chk('Skratky: pravé tlačidlo predvolene vypnuté, F8 v zozname kláves', await A.$$eval('.ns-prep', P => P.map(p => p.classList.contains('on')).join() === 'false,false') && /F8/.test(await A.$eval('.ns-obsah', e => e.textContent)));
   await A.click('[data-skratka=pravyEnter]'); chk('Skratky: zapnutie sa zapamätá', await A.evaluate(() => JSON.parse(localStorage.getItem('lns_skratky')).pravyEnter === true)); await snimka(A, '7b-skratky');
   await A.click('[data-skratka=pravyEnter]'); await A.click('.ns-zavri'); await W(400);
   await A.evaluate(() => { location.hash = '#/zakazka/26ZK169'; }); await A.waitForSelector('.zl-zk'); await A.click('.zl-vpravo a[href="#/nastavenia"]'); await cakajNadpis(A, 'Vitajte v nastaveniach');

@@ -23,7 +23,7 @@ import {platneSteny} from '../model/drevostena.js';
 import {platneMurivo} from '../model/murivo.js';
 export const VERZIA_MODELU = 2;      // 2 = námetky a nárožné väzníky majú vlastné najväčšie pole horného pásu (vyplnNametku.js)
 export {POMURNICE};
-export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, uloz: 'sp'}, vaznik: {roz: 1000, koniec: true, zvysok: 'koniec', roh: 1200, vejar: true, krokvicky: true, narozna: true}, krov: {roz: 1000, koniec: true, zvysok: 'koniec'}, vaznica: {roz: null, koniec: true}, panel: {}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu, kam so zvyškom dĺžky (rad.js), valba (valba.js): prvý námetok od rohu, vejár v rohu, krokvy, nárožná krokva
+export const PREDVOLENE = {podlazie: {n: '1.NP', z: 0, h: 2800}, stena: {t: 300, pom: POMURNICE[0][2]}, strecha: {u: 35, presah: 500, uloz: 'sp'}, vaznik: {roz: 1000, koniec: true, zvysok: 'koniec'}, krov: {roz: 1000, koniec: true, zvysok: 'koniec'}, vaznica: {roz: null, koniec: true}, panel: {}};      // roz null = len prvá a posledná; vaznik: rozostup radu, väzník aj presne na konci radu, kam so zvyškom dĺžky (rad.js)
 
 export function novyProjekt({cislo, nazov = '', klient = '', miesto = '', zdroj = 'novy'}) {
   const teraz = new Date().toISOString();

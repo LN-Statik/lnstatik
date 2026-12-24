@@ -11,7 +11,7 @@ import {ROHY, STYKY} from '../../app/model/rohySteny.js';
 import {VZORY_OTVORU} from '../../app/model/ramOtvoru.js';
 import {predvolenyTyp} from '../../app/model/dreva.js';
 import {osadStrechu} from '../../app/model/odkvap.js';
-import {ponukaValby} from '../../app/zakazka/ponukyKrovu.js';
+import {doplnValbu} from './valbove-konce.mjs';
 import {PREDVOLENE} from '../../app/projekt/model.js';
 import {TVARY, nahoda, ccw, dnu, steny} from './domy.mjs';
 import {radNaKridlo} from './kridlo.mjs';
@@ -41,7 +41,7 @@ function drevodom(semeno, tvar) {
 }
 { // valbové strechy s väzníkmi: rady, nárožné, námetky, vejáre, krokvy
   const L = [], V = o => ({...PREDVOLENE.vaznik, pred: 'V', ...o}); for (let i = 0; i < 13 * KRAT; i++) { const t = Object.keys(TVARY)[i % 13], r = nahoda(i * 131 + 7), B = ccw(TVARY[t](r)), u = 20 + Math.floor(r() * 20), m = model({typy: [], prvky: [...steny(B), {id: 'r1', typ: 'strecha', ...KAM, body: B, hrany: B.map(() => ({d: r() < 0.2 ? 'stit' : 'sklon', u})), presah: 300 + Math.round(r() * 5) * 100, uloz: r() < 0.7 ? 'sp' : 'hp', dz: 0}]}); osadStrechu(m, m.prvky.at(-1), m.prvky.at(-1).uloz);
-    const X = B.map(q => q[0]), Y = B.map(q => q[1]), o = V({odValby: 2000}); for (let dalej = 8; dalej--;) { let P = null; for (let x = Math.min(...X) + 330; x < Math.max(...X) && !P; x += 1700) for (let y = Math.min(...Y) + 410; y < Math.max(...Y) && !P; y += 1700) P = radNaKridlo(m, [x, y], o, KAM); if (!P) break; m.prvky = P.prvky; m.typy = P.typy; } const W = ponukaValby(m, o, KAM); if (W) { m.prvky = W.prvky; m.typy = W.typy; }
+    const X = B.map(q => q[0]), Y = B.map(q => q[1]), o = V({odValby: 2000}); for (let dalej = 8; dalej--;) { let P = null; for (let x = Math.min(...X) + 330; x < Math.max(...X) && !P; x += 1700) for (let y = Math.min(...Y) + 410; y < Math.max(...Y) && !P; y += 1700) P = radNaKridlo(m, [x, y], o, KAM); if (!P) break; m.prvky = P.prvky; m.typy = P.typy; } const W = doplnValbu(m, o, KAM); if (W) { m.prvky = W.prvky; m.typy = W.typy; }
     const K = drevaModelu(m.prvky, m.typy, m.podlazia).filter(x => x.tvar), nechaj = new Set(K.filter((_, j) => j % Math.ceil(K.length / 14) === i % Math.ceil(K.length / 14)).map(x => x.p.id)), Z0 = m; const Z = zdroj(Z0); for (const x of Z.telesa().krov) if (nechaj.has(x.p.id)) for (const obrat of [false, true]) { const v = {druh: 'prvok', prvok: x.p.id, obrat, skry: []}, G = Z.geometria(v); if (G.chyba) continue; const R = overPohlad(Z, G, v, {bodov: 700}); spolu.pohladov++; spolu.n += R.bodov; if (R.zle.length) L.push(t + ' ' + i + ' ' + x.znacka + (obrat ? ' zozadu' : '') + ': ' + vetaOverenia(R.zle, id => id) + ' ' + J(R.zle[0].p.map(Math.round)) + ' ×' + R.zle[0].kolko); }
     for (const rez of [null, 3100, 4200]) { const v = {druh: 'podorys', pd: 'p1', rez, skry: []}, G = Z.geometria(v), R = overPohlad(Z, G, v, {bodov: 1500}); spolu.pohladov++; spolu.n += R.bodov; if (R.zle.length) L.push(t + ' ' + i + ' pôdorys ' + rez + ': ' + vetaOverenia(R.zle, id => id) + ' ' + J(R.zle[0].p.map(Math.round)) + ' ×' + R.zle[0].kolko); } }
   for (const [i, o] of [{}, {uloz: 'hp'}, {u: [35, 25, 35, 25]}, {o: {narozna: true}}, {u: 45, presah: 900}, {v: [2755, 2755, 2355, 2755]}].entries()) zbieraj(over(model(valbovyKoniec(o)), 'valba ' + i, {rezy: [null, 3000, 4000]}), L);

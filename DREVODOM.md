@@ -7,7 +7,7 @@ Všetky čísla nižšie sú predvolené hodnoty; v appke sú v pravom paneli (t
 - **Drevená stena je obyčajná stena s typom** (`stena.tid`, typ v `model.typy`): reťaz stien, líce, úchopy, posun, strecha, odkvap aj podpery krovu fungujú bez výnimiek. Murovaná ↔ drevená sa prepne výberom typu.
 - **Hrúbka steny = hrúbka rámu**, nie celej skladby. Pôdorysy na výkresoch kótujú rámy a krov leží na ráme. Vrstvy (skladby z karty Projekt) sú po stranách: v pôdoryse jemné čiary, v 3D vlastný druh „Opláštenie“ (na začiatku skrytý).
 - **Rám sa vždy počíta z pravidiel typu**, do projektu sa ukladajú len odchýlky: `st` (vlastné stojky) a `bez` (zrušené kusy). Každý kus má stály kľúč (5. os rastra, priebežná stojka pri okne 1…), preto ručná úprava prežije zmenu dĺžky.
-- **Okno a dvere sú časť steny** (`stena.otvory`), aj murovanej. Rozmer = svetlosť hrubého otvoru.
+- **Okno a dvere sú časť steny** (`stena.otvory`), aj murovanej. Rozmer = svetlosť hrubého otvoru. Pri vkladaní sú pri kurzore vzdialenosti na obe strany: číslo platí pre bližšiu, Tab = druhá; v strede steny, medzery a úseku sa otvor chytí presne; „Rozdeliť stenu na n úsekov“ len ukáže miesta. Rohy a hrany iných prvkov sa pri tom nechytajú (24. 12.).
 - **Panel = samostatná stena** s vlastnou značkou; „Rozdeliť na panely“ dlhú stenu rozdelí.
 - **Strop** je vlastný druh prvku; otvor v ňom je samostatný prvok, ktorý patrí stropu, v ktorom má stred. Mimo stropu je to výlez medzi väzníkmi.
 - Výpočty: `app/model/` typSteny, ram, drevostena, otvory, miestoOtvoru, upravyRamu, castiSteny, oplastenie, strop, stropnice. Obrazovka: `app/prvky/otvor.js`, `strop.js`, `app/zakazka/pravyStena.js`, `stena3d.js`, `strop3d.js`, `app/rez/stena.js`, `stenaBok.js`.

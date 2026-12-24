@@ -15,6 +15,6 @@ export function kresliStropy(c) {
   const {MAT, HRANA} = c, v2d = c.pohlad === '2d'; for (const x of c.V) { if (!x.obrys || !c.viditelny(x.p, x.p.typ)) continue; const id = x.p.id, druh = x.p.typ, vyb = c.vyber(id), zly = c.zle(id) || x.chyby.length > 0, nad = c.nad(id), vrch = x.tvar.vrch;
     if (x.dreva.length) { const T = c.daj(klucDreva(x.dreva), () => tvar(dosky(x))), hrana = vyb ? HRANA.vyberDreva : c.zle(id) ? HRANA.kolizia : nad ? HRANA.nadDreva : HRANA.drevo; if (v2d) c.pridaj(T, vyb ? MAT.vyberVyplne : MAT.vypln, vyb ? HRANA.vyber : hrana, id, x.p, druh, {pod: true}); else c.pridaj(T, vyb ? MAT.vyberPom : MAT.drevo, hrana, id, x.p, druh); }
     if (x.plocha) { const {B, z} = x.plocha, [T, kriz] = c.daj('p' + JSON.stringify([B, z]), () => [tvar({plochy: rovina(B, z), ciary: B.flatMap((a, i) => ciara(a, B[(i + 1) % B.length], z))}), tvar({ciary: [...ciara(B[0], B[2], z), ...ciara(B[1], B[3], z)]})]);
-      c.pridaj(T, vyb ? MAT.vyberOtvoru : MAT.dvere, vyb ? HRANA.vyber : zly ? HRANA.kolizia : nad ? HRANA.nad : HRANA.otvor, id, x.p, druh); c.pridaj(kriz, null, vyb ? HRANA.vyber : HRANA.symbol, id, x.p, druh); }
+      c.pridaj(T, vyb ? MAT.vyberOtvoru : MAT.otvorStropu, vyb ? HRANA.vyber : zly ? HRANA.kolizia : nad ? HRANA.nad : HRANA.otvor, id, x.p, druh); c.pridaj(kriz, null, vyb ? HRANA.vyber : HRANA.symbol, id, x.p, druh); }
     const q = v2d && popisStropu(x, {vp: PISMO}); if (q) c.popisy.push({q, z: vrch, pd: c.pd(x.p.pd)}); }
 }

@@ -108,7 +108,7 @@ export function rohyPomurnic(steny) {
   for (const w of steny) { if (!w.pom || w.pom.kusy) continue;
     for (const k of ['a', 'b']) { const P = w[k];
       for (const o of steny) { if (o === w || o.pd !== w.pd || !o.pom || o.pom.kusy || rozneVysky(w, o)) continue; const kO = rovnake(o.a, P, TOL) ? 'a' : rovnake(o.b, P, TOL) ? 'b' : null; if (!kO) continue;
-        if (steny.filter(x => x !== w && x.pd === w.pd && (rovnake(x.a, P, TOL) || rovnake(x.b, P, TOL))).length !== 1) continue;      // len roh dvoch stien (nie uzol)
+        if (vUzle(w, k, steny)) continue;      // len roh dvoch stien (nie uzol)
         const dO = odcitaj(o[kO === 'a' ? 'b' : 'a'], P), dW = odcitaj(w[k === 'a' ? 'b' : 'a'], P);
         if (pravyUhol(dO, dW) && !predlzena(w, k, o, kO, steny)) out.push({w, k, o, kO}); } } }
   return out;
@@ -131,13 +131,16 @@ export function rozsahRamu(w, B) {
   return [kraj(Math.max, S.filter(s => s < L / 2), 0), kraj(Math.min, S.filter(s => s >= L / 2), L)];
 }
 
-// steny s koncom v tom istom bode ako koniec k steny w (uzol = aspoň 3 steny spolu), inak null
+// steny s koncom na tom istom mieste ako koniec k steny w (uzol = aspoň 3 steny spolu), inak null
+//   Osi nemusia ísť do jedného bodu: stena inej hrúbky zarovnaná lícom má os vedľa (24. 12. zo skutočných domov: 25 až 95 mm) – patrí do uzla, kým jej koniec leží v dreve tenšej z oboch; každá si nechá svoju os
+//   (inak by sa dve navzájom skrátili a roh ostal prázdny). Krátky kus medzi dvoma rohmi, ktorého oba konce by padli do uzla, uzly nespája.
+const spolu = (P, w, o, k) => dlzka(odcitaj(o[k], P)) <= Math.min(w.t, o.t) / 2, obaja = (P, o) => ['a', 'b'].every(k => dlzka(odcitaj(o[k], P)) <= o.t / 2 + TOL);
 function vUzle(w, k, steny) {
-  const N = steny.filter(o => o !== w && o.pd === w.pd && (rovnake(o.a, w[k], TOL) || rovnake(o.b, w[k], TOL)));
-  return N.length >= 2 ? [w, ...N] : null;
+  const P = w[k], I = steny.filter(o => o !== w && o.pd === w.pd), presne = I.filter(o => rovnake(o.a, P, TOL) || rovnake(o.b, P, TOL)); if (presne.length >= 2) return [w, ...presne];
+  if (obaja(P, w)) return null; const N = I.filter(o => spolu(P, w, o, 'a') || spolu(P, w, o, 'b')); return N.length >= 2 && !N.some(o => obaja(P, o)) ? [w, ...N] : null;
 }
-// steny uzla P zoradené podľa smeru von; najrovnejšia dvojica z nich a jej odklon od priamky (°)
-const smeryUzla = (P, V) => V.map(o => { const zA = rovnake(o.a, P, TOL), d = jednotkovy(odcitaj(zA ? o.b : o.a, P)); return {o, d, m: kolmy(d), zA, uhol: Math.atan2(d[1], d[0])}; }).sort((x, y) => x.uhol - y.uhol);
+// steny uzla P zoradené podľa smeru von (K = vlastný koniec osi); najrovnejšia dvojica z nich a jej odklon od priamky (°)
+const smeryUzla = (P, V) => V.map(o => { const zA = dlzka(odcitaj(o.a, P)) <= dlzka(odcitaj(o.b, P)), K = zA ? o.a : o.b, d = jednotkovy(odcitaj(zA ? o.b : o.a, K)); return {o, d, K, m: kolmy(d), zA, uhol: Math.atan2(d[1], d[0])}; }).sort((x, y) => x.uhol - y.uhol);
 function najrovnejsia(R) { let a = null, b = null, naj = 1e9;
   for (let x = 0; x < R.length; x++) for (let y = x + 1; y < R.length; y++) { const odk = Math.abs(180 - Math.acos(Math.max(-1, Math.min(1, skalar(R[x].d, R[y].d)))) * 180 / Math.PI); if (odk < naj) { naj = odk; a = R[x]; b = R[y]; } }
   return [a, b, naj]; }
@@ -145,9 +148,9 @@ function najrovnejsia(R) { let a = null, b = null, naj = 1e9;
 const dvojicaPrejde = (V, odklon) => odklon < 1 || odklon <= UZOL_ROVNA && V.every(o => o.t === V[0].t && !rozneVysky(o, V[0]));
 // koniec steny w v uzle: body od jej pravého po ľavý líc (vzhľadom na smer von z uzla)
 function uzol(w, k, V, cast, steny) {
-  const P = w[k], R = smeryUzla(P, V);
+  const P = w[k], R = smeryUzla(P, V), stred = L => L.reduce((s, r) => plus(s, r.K, 1 / L.length), [0, 0]);
   const fo = (r, s) => { const c = naLici(w, r.o, cast); return r.zA ? lic0(r.o, c, s) : -lic0(r.o, c, -s); };      // líc v smere von z uzla (pri konci b je smer steny opačný)
-  const lic = (r, s) => [plus(P, r.m, fo(r, s)), r.d];      // s = +1 ľavý, −1 pravý líc (pri pohľade von z uzla)
+  const lic = (r, s) => [plus(r.K, r.m, fo(r, s)), r.d];      // s = +1 ľavý, −1 pravý líc (pri pohľade von z uzla)
   const roh = (r, s, q, t) => priesecnik(...lic(r, s), ...lic(q, t));
   const i = R.findIndex(r => r.o === w), me = R[i], n = R.length;
   // koniec B (body od pravého po ľavý líc) orezaný pokosom so susednou stenou q: čiara cez oba spoločné rohy lícov
@@ -157,18 +160,18 @@ function uzol(w, k, V, cast, steny) {
   const [a, b, naj] = najrovnejsia(R);
   if (dvojicaPrejde(V, naj)) {
     // roh dvojice na strane s líca a (= strana −s líca b); rôzne široké steny skoro v jednej priamke by mali spoločný roh ďaleko – vtedy má každá svoj líc až po os medzi nimi
-    const os = Math.abs(vektorovy(a.d, b.d)) > 1e-6 ? jednotkovy(plus(a.d, b.d)) : a.m, c = (s, x) => { const X = roh(a, s, b, -s); return X && Math.hypot(...odcitaj(X, P)) < 2 * Math.max(a.o.t, b.o.t) ? X : priesecnik(...lic(x, x === a ? s : -s), P, os); };
+    const S0 = stred([a, b]), os = Math.abs(vektorovy(a.d, b.d)) > 1e-6 ? jednotkovy(plus(a.d, b.d)) : a.m, c = (s, x) => { const X = roh(a, s, b, -s); return X && Math.hypot(...odcitaj(X, S0)) < 2 * Math.max(a.o.t, b.o.t) ? X : priesecnik(...lic(x, x === a ? s : -s), S0, os); };
     if (me === a) return [c(-1, a), c(1, a)];
     if (me === b) return [c(1, b), c(-1, b)];
     const s = Math.sign(vektorovy(a.d, me.d)) || 1, C = c(s, a), D = c(s, b);      // strana dvojice, kde je táto stena; C, D = roh na líci a, b
     const zasah = f => { const F = lic(me, f), X = [[a, s, C], [b, -s, D]].map(([r, t, Q]) => { const Y = priesecnik(...F, ...lic(r, t)); return Y && skalar(odcitaj(Y, Q), r.d) >= -0.5 ? Y : null; }).filter(Boolean);
       return X.length ? X.reduce((p, q) => skalar(odcitaj(q, P), me.d) > skalar(odcitaj(p, P), me.d) ? q : p) : plus(P, me.m, fo(me, f)); };
-    const H1 = zasah(-1), H2 = zasah(1), naInej = (X, r, t) => Math.abs(vektorovy(r.d, odcitaj(X, plus(P, r.m, fo(r, t))))) < 0.5;
+    const H1 = zasah(-1), H2 = zasah(1), naInej = (X, r, t) => Math.abs(vektorovy(r.d, odcitaj(X, plus(r.K, r.m, fo(r, t))))) < 0.5;
     // za voľným koncom krátkeho kusu r dvojice: po jeho čele až po líce tejto steny
     const obid = (X, f) => { for (const [r, t] of [[a, s], [b, -s]]) {
-      const kon = r.o[r.zA ? 'b' : 'a'], L = skalar(odcitaj(kon, P), r.d); if (!naInej(X, r, t) || skalar(odcitaj(X, P), r.d) <= L + 0.5 || steny.some(o => o !== r.o && o.pd === w.pd && (rovnake(o.a, kon, TOL) || rovnake(o.b, kon, TOL)))) continue;
-      const E1 = plus(plus(P, r.m, fo(r, t)), r.d, L), E2 = plus(plus(P, r.m, fo(r, -t)), r.d, L), Y = priesecnik(...lic(me, f), ...lic(r, -t)), Z = priesecnik(...lic(me, f), E1, r.m);
-      if (Y && skalar(odcitaj(Y, P), r.d) > L) return [E1, E2, Y]; if (Z) return [E1, Z]; }      // celé čelo krátkeho kusu, alebo len časť čela (kus trčí z rohu)
+      const kon = r.o[r.zA ? 'b' : 'a'], L = skalar(odcitaj(kon, r.K), r.d); if (!naInej(X, r, t) || skalar(odcitaj(X, r.K), r.d) <= L + 0.5 || steny.some(o => o !== r.o && o.pd === w.pd && (rovnake(o.a, kon, TOL) || rovnake(o.b, kon, TOL)))) continue;
+      const E1 = plus(plus(r.K, r.m, fo(r, t)), r.d, L), E2 = plus(plus(r.K, r.m, fo(r, -t)), r.d, L), Y = priesecnik(...lic(me, f), ...lic(r, -t)), Z = priesecnik(...lic(me, f), E1, r.m);
+      if (Y && skalar(odcitaj(Y, r.K), r.d) > L) return [E1, E2, Y]; if (Z) return [E1, Z]; }      // celé čelo krátkeho kusu, alebo len časť čela (kus trčí z rohu)
       return [X]; };
     const K1 = obid(H1, -1).reverse(), K2 = obid(H2, 1);
     const S = rovnake(C, D, 0.5) ? [C] : naInej(H1, a, s) ? [C, D] : [D, C], K = naInej(H1, a, s) === naInej(H2, a, s) ? [...K1, ...K2] : [...K1, ...S, ...K2];
@@ -177,6 +180,6 @@ function uzol(w, k, V, cast, steny) {
   // pokos medzi všetkými: k susedným stenám po uhlopriečky, v strede bod uzla (pri medzere nad 180° rovný koniec)
   // vonkajší roh (medzera nad 180°) sa vyplní ako v rohu dvoch stien; len pri veľmi ostrom uhle (medzera nad 360° − POKOS_MIN) je koniec rovný; pomúrnica rôzne vysokých stien tiež
   const medzera = (a, b) => { const f = (Math.atan2(vektorovy(a.d, b.d), skalar(a.d, b.d)) * 180 / Math.PI + 360) % 360; return f < 1e-6 ? 360 : f; }, p = R[(i - 1 + n) % n], q = R[(i + 1) % n], roh180 = (a, b, r) => { const f = medzera(a, b); return f <= 180 + 1e-6 || f <= 360 - POKOS_MIN && !(cast === 'pom' && rozneVysky(w, r.o)); }, vlavo = roh180(me, q, q), vpravo = roh180(p, me, p);
-  const os = r => Math.abs(vektorovy(me.d, r.d)) > 1e-6 ? jednotkovy(plus(me.d, r.d)) : me.m, blizky = (X, r, s) => X && Math.hypot(...odcitaj(X, P)) < 3 * Math.max(me.o.t, r.o.t) ? X : priesecnik(...lic(me, s), P, os(r));      // roh ďaleko za uzlom (skoro priamka, rôzne hrúbky): každá stena po os medzi nimi
-  return [(vpravo && blizky(roh(p, 1, me, -1), p, -1)) || plus(P, me.m, fo(me, -1)), P, (vlavo && blizky(roh(me, 1, q, -1), q, 1)) || plus(P, me.m, fo(me, 1))];
+  const os = r => Math.abs(vektorovy(me.d, r.d)) > 1e-6 ? jednotkovy(plus(me.d, r.d)) : me.m, U = stred(R), blizky = (X, r, s) => X && Math.hypot(...odcitaj(X, U)) < 3 * Math.max(me.o.t, r.o.t) ? X : priesecnik(...lic(me, s), U, os(r));      // roh ďaleko za uzlom (skoro priamka, rôzne hrúbky): každá stena po os medzi nimi
+  return [(vpravo && blizky(roh(p, 1, me, -1), p, -1)) || plus(P, me.m, fo(me, -1)), U, (vlavo && blizky(roh(me, 1, q, -1), q, 1)) || plus(P, me.m, fo(me, 1))];
 }
