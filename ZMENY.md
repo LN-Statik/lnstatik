@@ -1,6 +1,11 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 22:01 – šípky v reze prejdú všetky väzníky, nárožný povie, o koľko nesiaha po nosný
+- `app/rez/pudorys.js` → šípky ‹ › v reze prejdú všetky väzníky v pevnom poradí (strecha, smer, vedľa seba); predtým sa triedilo podľa otvoreného a šípka skákala medzi dvoma
+- `app/model/kontrolaVaznikov.js` → nárožný, ktorý po nosný nesiaha, povie o koľko („končí 829 pred nosným väzníkom“)
+- testy `vazniky`
+
 ## 2026-12-24 21:38 – dvere v 3D zelené – farba vybratá z ukážky
 - `app/zakazka/materialy.js` → krídlo dverí v 3D zelené (D z ukážky); testy `vkladanie`
 
@@ -640,8 +645,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/otvorit.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/zakazka/spravca.js
 - `app/zakazka/spravca.js`
-
-## 2026-12-21 10:24 – Správca projektu vo vzhľade Nastavení: karty vľavo, nadpis, tabuľka; verzia pod kartami
-- `app/spolocne/styl.css`
-- `app/zakazka/panel.js`
-- `app/zakazka/spravca.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css

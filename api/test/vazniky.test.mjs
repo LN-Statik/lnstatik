@@ -11,7 +11,7 @@ import {vrstvy} from '../../app/model/druhy.js';
 import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js'; import {telesoDreva, objem} from '../../app/model/telesoDreva.js';
-import {DRUHY} from '../../app/rez/druhy.js'; import {cieleRezu} from '../../app/rez/prichytenie.js';
+import {DRUHY} from '../../app/rez/druhy.js'; import {cieleRezu} from '../../app/rez/prichytenie.js'; import {vPoradi} from '../../app/rez/pudorys.js';
 import {podorysDosky} from '../../app/model/podorysDreva.js';
 import {kratkePomurnice, predlzPom} from '../../app/model/predlzPom.js';
 import {valbovyKoniec} from './valby.mjs';
@@ -187,5 +187,13 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   const A = daj({}), kA = jedna(), B = daj({hzv: 1500}), C = daj({hzv: 1500, dpv: 782}), kC = jedna(); chk('väzník od vnútra domu má jednu podperu, stenu pred jeho začiatkom v reze vidno', A.opory.length === 1 && kA && B.opory.length === 1 && JSON.stringify(na(B.stenyPod).sort((a, b) => a[0] - b[0])) === JSON.stringify([[0, 300], [8700, 9000]]), [A.opory.length, kA, B.opory.length, na(B.stenyPod)]);
   daj({hzv: 1500}); const Z = cieleRezu(tvar(m, v)).zvisle.map(q => Math.round((q[0] + 860) * 2) / 2); chk('koniec dolného pásu sa dá chytiť kraja pomúrnice aj steny, ktorá je pred začiatkom väzníka', [0, 77.5, 222.5, 300].every(s => Z.includes(s)), Z);
   chk('dolný pás potiahnutý na stenu na nej aj leží', C.opory.length === 2 && !kC && Math.abs(C.G[0][0] + 782) < 1 && Math.min(...C.opory.map(o => o.s0)) < -780, [C.opory.length, kC, C.G[0], C.opory.map(o => [o.s0, o.s1])]); chk('stena je v reze celá, aj keď pás končí nad jej stredom', JSON.stringify(na(daj({hzv: 1500, dpv: 700}).stenyPod).sort((a, b) => a[0] - b[0])[0]) === '[0,300]');
+}
+{ // nárožný, ktorý po nosný nesiaha, to povie presne (predtým písal, že cezeň prechádza)
+  const m = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)]); kresli(m, 'V', [3000, 0], [3000, 8000]); const [pn] = kresli(m, 'PN', [0, 0], [2977.5, 2977.5]), p = m.prvky.find(q => q.id === pn), K = b => { p.b = b; delete p.rb; return kontrolaVaznikov(m, tvary(m), telesa(m)).filter(q => q.ids.includes(pn)); };
+  const A = K([2977.5, 2977.5]), B = K([2400, 2400]); chk('nárožný na nosnom je bez pripomienky', !A.length, A); chk('nárožný pred nosným: o koľko nesiaha', B.length === 1 && / končí 81[67] pred nosným väzníkom\.$/.test(B[0].text) && (B[0].oprava || {}).n === 'Ukončiť na nosnom', B); B[0].oprava.fn(m); chk('tlačidlo ho ukončí na nosnom', Math.abs(p.b[0] - 2977.5) < 1 || Math.abs(m.prvky.find(q => q.id === pn).b[0] - 2977.5) < 1, m.prvky.find(q => q.id === pn).b);
+}
+{ // šípky v reze: poradie väzníkov je pevné, z každého sa dá prejsť na všetky (predtým sa triedilo podľa smeru otvoreného väzníka a šípka skákala medzi dvoma)
+  const m = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)]); for (const x of [3000, 9000, 5000, 7000]) kresli(m, 'V', [x, 0], [x, 8000]); kresli(m, 'PN', [0, 0], [3000, 3000]); kresli(m, 'PN', [12000, 0], [9000, 3000]); kresli(m, 'N', [1500, 0], [1500, 1500]); kresli(m, 'N', [0, 1500], [1500, 1500]);
+  const V = tvary(m).filter(q => q.p.typ === 'vaznik' && q.tvar), id = L => vPoradi(m, L).map(q => q.p.id).join(), L = vPoradi(m, V); chk('poradie väzníkov nezávisí od toho, ktorý je otvorený', V.length === 8 && id(V) === id(V.slice().reverse()) && id(V) === id([...V.slice(3), ...V.slice(0, 3)]) && new Set(L).size === 8, id(V)); const X = L.filter(q => q.p.tid[0] === 'V').map(q => q.p.a[0]); chk('rovnobežné idú vedľa seba, ako stoja na dome', X.join() === '9000,7000,5000,3000' || X.join() === '3000,5000,7000,9000', X);
 }
 console.log(`VAZNIKY: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);
