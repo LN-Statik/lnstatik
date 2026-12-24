@@ -35,6 +35,24 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 - **Overené na skutočných strechách** (49 zákaziek, 2 300 väzníkov nakreslených na ich mieste): každý druh kusa spredu, zozadu aj v pôdoryse sedí s 3D (2 700 pohľadov, 7 miliónov bodov). Nový tvar alebo obmedzenie najprv vyskúšať na nich, až potom nahrať.
 - Stráži `rez-uzly.test.mjs`, `rez-uprava.test.mjs`; zárez bol skúšaný na 1 080 väzníkoch rôznych valieb, nič cez nič.
 
+## Podhľad: jeden tvar pre celú strechu
+24. 12. používateľ: „zmenil som spodný pás väzníka.. potrebujem mať nejakú pomôcku, podľa čoho budem vedieť držať ten tvar aj pri ostatných väzníkoch.. lebo napríklad spodná hrana nárožáku aj námetkov musí končiť inde.. a oblúk by sa mal tiež zachovať“.
+- Tvar dolného pásu môže patriť **celej streche** (rez → dolný pás → „Platí pre: Len V1 | Celú strechu“). Ukladá sa ako výška podľa vzdialenosti od steny, preto väzník, nárožný aj námetok končia presne na tej istej ploche stropu – nárožný má tie isté lomy, len √2-krát (podľa uhla) ďalej.
+- Vzdialenosť od steny = výška pomocnej strechy so sklonom 45° nad líniou stien: pri rohu platí bližšia stena, v strede domu pokračuje posledná výška.
+- Kus pásu kratší ako 600 mm sa spojí so susedným (najkratší kus, ktorý má na výrobných výkresoch zmysel, je v časti Pätka z jedného kusa); oblúk ostane oblúkom, len s menej kusmi.
+- Typ, ktorý má mať pás iný, dostane „Len …“ – jeho vlastný tvar ostane uložený. Vlastník `app/model/podhlad.js`, stráži `podhlad.test.mjs`.
+
+## Úpravy strechy po nakreslení krovu
+24. 12. používateľ: „že si to nakreslíš a potom sa pokúsiš upraviť strechu a čo všetko tam ostane zle“. Strecha berie krov so sebou (`app/zakazka/krovSoStrechou.js`), už v náhľade pri ťahaní:
+- **Stred radu stojí**, zmení sa len pole pri posunutej strane; konce väzníkov skončia znova na svojej strane obrysu.
+- **Nosný väzník valby** (končia na ňom len kusy jednej strany) a **krajný väzník pri štíte** (do 1 m) idú so svojou stranou; nárožné, vejár a námetky pri rohu so svojím rohom; prvý väzník za vnútorným rohom s ním, keď ho roh obišiel.
+- **Nárožný** si ľahne na nové nárožie; keď je vo vrchole väzník, jeho horný pás končí pred ním. Námetok, ku ktorému prišiel kút nosný × nárožný, ustúpi 150 mm zaň – to isté pravidlo má valbový koniec.
+- **Zmizne** len to, čo na streche nemá miesto (valba zmenená na štít, kus, ktorého miesto zabral posunutý): povie to hlásenie s tlačidlom Vrátiť. Chýbajúce väzníky sa samy nedokreslia.
+- Strecha posunutá alebo otočená vcelku posunie aj krov; zavetrenie ostáva medzi svojimi väzníkmi, väznica tesne pod krokvami (vlastná výška sa nemení).
+- **Posunutá stena strechu sama neťahá:** hore sa ukáže „strecha ostala“ s tlačidlom Posunúť strechu; po ňom ide strana strechy aj krov (`strechaZaStenou.js`).
+- **Overené na 46 skutočných strechách** (1 100 úprav: každá strana ± 400 mm, každý sklon + 5°, každá valba na štít): kusov, ktoré boli predtým v poriadku a po úprave by mali chybu, je pri 96 % úprav nula; bez prispôsobenia to bolo 35 %. Zvyšok sú krátke výklenky a šikmé strany – tam appka chybu ukáže červenou.
+- Stráži `krov-so-strechou.test.mjs`. Nový druh kusa krovu pridať aj sem.
+
 ## Kreslenie a úprava (platí pre väzníky aj klasický krov)
 23. 12. používateľ: „orto nie vždy fungovali, záchytné body boli čudné a vždy iné, hlavne ak som už niečo pridal a chcel upraviť“.
 - **Orto je vždy rovno.** Bod pod kurzorom, ktorý leží vedľa, určí len dĺžku (vedie k nemu vodiaca čiara), smer nezmení. Nárožný, nárožná a úžľabná krokva idú po hrane strechy, orto ich nemení.

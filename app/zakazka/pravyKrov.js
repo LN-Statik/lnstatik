@@ -21,6 +21,7 @@ import {plus, odcitaj, dlzka} from '../model/rovina.js';
 import {POMURNICE} from '../projekt/model.js';
 import {pole, poleTextu, dvojica, seg, cast, spolocne, tlacidlo, hodnota, prepinac} from './polia.js';
 import {castOplastenia} from './doskyPanel.js';
+import {riadokKraja} from '../prvky/poKraji.js';
 import {riadkyKlasiky, radPlnych, plneVybrate, konceVaznice} from './pravyKlasika.js';
 
 const NAZOV = {vaznik: ['Väzník', 'Väzníky'], krov: ['Priečna väzba', 'Priečne väzby'], vaznica: ['Pozdĺžna väzba', 'Pozdĺžne väzby'], panel: ['Zavetrenie a rebrík', 'Zavetrenie a rebríky']}, mm = v => Math.round(v).toLocaleString('sk-SK');
@@ -114,9 +115,9 @@ export function nastrojKrovu({S, K, Z}, druh) {
   const plne = druh === 'krov' && pred === 'K' && o.rad ? radPlnych({S, K}, typ, o) : {riadky: [], typ}, T1 = plne.typ, vyberPlnej = () => vyberTypu(T.filter(t => t.id !== typ.id), T1.id, v => n(x => { x.tidP = v; }), () => { let id; S.zmen(M => { id = novyTyp(M, druh, T1).id; }); n(x => { x.tidP = id; }); });
   if (PO_HRANE.has(pred) && typ.zarez > 0) return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, cast('Typ ' + znackaTypu(typ.id)), vyberT(), ...castTypu(S, typ)];      // krokva po nároží sa kreslí po jednej
   // Rad je voľba: bez nej sú dva kliky jeden kus; na nároží a v úžľabí rad nie je
-  const jeRad = o.rad && !PO_JEDNOM.has(pred), rozNa = (p, popis) => poleRozostupu(rozTu(o, p), v => n(x => { x.rozy = {...x.rozy, [p]: v}; }), popis), rad = PO_JEDNOM.has(pred) ? [] : [cast('Rad', {zap: !!o.rad, zmen: daj('rad')})]; if (jeRad) rad.push(
+  const jeRad = o.rad && !PO_JEDNOM.has(pred), kraj = PO_JEDNOM.has(pred) ? null : riadokKraja(o.kraj, n), rozNa = (p, popis) => poleRozostupu(rozTu(o, p), v => n(x => { x.rozy = {...x.rozy, [p]: v}; }), popis), rad = PO_JEDNOM.has(pred) ? [] : [cast('Rad', {zap: !!o.rad, zmen: daj('rad')})]; if (jeRad) rad.push(
     druh === 'vaznica' ? pole('Rozostup', o.roz, 'mm', daj('roz'), {prazdne: true, min: 50, placeholder: 'len 2 krajné'}) : rozNa(pred), o.zvysok && !Array.isArray(rozTu(o, pred)) ? seg('Zvyšok', o.zvysok, ZVYSOK, daj('zvysok'), 'data-zvysok') : null, o.roz && (!o.zvysok || o.zvysok === 'koniec' || Array.isArray(rozTu(o, pred))) ? prepinac('Aj na konci radu', o.koniec, daj('koniec')) : null, ...plne.riadky);
-  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), ...rad,
+  return [h('div', {trieda: 'rp-h'}, h('b', {}, NAZOV[druh][0])), druhy, kraj, ...naposledy, ...(pred === 'K' ? castOsadenia(S, typ, Z.podlazie().id) : []), ...rad,
     ...(druh === 'vaznik' && jeValba(m, Z.podlazie().id) ? castValby(o, daj, jeRad && pred === 'N' ? null : rozNa('N', 'Rozostup námetkov')) : []),
     cast('Typ ' + znackaTypu(T1.id)), T1 === typ ? vyberT() : vyberPlnej(), ...castTypu(S, T1)];
 }

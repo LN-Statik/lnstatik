@@ -5,7 +5,7 @@ import {OKNO0, ROZMERY, oknoNaStreche, spodokOkna, naVysku, medziKrokvy, cezKrok
 import {drevaModelu} from '../model/dreva.js';
 import {cast, dvojica, pole, spolocne, tlacidlo} from '../zakazka/polia.js';
 import {riadkyVymeny} from './vymena.js';
-import {STLP_UI} from './stlp.js';
+import {uchopyObdlznika} from './obdlznik.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), nazov = s => mm(s[0]) + ' × ' + mm(s[1]), pdOf = (m, p) => m.podlazia.find(q => q.id === p.pd) || m.podlazia[0];
 // rozmer z ponuky alebo vlastný (dve čísla)
@@ -15,6 +15,7 @@ function rozmer(s0, s1, daj) {
 }
 const medzera = (m, daj) => pole('Medzera ku výmene', m, 'mm', v => daj(p => { p.m = v; }), {min: 0});
 
+const STRED = uchopyObdlznika({stred: 'bod', min: 0, boky: () => false});      // rozmer okna je z ponuky, boky sa neťahajú
 export const STRESNE_OKNO_UI = {
   typ: 'stresneOkno', nazov: 'Strešné okno',
   nastroje: {stresneOkno: {
@@ -31,5 +32,5 @@ export const STRESNE_OKNO_UI = {
     return [cast('Strešné okno'), ...rozmer(spolocne(P, p => p.s[0]), spolocne(P, p => p.s[1]), daj), na.length === P.length ? pole('Nad podlahou', spolocne(P, S), 'mm', v => daj(p => { p.a = naVysku(O.get(p.id), pdOf(c.m, p), v); }), {min: -1e5}) : null, medzera(spolocne(P, p => p.m), daj),
       stred.length ? tlacidlo('Na stred medzi krokvy', 'data-medzi-krokvy', () => daj(p => { const q = stred.find(x => x[0].id === p.id); if (q) p.a = q[1].a; })) : null, ...riadkyVymeny(c, P, na.some(p => !p.vym && cezKrokvy(O.get(p.id), V).some(x => x.p.typ === 'krov')))]; },
   vyskaUchopu: (p, pd, m) => oknoNaStreche(m.prvky, m.typy, m.podlazia, p).zC || pd.z + pd.h,
-  uchopy: (p, z) => STLP_UI.uchopy(p, z).map(u => ({...u, naStreche: true})), navrhUchopu: STLP_UI.navrhUchopu, popisUchopu: STLP_UI.popisUchopu,
+  ...STRED, uchopy: (p, z) => STRED.uchopy(p, z).map(u => ({...u, naStreche: true})),
 };

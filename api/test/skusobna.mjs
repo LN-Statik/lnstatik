@@ -22,6 +22,7 @@ export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = 
   const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
   const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
   const pockaj = ms => new Promise(r => setTimeout(r, ms)), zavri = async () => { await br.close(); web.close(); };
+  await p.evaluateOnNewDocument(() => { const povodna = console.error; console.error = (...a) => povodna.call(console, ...a, ' ← ' + String(new Error().stack).split('\n').slice(2, 8).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← ')); });      // pri chybe v konzole aj miesto, odkiaľ prišla
   if (tiene) await p.evaluateOnNewDocument(() => { globalThis.__tiene = true; });      // plný vzhľad 3D aj bez grafickej karty (pomalé – len na snímky)
   await p.goto(`http://127.0.0.1:${web.address().port}/`);
   await p.evaluate(async (m, cislo, pohlad) => { sessionStorage.setItem('lns_pohlad', pohlad); const {novyProjekt, doplnModel} = await import('/app/projekt/model.js'), {zakazka} = await import('/app/zakazka/zakazka.js');

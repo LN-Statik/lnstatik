@@ -2,14 +2,15 @@
 //   Koniec = strana so sklonom, pred ktorou stojí s ňou rovnobežný väzník (nosný) skôr, než sa valba skončí. Námetky delia miesto od rohu (roh) rovnomerne, najviac po rozostupe; pri kúte L a T idú po prvý kolmý väzník.
 //   Kút nosný × nárožný: námetok doň nepríde (nemal by kde sedieť) – posunie sa tesne zaň; na bočnej strane tesne pred nosným námetok nie je, jeho miesto drží nosný.
 //   Vejár: v rohu je na odkvape medzi námetkom a nárožím dvojnásobná medzera – šikmý námetok ju rozpolí (tak to má každá skutočná valba s väčším presahom).
-// Vlastník: tento súbor (čistý výpočet); zvonka valboveKonce({r, plochy}, V, o) → [{hrana, prvy (skutočný prvý námetok od rohu), L: [{pred: 'PN' | 'N' | 'NK' | 'KR', a, b, presne? (kus končí presne v b – pred väzníkom vo vrchole)}…] (v poradí kreslenia)}…].
+// Vlastník: tento súbor (čistý výpočet); zvonka stranyStrechy(r) → strany obrysu, rohyValby({r, plochy}) → nárožie z každého rohu, pokialNarozie(R, n, par, k) → {D (pokiaľ po nároží R ide drevo s polovicou hrúbky k), presne (stojí tam väzník)}, UZOL a ZA_KUTOM (námetok pri kúte nosný × nárožný), valboveKonce({r, plochy}, V, o) → [{hrana, prvy (skutočný prvý námetok od rohu), L: [{pred: 'PN' | 'N' | 'NK' | 'KR', a, b, presne? (kus končí presne v b – pred väzníkom vo vrchole)}…] (v poradí kreslenia)}…].
 //   V = nakreslené väzníky [{a, b, t (hrúbka), kr (miesto na krokvu)}] · o = {roh (prvý námetok od rohu), roz (najväčší rozostup námetkov, alebo zoznam polí od prvého), vejar, krokvicky, nk (nárožné krokvy; inak nárožný väzník až po vrchol), t: {N, PN, KR} (hrúbky), zaN, zaPN (horný pás za nosným)}
 import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka} from './rovina.js';
 import {presahHrany} from './strecha.js';
 import {hranyStrechy, plochaNad} from './nadvaznost.js';
 import {polohy} from './rad.js';
 
-const NA_HRANE = 30, NAJKRATSIA = 500, NAJMENEJ = 600, UZOL = 120, ZA_KUTOM = 150, OSTRY = 0.25;      // mm: koniec väzníka na strane; kratšia krokva sa nerobí; užšie pole na odkvape vejár nepotrebuje; os námetku od kúta nosný × nárožný najmenej a keď sa zaň posúva (skutočné strechy 120 – 400); sin uhla: vejár skoro rovnobežný s nárožím nemá zmysel
+const NA_HRANE = 30, NAJKRATSIA = 500, NAJMENEJ = 600, OSTRY = 0.25;      // mm: koniec väzníka na strane; kratšia krokva sa nerobí; užšie pole na odkvape vejár nepotrebuje; sin uhla: vejár skoro rovnobežný s nárožím nemá zmysel
+export const UZOL = 120, ZA_KUTOM = 150;      // mm: os námetku od kúta nosný × nárožný najmenej a keď sa zaň posúva (skutočné strechy 120 – 400)
 const smer = (P, Q) => jednotkovy(odcitaj(Q, P)), rovnobezne = (u, v) => Math.abs(vektorovy(u, v)) < 0.02;
 
 // polohy námetkov na strane medzi [od, po] rovnomerne najviac po roz: krajné, ktoré sú pri rohu, sa kladú (z, k). Keď by niektorý prišiel do kúta (uzly), ide tesne za kút a zvyšok sa rozdelí medzi takto posunuté; až keď to nevyjde, je rad o kus hustejší
@@ -26,10 +27,18 @@ function siaha(B, h, s, zn) {
   const U = B.map(q => q.flatMap((p, i) => { const w = q[(i + 1) % q.length]; return (p[1] > h) === (w[1] > h) ? [] : [p[0] + (w[0] - p[0]) * (h - p[1]) / (w[1] - p[1])]; })).filter(x => x.length > 1).map(x => [Math.min(...x), Math.max(...x)]).sort((a, b) => (a[0] - b[0]) * zn); let k = s;
   for (const [a, b] of zn > 0 ? U : U.map(x => [x[1], x[0]])) if ((a - k) * zn < 5 && (b - k) * zn > 0) k = b; return k;
 }
+// strany obrysu strechy: {i, A, C (koniec), u (smer), n (dnu), L, sklon, p (presah)}
+export const stranyStrechy = r => r.body.map((A, i) => { const C = r.body[(i + 1) % r.body.length], u = smer(A, C); return {i, A, C, u, n: kolmy(u), L: dlzka(odcitaj(C, A)), sklon: r.hrany[i].d === 'sklon', p: presahHrany(r, i)}; });
+// roh i (medzi stranou i − 1 a i): nárožie z neho {P, v (smer), D (dĺžka po vrchol)} | null
+export function rohyValby({r, plochy}) {
+  const H = stranyStrechy(r), N = H.length, narozia = hranyStrechy(plochy).filter(h => h.narozie);
+  return r.body.map((P, i) => { const a = H[(i - 1 + N) % N], b = H[i]; if (!a.sklon || !b.sklon || vektorovy(a.u, b.u) < 0.1) return null; const h = narozia.find(h => { const v = smer(h.A, h.B); return Math.abs(vektorovy(v, odcitaj(P, h.A))) < 5 && skalar(v, odcitaj(h.B, P)) > NAJKRATSIA && skalar(v, a.n) > 0 && skalar(v, b.n) > 0; }); return h ? {P, v: smer(h.A, h.B), D: skalar(smer(h.A, h.B), odcitaj(h.B, P))} : null; });
+}
+// nárožný ide po vrchol; keď je vo vrchole väzník, zreže sa pred jeho bokom. n = normála strany dnu, par = väzníky rovnobežné s ňou [{h (vzdialenosť osi od strany), t}]
+export function pokialNarozie(R, n, par, k) { const vn = skalar(R.v, n), sn = Math.abs(vektorovy(R.v, n)), x = par.find(q => q.h + q.t / 2 > R.D * vn - 1 && q.h - q.t / 2 < R.D * vn + k / sn); return x ? {D: Math.min((x.h - x.t / 2 - k * sn) / vn, R.D - k * vn / sn - 1), presne: true} : {D: R.D, presne: false}; }
 export function valboveKonce({r, plochy}, V, o) {
-  const najviac = Math.max(...[].concat(o.roz)), B = r.body, N = B.length, narozia = hranyStrechy(plochy).filter(h => h.narozie), H = B.map((A, i) => { const C = B[(i + 1) % N], u = smer(A, C); return {i, A, C, u, n: kolmy(u), L: dlzka(odcitaj(C, A)), sklon: r.hrany[i].d === 'sklon', p: presahHrany(r, i)}; }), out = [];
-  // roh i (medzi stranou i − 1 a i): nárožie z neho {P, v (smer), D (dĺžka po vrchol)} | null
-  const roh = B.map((P, i) => { const a = H[(i - 1 + N) % N], b = H[i]; if (!a.sklon || !b.sklon || vektorovy(a.u, b.u) < 0.1) return null; const h = narozia.find(h => { const v = smer(h.A, h.B); return Math.abs(vektorovy(v, odcitaj(P, h.A))) < 5 && skalar(v, odcitaj(h.B, P)) > NAJKRATSIA && skalar(v, a.n) > 0 && skalar(v, b.n) > 0; }); return h ? {P, v: smer(h.A, h.B), D: skalar(smer(h.A, h.B), odcitaj(h.B, P))} : null; });
+  const najviac = Math.max(...[].concat(o.roz)), H = stranyStrechy(r), N = H.length, out = [];
+  const roh = rohyValby({r, plochy});
   for (const e of H) {
     const R1 = roh[e.i], R2 = roh[(e.i + 1) % N], f = plochy.filter(q => q.hrana === e.i); if (!e.sklon || !R1 && !R2 || !f.length) continue;
     const na = q => [skalar(odcitaj(q, e.A), e.u), skalar(odcitaj(q, e.A), e.n)], bod = (s, h) => plus(plus(e.A, e.u, s), e.n, h), vrchol = na(f.flatMap(q => q.body).reduce((p, q) => na(q)[1] > na(p)[1] + 1 ? q : p)), hlbka = vrchol[1];
@@ -43,9 +52,9 @@ export function valboveKonce({r, plochy}, V, o) {
       rozdel(Math.min(od, stop), Math.max(od, stop), o.roz, q.zn > 0 || cely, q.zn < 0 || cely, uzly, e.u[0] > 0.5 || Math.abs(e.u[0]) <= 0.5 && e.u[1] > 0).forEach(s => rad.add(Math.round(s * 10) / 10)); }
     const L = {PN: [], N: [], NK: [], KR: []}, daj = (pred, a, b, i) => L[pred].push({pred, a, b, ...i});
     for (const {R, e2, x, u, w, uzol, hw, c, c2} of rohy) {
-      // nárožný za nosný, ďalej nárožná krokva po vrchol; keď je vo vrchole väzník, oba konce sa zrežú pred jeho bokom
-      const vn = skalar(R.v, e.n), sn = Math.abs(vektorovy(R.v, e.n)), k = Math.max(o.t.KR, o.t.PN) / 2, hore = q => plus(R.P, R.v, q), vVrchole = par.find(q => q.h + q.v.t / 2 > R.D * vn - 1 && q.h - q.v.t / 2 < R.D * vn + k / sn), D = vVrchole ? Math.min((vVrchole.h - vVrchole.v.t / 2 - k * sn) / vn, R.D - k * vn / sn - 1) : R.D, zaNosnym = x.h / vn + x.v.t / 2 + o.zaPN, poPN = o.nk && D - zaNosnym > NAJKRATSIA && par.some(q => q.h > zaNosnym * vn && q.h < D * vn) ? zaNosnym : D;      // nárožná krokva má na čom ležať
-      daj('PN', R.P, hore(poPN), vVrchole && poPN === D && {presne: true}); if (poPN < D) daj('NK', hore(poPN), hore(D), vVrchole && {presne: true});
+      // nárožný za nosný, ďalej nárožná krokva po vrchol
+      const vn = skalar(R.v, e.n), hore = q => plus(R.P, R.v, q), {D, presne} = pokialNarozie(R, e.n, par.map(q => ({h: q.h, t: q.v.t})), Math.max(o.t.KR, o.t.PN) / 2), zaNosnym = x.h / vn + x.v.t / 2 + o.zaPN, poPN = o.nk && D - zaNosnym > NAJKRATSIA && par.some(q => q.h > zaNosnym * vn && q.h < D * vn) ? zaNosnym : D;      // nárožná krokva má na čom ležať
+      daj('PN', R.P, hore(poPN), presne && poPN === D && {presne}); if (poPN < D) daj('NK', hore(poPN), hore(D), presne && {presne});
       const naRozi = (g, s) => s / skalar(R.v, g), kolmaStrana = Math.abs(skalar(w, e.u)) < 0.3;      // vzdialenosť po nároží, kde ho pretne kolmica v mieste s
       if (c2 != null && kolmaStrana) for (const s of rozdel(c2, hw, najviac, true, false)) { const a = plus(R.P, w, s); daj('N', a, plus(a, e2.n, dlzka(odcitaj(hore(naRozi(w, s)), a)) + 200)); }
       // vejár na oboch stranách rohu: zo stredu odkvapu medzi rohom strechy a prvým námetkom (alebo nosným) dnu k nárožiu, tesne pred kútom pri ňom

@@ -1,6 +1,15 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 08:58 – podhľad jedným tvarom pre celú strechu (aj nárožné a námetky, oblúk ostane), voľné kreslenie s číslami od stien, úpravy strechy po nakreslení berú krov so sebou
+- `app/model/podhlad.js` (nové), `tvarVaznika.js, vaznik.js`, `app/projekt/model.js`, `app/rez/podhladRezu.js` (nové), `rez.js, druhy.js, bok.js` → tvar dolného pásu môže patriť celej streche; každý kus si z neho berie svoj rez
+- `app/model/vzdialenosti.js`, `app/zakazka/mieryKladenia.js, okolieVybrateho.js`, `app/prvky/obdlznik.js` (nové), `susedia.js, kreslenie.js, uchopyNaPloche.js, stlp.js, komin.js, zaklady.js, strop.js, stresneOkno.js` → čísla od stien pri kladení a okolo vybratého prvku, body na bokoch menia rozmer, natočenie podľa steny
+- `app/zakazka/kreslenieKrovu.js, pravyKrov.js, druhyNastrojov.js, pravy.js, nastroje.js` → väzník, krokva a väznica po osi alebo po kraji, strecha z dvoch rohov
+- `app/model/zmenaObrysu.js`, `app/zakazka/krovSoStrechou.js, narozneSoStrechou.js` (nové), `app/model/stav.js, valba.js`, `posunKrovu.js` → zmena strechy prispôsobí nakreslený krov, už v náhľade; čo nemá miesto, zmizne s hlásením a Vrátiť
+- `app/zakazka/strechaZaStenou.js` (nové), `app/model/rohObrysu.js, kontrola.js`, `hlasenie.js, strazca.js` → posunutá stena ponúkne posun strechy
+- `app/model/prekrytie.js` → kontrola vidí aj dva kusy v jednej čiare (predtým unikli); `app/model/ram.js` → stojka pri nosníku nejde do rohového stĺpika
+- testy `podhlad, miery, krov-so-strechou`; podrobne `git log 7b78ea4..`
+
 ## 2026-12-24 01:15 – rýchlejšie otvorenie projektu (model hneď, vzhľad potom), vybratá stena vo svojej farbe, úprava rohov dosky, kreslenie po kraji a chytanie na betón, prierezy v rýchlom výbere, nová oceľ, jemné tiene, presné čísla v reze so súmernosťou
 - `app/predcitanie.js` (nové, píše `tools/predcitanie.mjs`), `index.html`, `start.js` → súbory prostredia naraz až po prihlásení
 - `app/zakazka/scena.js, model3d.js, textury.js, tiene.js, povrchy.js, materialy.js`, `app/textury/*.webp` (nové, kreslí `tools/textury.mjs`) → model hneď, textúry a tiene potom; jemné tiene; nová oceľ; vybratá stena vo svojej farbe
@@ -629,13 +638,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/model3d.js`
 - `app/zakazka/scena.js`
 - `app/zakazka/zakazka.js`
-
-## 2026-12-21 08:54 – Nastavenia pevnej veľkosti; Shift/Ctrl = smer X/Y podľa záchytného bodu; vzhľad stien (pórobetón) a pomúrnice (smrek) ako v starej appke, ostré hrany; 2D výber ľavým tlačidlom (klik pridá, Shift odoberie, okno zľava/sprava), posun len stredným tlačidlom
-- `app/spolocne/skratky.js`
-- `app/spolocne/styl.css`
-- `app/vendor/RoomEnvironment.js (zmazaný)`
-- `app/zakazka/dolna.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/materialy.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/scena.js`

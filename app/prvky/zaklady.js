@@ -3,12 +3,15 @@
 import {noveId} from '../projekt/model.js';
 import {PATKA0, ZDOSKA0, ZDOSKA, skara, zalozenie, vrchZakladu, stenaNadPasom, naviazZaklad} from '../model/zaklady.js';
 import {obdlznikPrvku} from '../model/otoceny.js';
-import {plus, odcitaj, jednotkovy, dlzka, plocha} from '../model/rovina.js';
+import {odcitaj, dlzka, plocha, poluhol} from '../model/rovina.js';
+import {uholOkolia} from '../model/vzdialenosti.js';
+import {riadokMerania} from '../zakazka/okolieVybrateho.js';
 import {cast, dvojica, pole, hodnota, spolocne, dalsie, tlacidlo, riadokBodu} from '../zakazka/polia.js';
 import {stredZBodu} from '../model/bodVlozenia.js';
 import {riadkyPasu, hodnotyPasu, poleVrchu, vyskaVrchu, vrchVybratych} from '../zakazka/pravyMurivo.js';
 import {vyberBetonu} from './material.js';
 import {usecka, riadokDlzky} from './usecka.js';
+import {uchopyObdlznika} from './obdlznik.js';
 import {rozmery, kreslenieObrysu, sposobKreslenia, UCHOPY_OBRYSU, cieleObrysu} from './plocha.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), kopia = q => JSON.parse(JSON.stringify(q)), uprava = (c, P) => { const ids = new Set(P.map(p => p.id)); return fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)); };
@@ -30,14 +33,12 @@ const nova = (c, prvky, a, u) => { const {bod, ...o} = kopia(c.o); return {id: n
 export const PATKA_UI = {
   typ: 'patka', nazov: 'Základová pätka',
   nastroje: {patka: {
-    moznosti: kopia(PATKA0), ukaz: ['patka'], panel(c) { const daj = fn => c.K.nastav(M => fn(M.patka)), R = riadkyPatky(hodnotyPatky(f => f(c.o)), daj, c.m); return [R[0], riadokBodu(c.o, daj), ...R.slice(1)]; },
-    navrh(c, body, K) { const s = stlpy(c).find(p => dlzka(odcitaj(p.a, K)) <= Math.max(...p.s) / 2 + c.naMm(10)), p = nova(c, c.m.prvky, s ? s.a : stredZBodu(K, c.o.s, c.o.u, c.o.bod), s ? s.u : c.o.u); return {prvky: c.m.prvky.concat([p]), ids: [p.id], hotovo: true, popis: p.s.map(mm).join(' × ') + ' × ' + mm(p.v) + (s ? ' · pod ' + s.id.toUpperCase() : '')}; },
+    moznosti: kopia(PATKA0), ukaz: ['patka'], miery: true, tab: o => { o.u = poluhol(o.u + 90); }, panel(c) { const daj = fn => c.K.nastav(M => fn(M.patka)), R = riadkyPatky(hodnotyPatky(f => f(c.o)), daj, c.m); return [R[0], riadokBodu(c.o, daj), riadokMerania('patka', () => daj(() => {})), ...R.slice(1)]; },
+    navrh(c, body, K) { const s = stlpy(c).find(p => dlzka(odcitaj(p.a, K)) <= Math.max(...p.s) / 2 + c.naMm(10)), u = s ? s.u : poluhol(c.o.u + uholOkolia(c.m, c.pd.id, K)), p = nova(c, c.m.prvky, s ? s.a : stredZBodu(K, c.o.s, u, c.o.bod), u); return {prvky: c.m.prvky.concat([p]), ids: [p.id], hotovo: true, popis: p.s.map(mm).join(' × ') + ' × ' + mm(p.v) + (s ? ' · pod ' + s.id.toUpperCase() : '')}; },
     enter(c) { const maju = c.m.prvky.filter(p => p.typ === 'patka'), prvky = c.m.prvky.slice(), ids = []; for (const s of stlpy(c)) { if (s.od || maju.some(p => dlzka(odcitaj(p.a, s.a)) < 50)) continue; const p = nova(c, prvky, s.a, s.u); prvky.push(p); ids.push(p.id); } return ids.length ? {prvky, ids, hotovo: true, popis: ''} : {chyba: stlpy(c).length ? 'Všetky stĺpy už pätku majú.' : 'Na podlaží nie je žiadny stĺp.'}; },
   }},
-  panel: (c, P) => riadkyPatky(hodnotyPatky(f => spolocne(P, f)), uprava(c, P), c.m, P),
-  uchopy: (p, z) => [{id: p.id, k: 'bod', bod: p.a.slice(), os: p.a, pevny: p.a.slice(), z}], vyskaUchopu: (p, pd, m) => pd.z - vrchZakladu(m.prvky, p),
-  navrhUchopu(prvky, u, K, L) { const P = kopia(prvky), p = P.find(x => x.id === u.id); if (p && K) p.a = (L != null ? plus(u.pevny, jednotkovy(odcitaj(K, u.pevny)), L) : K).map(Math.round); return P; },
-  popisUchopu(u, novy) { const p = novy.find(x => x.id === u.id); return p ? 'posun ' + mm(dlzka(odcitaj(p.a, u.pevny))) + ' mm' : ''; },
+  panel(c, P) { const [nadpis, ...R] = riadkyPatky(hodnotyPatky(f => spolocne(P, f)), uprava(c, P), c.m, P); return [nadpis, P.length === 1 ? riadokMerania('patka', () => c.K.vyber(c.K.vybrane())) : null, ...R].filter(Boolean); },
+  ...uchopyObdlznika({stred: 'bod', min: 100}), vyskaUchopu: (p, pd, m) => pd.z - vrchZakladu(m.prvky, p),
   ciele(p, pd, prvky) { const z = pd.z - vrchZakladu(prvky, p), B = obdlznikPrvku(p); return {body: [[...p.a, z, 'stredy'], ...B.map(q => [...q, z, 'koncove'])], hrany: B.map((q, i) => [q, B[(i + 1) % 4], z])}; },
 };
 

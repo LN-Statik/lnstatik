@@ -57,6 +57,10 @@ Rozpätia sústav na porovnanie: https://www.fa.cvut.cz/fakulta/lide/15123-ustav
 10. **Strešné okno** si pamätá stred v pôdoryse a rozmer; výška nad podlahou vyplýva zo strechy (zadaná okno posunie po spáde), pri zmene sklonu ide okno s rovinou.
 11. **Prút po drevo** sa oreže po prvom dreve, na ktoré pri konci narazí (500 mm pred koncom až 300 mm za ním).
 
+## Úpravy po nakreslení
+- Zmena sklonu, obrysu alebo výšky strechy vezme krov so sebou – pravidlá a skúšky sú vo `VAZNIKY.md` (Úpravy strechy po nakreslení krovu). Krokvy skončia znova na nároží, v úžľabí a v hrebeni, väzby na svojich stranách.
+- Väznica, ktorá ležala tesne pod krokvami, leží pod nimi aj po zmene; výšku, ktorú zadal používateľ, appka nemení.
+
 ## Otvorené
 - STN EN 15287-1 a STN 73 4201: presné hodnoty výšky komína nad strechou overiť v platnom znení.
 - Murovaný štít až po strechu appka zatiaľ nemá (steny majú jednu výšku) – väznica cez štít sa kreslí s presahom, uloženie v murive sa nekontroluje.

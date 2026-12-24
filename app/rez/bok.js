@@ -9,6 +9,7 @@ import {znackaTypu} from '../model/druhy.js';
 import {nastavPresah, presahKonca, typVModeli, vyskaKusu, zmenVyskuKusu, vybrateKusy, vyskaDreva, zmenVyskyKusov} from './druhy.js';
 import {udajeBodu} from './presne.js';
 import {TVARY, tvarPasu, nastavTvarPasu} from './tvarPasu.js';
+import {platiPre, nastavPlatnost} from './podhladRezu.js';
 import {naprotivok, naprotiKusom, osX} from './sumernost.js';
 import {vratZmazane} from '../model/zmazaneKusy.js';
 import {mm} from './kresba.js';
@@ -37,6 +38,7 @@ export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zm
   // tvar celého pásu
   if ((druh === 'dp' || druh === 'hp') && !d) { const T = tvarPasu(x, druh), daj = z => S.zmen(M => nastavTvarPasu(M, x, druh, z)); if (T) { out.push(cast('Tvar pásu'), seg('Tvar', T.tvar, TVARY[druh], v => daj({tvar: v}), 'data-tvar-pasu'));
     if (T.tvar && T.tvar !== 'rovny') out.push(pole('Zdvih', T.zdvih, 'mm', v => daj({zdvih: v}), {min: 1})); if (T.tvar === 'rovina') out.push(pole('Šírka roviny', T.sirka, 'mm', v => daj({sirka: v}), {min: 100})); if (T.tvar === 'obluk') out.push(pole('Počet kusov', T.kusy, '', v => daj({kusy: v}), {min: 4, max: 24})); } }
+  if (druh === 'dp' && !d) { const P = platiPre(m, x); if (P) out.push(seg('Platí pre', P.teraz, [['typ', 'Len ' + znackaTypu(x.typ.id)], ['strecha', 'Celú strechu', P.chyba || 'všetky väzníky, nárožné aj námetky majú spodný pás v jednom tvare – aj v rohu valby']], v => { if (v !== P.teraz && !(v === 'strecha' && P.chyba)) S.zmen(M => nastavPlatnost(M, x, v), true); }, 'data-plati-pre')); }
   if ((druh === 'dp' || druh === 'hp') && !d) out.push(...riadkyKusov(S, x, druh, false));
   const presne = q ? udajeBodu({x, x0: x, q, kde: [q.s, q.z], os: sumerne ? osX(x) : null}).map(u => pole(u.n, u.v, u.j, v => naUdaj(q, u.k, v), {min: u.min, des: u.j ? 1 : 0})) : [];      // tie isté čísla ako pri bode v ruke
   if (q && q.spoj) return out.concat([cast(q.nazov), ...presne]).filter(Boolean);
@@ -51,7 +53,7 @@ export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zm
     out.push(seg('Uzlom ide', Q.poloha, [['l', 'Hrana', 'ľavá hrana prúta'], ['s', 'Os', 'os prúta'], ['p', 'Hrana', 'pravá hrana prúta']], v => styk(prut, kon, 'o', v), 'data-poloha-' + kon)); if (Q.zarez) out.push(prepinac('Zárez v páse', Q.zarez.je, v => styk(prut, kon, 'z', v))); }
     if (vlastne) out.push(tl('Konce automaticky', 'data-styk-auto', () => { zmenVyplne(P => { const L = [prut, sumerne ? naprotivok(P, prut) : -1].filter(i => i >= 0); for (const i of L) for (const k of KONCE) delete P[i][k]; }); }, 'rp-zmaz rp-naviaz')); }
   if (d || viac) out.push(tl(d ? 'Zmazať prút' : 'Zmazať vybraté (' + viac.length + ')', 'data-zmaz-prut', zmaz)); else if ((druh === 'di' || druh === 'prút') && usek == null) out.push(tl('Zmazať všetky', 'data-zmaz-druh', zmaz)); else if (q && q.vlastny) out.push(tl('Zmazať lom', 'data-zmaz-lom', zmaz));
-  if (['hp', 'dp'].includes(druh) && !d) { const k = {hp: ['hl', 'hk', 'hpv', 'hpp', 'hzv', 'hzp'], dp: ['dl', 'dk', 'dpv', 'dpp']}[druh]; if (k.some(z => x.typ[z] != null || x.p[z] != null) || (x.typ.bez || []).some(z => z[0] === druh)) out.push(tl('Pás znova podľa strechy', 'data-pas-auto', () => S.zmen(M => { const t = typVModeli(M, x), p = M.prvky.find(q => q.id === x.p.id); k.forEach(z => { delete t[z]; if (p) delete p[z]; }); vratZmazane(t, druh); }), 'rp-zmaz rp-naviaz')); }
+  if (['hp', 'dp'].includes(druh) && !d) { const k = {hp: ['hl', 'hk', 'hpv', 'hpp', 'hzv', 'hzp'], dp: [...(x.tvar.podhlad ? [] : ['dl', 'vd']), 'dk', 'dpv', 'dpp']}[druh]; if (k.some(z => x.typ[z] != null || x.p[z] != null) || (x.typ.bez || []).some(z => z[0] === druh)) out.push(tl('Pás znova podľa strechy', 'data-pas-auto', () => S.zmen(M => { const t = typVModeli(M, x), p = M.prvky.find(q => q.id === x.p.id); k.forEach(z => { delete t[z]; if (p) delete p[z]; }); vratZmazane(t, druh); }), 'rp-zmaz rp-naviaz')); }
   if (x.typ.bez && !druh && !q) out.push(cast('Zmazané kusy · ' + typ), tl('Vrátiť všetky (' + x.typ.bez.length + ')', 'data-vrat-zmazane', () => S.zmen(M => { vratZmazane(typVModeli(M, x)); }), 'rp-zmaz rp-naviaz'));
   return out.filter(Boolean);
 }

@@ -2,17 +2,19 @@
 // Vlastník: tento súbor; model: app/model/strop.js. Zvonka STROP_UI, OTVOR_STROPU_UI.
 import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
-import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota, prepinac} from '../zakazka/polia.js';
+import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota, prepinac, riadokBodu} from '../zakazka/polia.js';
+import {riadokMerania} from '../zakazka/okolieVybrateho.js';
+import {stredZBodu} from '../model/bodVlozenia.js';
 import {POLIA_STROPU, DRUHY_OTVOROV, typStropu, vsetkyTypyStropov, stropPod, vyskaOtvoru, vrchStien, navrhVysky, smerStropnic, STROP} from '../model/strop.js';
-import {lokalne, obdlznikPrvku} from '../model/otoceny.js';
+import {obdlznikPrvku} from '../model/otoceny.js';
 import {jadroTypu, zosuladStropy} from '../model/skladbyProjektu.js';
 import {riadokSkladby} from '../zakazka/ponukaSkladieb.js';
 import {rozmery, kreslenieObrysu, sposobKreslenia, UCHOPY_OBRYSU, cieleObrysu} from './plocha.js';
+import {uchopyObdlznika} from './obdlznik.js';
 import {vazniky} from '../model/vaznik.js';
 import {drevaModelu} from '../model/dreva.js';
 import {telesaModelu} from '../model/kolizie.js';
-import {rozsah} from '../model/podklad.js';
-import {plus, odcitaj, jednotkovy, skalar, vektorovy, dlzka, plocha, poluhol, vObryse} from '../model/rovina.js';
+import {plus, odcitaj, skalar, vektorovy, plocha, poluhol, vObryse} from '../model/rovina.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), r = q => q.map(Math.round), kopia = q => JSON.parse(JSON.stringify(q)), veta = t => t[0].toUpperCase() + t.slice(1) + '.';
 let viac = false;      // rozbalené Ďalšie nastavenia
@@ -72,11 +74,6 @@ export const STROP_UI = {
 };
 
 // ── otvor v strope
-// kóty od bokov otvoru po kraj stropu: [bod na boku, bod na kraji, poloha čiary]
-function kotyKuKraju(p, S) {
-  const {u, n, bod} = lokalne(p), [l, w] = p.s;
-  return [[u, l / 2, 0], [u, -l / 2, 0], [n, 0, w / 2], [n, 0, -w / 2]].flatMap(([v, s, k]) => { const q = bod(s, k), smer = plus([0, 0], v, Math.sign(s + k)), R = rozsah(q, smer, 0, 1e6, S.body); return R && R[1] < 1e6 ? [[q, plus(q, smer, R[1]), q]] : []; });
-}
 // výlez mimo stropu: smer podľa najbližšieho väzníka, stred do poľa medzi dva susedné → krátky popis, alebo null (väzník tu nie je)
 function doPola(p, K, m) {
   const V = vazniky(m.prvky, m.typy, m.podlazia).filter(x => x.tvar && x.p.pd === p.pd), kolmo = (x, n) => skalar(odcitaj(x.p.a, K), n); if (!V.length) return null;
@@ -84,29 +81,22 @@ function doPola(p, K, m) {
   p.u = poluhol(Math.atan2(u[1], u[0]) * 180 / Math.PI); if (Number.isFinite(l) && Number.isFinite(q)) p.a = r(plus(K, n, (l + q) / 2)); return ' · medzi väzníkmi';
 }
 function navrhOtvoru({m, o, pd, hl}, K) {
-  const S = stropPod(m.prvky, pd.id, K) || m.prvky.find(q => q.typ === 'sdoska' && q.pd === pd.id && vObryse(q.body, K)), id = noveId(m.prvky, 'so'), p = {id, typ: 'otvorStropu', pd: pd.id, hl: hl.id, a: r(K), s: o.s.slice(), u: S ? (S.u + (o.otoc ? 90 : 0)) % 180 : 0, d: o.d}, kde = S ? '' : doPola(p, K, m);
-  if (kde == null) return {chyba: 'Ukáž na strop alebo medzi väzníky.'}; return {prvky: m.prvky.concat([p]), ids: [id], hotovo: true, koty: S ? kotyKuKraju(p, S) : [], popis: mm(p.s[1]) + ' × ' + mm(p.s[0]) + kde};
+  const S = stropPod(m.prvky, pd.id, K) || m.prvky.find(q => q.typ === 'sdoska' && q.pd === pd.id && vObryse(q.body, K)), id = noveId(m.prvky, 'so'), u = S ? (S.u + (o.otoc ? 90 : 0)) % 180 : 0, p = {id, typ: 'otvorStropu', pd: pd.id, hl: hl.id, a: r(stredZBodu(K, o.s, u, o.bod)), s: o.s.slice(), u, d: o.d}, kde = S ? '' : doPola(p, K, m);
+  if (kde == null) return {chyba: 'Ukáž na strop alebo medzi väzníky.'}; return {prvky: m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[1]) + ' × ' + mm(p.s[0]) + kde};
 }
 const zakladnyRozmer = d => DRUHY_OTVOROV.find(q => q[0] === d)[2].slice(), VELKOST = {min: 200, max: 2e4};
 const riadkyOtvoru = (d, s, daj) => [seg('Druh', d, DRUHY_OTVOROV.map(q => [q[0], q[1]]), v => daj(p => { p.d = v; p.s = zakladnyRozmer(v); }), 'data-druh-otvoru'),
   dvojica('Šírka × dĺžka', [['šírka otvoru', s[1], v => daj(p => { p.s = [p.s[0], v]; }), VELKOST], ['dĺžka otvoru', s[0], v => daj(p => { p.s = [v, p.s[1]]; }), VELKOST]])];
 const nastrojOtvoru = (kluc, d) => ({
-  moznosti: {d, s: zakladnyRozmer(d), otoc: false}, vyska: c => c.pd.z + c.pd.h, navrh: (c, body, K) => navrhOtvoru(c, K), tab: o => { o.otoc = !o.otoc; },
-  panel: c => { const daj = fn => c.K.nastav(M => fn(M[kluc])); return [cast('Rozmer'), ...riadkyOtvoru(c.o.d, c.o.s, daj), prepinac('Otočiť o 90°', c.o.otoc, v => daj(M => { M.otoc = v; }))]; },
+  moznosti: {d, s: zakladnyRozmer(d), otoc: false}, miery: true, vyska: c => c.pd.z + c.pd.h, navrh: (c, body, K) => navrhOtvoru(c, K), tab: o => { o.otoc = !o.otoc; },
+  panel: c => { const daj = fn => c.K.nastav(M => fn(M[kluc])); return [cast('Rozmer'), ...riadkyOtvoru(c.o.d, c.o.s, daj), riadokBodu(c.o, daj), riadokMerania('otvorStropu', () => daj(() => {})), prepinac('Otočiť o 90°', c.o.otoc, v => daj(M => { M.otoc = v; }))]; },
 });
 export const OTVOR_STROPU_UI = {
   typ: 'otvorStropu', nazov: 'Otvor v strope', nastroje: {otvorStropu: nastrojOtvoru('otvorStropu', 'schody'), vylez: nastrojOtvoru('vylez', 'vylez')},
   panel(c, P) {
     const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), chyby = new Set(drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia).filter(x => ids.has(x.p.id)).flatMap(x => x.chyby.map(q => q.t)));
-    return [cast('Rozmer'), ...[...chyby].map(t => h('div', {trieda: 'rp-kol'}, veta(t))), ...riadkyOtvoru(sp(p => p.d), [sp(p => p.s[0]), sp(p => p.s[1])], daj), tlacidlo('Otočiť o 90°', 'data-otocit', () => daj(p => { p.u = (p.u + 90) % 180; }))];
+    return [cast('Rozmer'), ...[...chyby].map(t => h('div', {trieda: 'rp-kol'}, veta(t))), ...riadkyOtvoru(sp(p => p.d), [sp(p => p.s[0]), sp(p => p.s[1])], daj), ...(P.length === 1 ? [riadokMerania('otvorStropu', () => c.K.vyber(c.K.vybrane()))] : []), tlacidlo('Otočiť o 90°', 'data-otocit', () => daj(p => { p.u = (p.u + 90) % 180; }))];
   },
-  // stred a stredy štyroch bokov
-  uchopy(p, z) { const {bod} = lokalne(p), [l, w] = p.s; return [['stred', bod(0, 0), bod(0, 0)], ...[['s1', l / 2, 0], ['s0', -l / 2, 0], ['k1', 0, w / 2], ['k0', 0, -w / 2]].map(([k, s, q]) => [k, bod(s, q), bod(-s, -q)])].map(([k, bod, pevny]) => ({id: p.id, k, bod, os: bod.slice(), pevny, z})); },
-  vyskaUchopu: (p, pd, m) => vyskaOtvoru(p, m),
-  navrhUchopu(prvky, u, K, L) {
-    const P = kopia(prvky), p = P.find(x => x.id === u.id); if (!p || !K) return P; if (u.k === 'stred') { p.a = r(L != null ? plus(u.pevny, jednotkovy(odcitaj(K, u.pevny)), L) : K); return P; }
-    const v = jednotkovy(odcitaj(u.bod, u.pevny)), d = Math.max(200, Math.round(L != null ? L : skalar(odcitaj(K, u.pevny), v))); p.s[u.k[0] === 's' ? 0 : 1] = d; p.a = r(plus(u.pevny, v, d / 2)); return P;
-  },
-  popisUchopu(u, novy) { const p = novy.find(x => x.id === u.id); return !p ? '' : u.k === 'stred' ? 'posun ' + mm(dlzka(odcitaj(p.a, u.pevny))) + ' mm' : mm(p.s[1]) + ' × ' + mm(p.s[0]); },
+  ...uchopyObdlznika({stred: 'stred', min: VELKOST.min}), vyskaUchopu: (p, pd, m) => vyskaOtvoru(p, m),
   ciele(p, pd) { const z = vrchStien(pd, p), B = obdlznikPrvku(p); return {body: [...B.map(q => [...q, z, 'koncove']), [...p.a, z, 'stredy']], hrany: B.map((q, i) => [q, B[(i + 1) % 4], z])}; },
 };

@@ -17,7 +17,7 @@ import {VYROBNE_POLE} from './vyplnNametku.js';
 
 export const TYP_VAZNIKA = {t: 45, hp: 120, dp: 120, di: 80, pole: 2500};      // predvolený typ – všetko sa dá zmeniť v paneli
 export const NAVYSE = {V: {kr: 120, sch: 1}, N: {za: 240, pole: VYROBNE_POLE}, PN: {za: 1500, pole: VYROBNE_POLE}};      // čo má navyše nový typ podľa druhu (druhy.js): kr = krokva na páse pod valbou, sch = dolný pás po stenách rôznej výšky (schody.js), za = presah horného pásu za nosný väzník
-const VOLITELNE = {V: ['kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs', 'hzv', 'hzp', 'vr', 'bzv', 'bzp'], N: ['za', 'vr', 'bzv', 'bzp'], PN: ['za', 'vr', 'bzv', 'bzp']};
+const VOLITELNE = {V: ['vd', 'kr', 'reb', 'del', 'pod', 'atv', 'atp', 'sch', 'schu', 'schv', 'zs', 'hzv', 'hzp', 'vr', 'bzv', 'bzp'], N: ['vd', 'za', 'vr', 'bzv', 'bzp'], PN: ['vd', 'za', 'vr', 'bzv', 'bzp']};
 export const typVaznika = (typy, id) => (typy || []).find(t => t.id === id) || Object.assign({id: id || 'V1'}, TYP_VAZNIKA);
 
 // ── kontrola pri otvorení súboru

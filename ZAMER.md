@@ -33,6 +33,7 @@
 6. **Celok, nie jedno miesto.** Keď ukáže jednu chybu, myslí tým všetky podobné miesta. Opravuj systém.
 7. **Plynulosť je funkcia.** Sekanie, dvojité načítanie, skákanie panelov = chyba rovnako ako zlý výpočet. Program musí byť ľahký (aj na tablete).
 8. **Učiť sa.** Raz povedané sa nemá opakovať – pravidlá sa zapisujú (SPOJE_PRAVIDLA.md, STATIKA_PRAVIDLA.md) a program ich používa.
+9. **Kreslí, potom mení.** (24. 12.) Dom sa počas práce mení – strecha sa posunie, valba je zrazu štít. Čo na zmenenom stojí, má ísť za ním samo a hneď to vidno; čo sa nedá, appka povie, nič nestratí potichu a nič si nedomyslí.
 
 - 15. 12. **Jeden princíp pre celý program**: strecha z Pamiru aj nakreslená v programe je ten istý model (prvky, prúty, prierezy, steny s pomúrnicou). Každá nová funkcia musí fungovať na oboch bez výnimiek – nakreslené sa preto prevádza na rovnaký tvar ako import z Pamiru.
 - 15. 12. Appka má zvládnuť aj klasický tesársky krov (ateliér – Župný dom, krov ABC zo SCIA): kreslenie tesárskych prvkov a načítanie SAF; ďalší krok je priestorová statika takého krovu.

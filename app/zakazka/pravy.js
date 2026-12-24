@@ -34,6 +34,7 @@ import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {znackaSteny, zmenTyp, novyTyp} from '../model/drevostena.js';
 import {jeOtvor, najdiOtvor, rozlozOtvor} from '../model/otvory.js';
 import {vyberOtvorov, nazovOtvoru} from '../prvky/otvor.js';
+import {sposobKreslenia} from '../prvky/plocha.js';
 import {panelMiesta} from '../spoje/panel.js';
 import {ULOZENIA, vyskaOdkvapu, nazovOdkvapu, nastavVysku, jeAutomaticka, upravStrechu, drzOdkvap, osadStrechu, novaStrecha, vyskaStrany, nastavVyskuStrany, osadStranu, stranaOsadena} from '../model/odkvap.js';
 import {obrazokOdkvapu} from './obrazokOdkvapu.js';
@@ -65,7 +66,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
       dvojica('Hrúbka × výška', [['hrúbka', o.t, v => n(x => { x.t = v; })], ['výška', o.v, v => n(x => { x.v = v; }), {prazdne: true, placeholder: String(Z.podlazie().h)}]]),
       ...castPom(o.pom, {s: o.ps, v: o.pv}, z => n(x => { x.pom = z; }), (sv, vv) => n(x => { if (sv) x.ps = sv; if (vv) x.pv = vv; }))]; }
   function nastrojStrecha() { const o = K.moznosti.strecha, n = fn => K.nastav(M => fn(M.strecha));
-    return [nadpis('Strešná rovina'), cast('Strecha'), pole('Sklon', o.u, '°', v => n(x => { x.u = v; }), {max: 89}), pole('Presah', o.presah, 'mm', v => n(x => { x.presah = v; }), {min: 0}),
+    return [nadpis('Strešná rovina'), cast('Strecha'), sposobKreslenia(o.sposob || 'obrys', v => n(x => { x.sposob = v; })), pole('Sklon', o.u, '°', v => n(x => { x.u = v; }), {max: 89}), pole('Presah', o.presah, 'mm', v => n(x => { x.presah = v; }), {min: 0}),
       ...castOdkvapu(novaStrecha(S.p.model, o, {pd: Z.podlazie().id}), o.vyska == null, k => n(x => { x.uloz = k; x.vyska = null; }), v => n(x => { x.vyska = v; })), ...(o.uloz === 'krokva' ? castPomurnic(S, Z.podlazie().id) : [])]; }
   // odkvap: tri uloženia ako malé rezy, pod nimi rez so skutočnými výškami a číslo; po zadanej výške vráti presné uloženie tlačidlo
   function castOdkvapu(r, auto, uloz, vyska) { const m = S.p.model, v = vyskaOdkvapu(m, r);

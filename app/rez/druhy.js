@@ -12,14 +12,15 @@ import {dovolene} from '../model/delenie.js';
 import {vyplnKZlomu, bezDvojitych, MALO_ZLOMOV} from '../model/vyplnZlomov.js';
 import {STENA} from './stena.js';
 import {klinUzla} from '../model/zarez.js';
+import {vezmiPas} from '../model/podhlad.js';
 
 // typ v modeli (predvolený typ sa doň zapíše pri prvej zmene)
 //   Námetky a nárožné jedného typu majú rôzne dĺžky: čo sa v reze upraví na jednom, platí pre kusy rovnaké ako on (dostanú vlastný typ), ostatné si nechajú svoj tvar (23. 12.)
 const dlzkaKusu = p => dlzka(odcitaj(p.b, p.a)), rovnakyKus = (p, q) => q.typ === p.typ && q.tid === p.tid && Math.abs(dlzkaKusu(q) - dlzkaKusu(p)) < 1 && (q.za == null ? -1 : q.za) === (p.za == null ? -1 : p.za);
 export function typVModeli(m, x) {
   const p = m.prvky.find(q => q.id === x.p.id), tid = p && p.tid || x.typ.id; let t = m.typy.find(q => q.id === tid); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(x.typ)));
-  if (!p || !POLOVICNE.has(predpona(tid))) return t; const tieto = m.prvky.filter(q => q.a && rovnakyKus(p, q)); if (tieto.length === m.prvky.filter(q => q.typ === p.typ && q.tid === tid).length) return t;
-  m.typy.push(t = {...JSON.parse(JSON.stringify(t)), id: noveCislo(m.typy, predpona(tid))}); tieto.forEach(q => { q.tid = t.id; }); return t;
+  const tieto = p && POLOVICNE.has(predpona(tid)) ? m.prvky.filter(q => q.a && rovnakyKus(p, q)) : null; if (tieto && tieto.length < m.prvky.filter(q => q.typ === p.typ && q.tid === tid).length) { m.typy.push(t = {...JSON.parse(JSON.stringify(t)), id: noveCislo(m.typy, predpona(tid))}); tieto.forEach(q => { q.tid = t.id; }); }
+  if (x.p.typ === 'vaznik') vezmiPas(t, x); return t;
 }
 // vybraté kusy väzby: jeden druh alebo jeho časť (prút, úsek pásu), alebo hociktoré kusy naraz – vyber.viac = ich kľúče (Shift + klik, riadok výpisu)
 export const klucKusa = d => d.i != null ? 'p' + d.i : d.meno + d.kus;

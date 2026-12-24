@@ -2,7 +2,7 @@
 //   (23. 12. používateľ: „ak som už niečo pridal a chcel upraviť, tam tiež boli nejaké chyby“ – námetok posunutý popri nároží prečnieval cez nárožný väzník alebo naň nedočiahol)
 //   Čo na posunutom väzníku stojí, ide s ním: nárožné, námetky a väzníky sa skrátia alebo predĺžia po jeho bok, krokvy, ktoré pri ňom začínajú, začnú pri ňom aj na novom mieste (23. 12. používateľ: „osadil som valbový väzník.. a potom ho posunul.. nárožné väzníky sa neprispôsobili“).
 //   Námetok, ktorému po posune nosný chýba, a krokva, z ktorej by ostal len kúsok, na novom mieste nemajú čo robiť – zmiznú (tak, ako by sa tam ani nenakreslili); koľko ich je, povie popis pri kurzore.
-// Vlastník: tento súbor; zvonka posunKusy(m, P, posun) → [id zaniknutých] – mení prvky na mieste (P = posúvané prvky z m.prvky, posun = funkcia, ktorá ich posunie), plochyNad(m) → (p) → plochy strechy nad prvkom | undefined.
+// Vlastník: tento súbor; zvonka posunKusy(m, P, posun) → [id zaniknutých] – mení prvky na mieste (P = posúvané prvky z m.prvky, posun = funkcia, ktorá ich posunie), plochyNad(m) → (p) → plochy strechy nad prvkom | undefined, akoKreslenie(m, p, podklady) → {b, rb?} | null a ukonci(p, k) → či kus na niečom končí (aj pre krovSoStrechou.js).
 import {plus, odcitaj, jednotkovy, skalar, vektorovy, dlzka} from '../model/rovina.js';
 import {predpona, KRATKE} from '../model/druhy.js';
 import {podklady} from '../model/podklad.js';
@@ -14,8 +14,8 @@ const smer = p => jednotkovy(odcitaj(p.b, p.a)), vzdialene = (A, B) => dlzka(odc
 export const plochyNad = (m, Pk = podklady(m.prvky, m.podlazia)) => p => (Pk.strechaNad(p.pd, p.a, smer(p), 0, dlzka(odcitaj(p.b, p.a))) || {}).plochy;
 
 // námetok, nárožný a krokva na väzníkoch ukončené ako pri kreslení, keby klik siahal o PREDLZ ďalej | null (nemajú na čom)
-function akoKreslenie(m, p, Pk) { const typ = m.typy.find(t => t.id === p.tid), X = plus(p.b, smer(p), PREDLZ), k = polovicny(m, m.typy, typ, p.a, X, p.pd, null, Pk); return vzdialene(k.b, X) && !vzdialene(k.a, p.a) ? k : null; }
-const ukonci = (p, k) => { if (!k || dlzka(odcitaj(k.b, p.a)) < NAJKRATSI) return false; p.b = k.b; if (k.rb == null) delete p.rb; else p.rb = k.rb; return true; };
+export function akoKreslenie(m, p, Pk) { const typ = m.typy.find(t => t.id === p.tid), X = plus(p.b, smer(p), PREDLZ), k = polovicny(m, m.typy, typ, p.a, X, p.pd, null, Pk); return vzdialene(k.b, X) && !vzdialene(k.a, p.a) ? k : null; }
+export const ukonci = (p, k) => { if (!k || dlzka(odcitaj(k.b, p.a)) < NAJKRATSI) return false; p.b = k.b; if (k.rb == null) delete p.rb; else p.rb = k.rb; return true; };
 // čo po posune urobiť s koncami kusa | null
 function drzKonce(m, p, Pk) {
   const typ = m.typy.find(t => t.id === p.tid), pred = predpona(p.tid); if (!typ) return null;

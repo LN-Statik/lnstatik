@@ -11,8 +11,8 @@ function krizuju(p1, p2, q1, q2) {
   const d1 = vektorovy(v, odcitaj(p1, q1)) / Lv, d2 = vektorovy(v, odcitaj(p2, q1)) / Lv, d3 = vektorovy(u, odcitaj(q1, p1)) / Lu, d4 = vektorovy(u, odcitaj(q2, p1)) / Lu;
   return ((d1 > TOL && d2 < -TOL) || (d1 < -TOL && d2 > TOL)) && ((d3 > TOL && d4 < -TOL) || (d3 < -TOL && d4 > TOL));
 }
-const stred = B => [B.reduce((s, p) => s + p[0], 0) / B.length, B.reduce((s, p) => s + p[1], 0) / B.length];
+const stred = B => [B.reduce((s, p) => s + p[0], 0) / B.length, B.reduce((s, p) => s + p[1], 0) / B.length], sHranami = B => B.flatMap((p, i) => { const q = B[(i + 1) % B.length]; return [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]]; });      // rohy a stredy hrán: dva rovnako vysoké kusy v jednej čiare majú rohy jeden na hrane druhého, dovnútra siaha len stred čela
 export function prekryvajuSa(A, B) {      // pôdorysy (mm) idú cez seba, nielen sa dotýkajú
-  if (A.some(p => hlboko(B, p)) || B.some(p => hlboko(A, p)) || hlboko(B, stred(A)) || hlboko(A, stred(B))) return true;
+  if (sHranami(A).some(p => hlboko(B, p)) || sHranami(B).some(p => hlboko(A, p)) || hlboko(B, stred(A)) || hlboko(A, stred(B))) return true;
   return A.some((a, i) => B.some((b, j) => krizuju(a, A[(i + 1) % A.length], b, B[(j + 1) % B.length])));
 }

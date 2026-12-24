@@ -1,13 +1,14 @@
-// Kreslenie krovu (22. 12. používateľ: „A má byť hlavné kreslenie“): väzník, priečna väzba aj väznica (pozdĺžna väzba) = čiara (2 body); so zapnutou voľbou Rad (o.rad) ešte rad po kurzor.
+// Kreslenie krovu (22. 12. používateľ: „A má byť hlavné kreslenie“): väzník, priečna väzba aj väznica (pozdĺžna väzba) = čiara (2 body); so zapnutou voľbou Rad (o.rad) ešte rad po kurzor. Klikané body ležia na osi, ľavom alebo pravom kraji kusu (o.kraj, prvky/poKraji.js) – krajný väzník tak ide lícom na štít.
 // Náhľad aj výsledok počíta tá istá funkcia. Vlastník: tento súbor; model mení až kreslenie.js.
 // Zvonka typNastroja(typy, druh, moznosti, klasika?, prvky?) → typ, typTu(model, druh, moznosti, podlažie) → typ podľa strechy na podlaží, jednymKlikom(model, druh, moznosti, podlažie) → bool (panel, nárožná a úžľabná krokva klasického krovu: stačí ukázať miesto),
-//   navrhKlikom(model, druh, K, moznosti, {pd, hl}) a navrhPanel(model, K, moznosti, {pd, hl}) → {id, prvky, typy, popis} | {chyba}, navrhKrovu(druh, model, body, K, moznosti, {pd, hl}) → {prvky, ids, typy, b (koniec čiary – námetková sa narovná po spáde), popis(krov), chyba(), platne()}, bodRadu(body, K, L) → bod v kolmej vzdialenosti L na strane K,
+//   navrhKlikom(model, druh, K, moznosti, {pd, hl}) a navrhPanel(model, K, moznosti, {pd, hl}) → {id, prvky, typy, popis} | {chyba}, navrhKrovu(druh, model, body, K, moznosti, {pd, hl}) → {prvky, ids, typy, b (koniec čiary – námetková sa narovná po spáde; po kraji ostane klikaný bod), popis(krov), chyba(), platne()}, bodRadu(body, K, L) → bod v kolmej vzdialenosti L na strane K,
 //   drevoPod(krov, [x, y], obr) → id prvku najviac DOSAH px od kurzora (v pôdoryse je drevo úzke), rozTu(moznosti, predpona) → rozostup radu (každý poddruh má svoj), polovicny(…) → konce kusu po nosný (pre ponuky – ponukyKrovu.js), PREDPONA id prvkov.
 import {radVazieb, polohy} from '../model/rad.js';
 import {hreben, dosadnutie} from '../model/krov.js';
 import {drevaModelu, typyDruhu, predvolenyTyp} from '../model/dreva.js';
 import {odcitaj, jednotkovy, kolmy, plus, vektorovy, dlzka} from '../model/rovina.js';
-import {PODDRUHY, POLOVICNE, RADI_SA, PO_HRANE, predpona, hrubkaVaznika, noveCislo} from '../model/druhy.js';
+import {PODDRUHY, POLOVICNE, RADI_SA, PO_HRANE, PO_JEDNOM, predpona, hrubkaVaznika, noveCislo} from '../model/druhy.js';
+import {naOs} from '../prvky/poKraji.js';
 import {podklady} from '../model/podklad.js';
 import {rovnePasy, vlastnyTvar} from '../model/tvarTypu.js';
 import {skrat, ukonciNa, naNosne, nosnyPriKonci, naNarozie, rovinaNad, hranyStrechy, poSpade, poRovine} from '../model/nadvaznost.js';
@@ -52,9 +53,11 @@ const novyPrvok = (m, typ, p, popis) => { const id = noveId(m.prvky, PREDPONA[p.
 export const jednymKlikom = (m, druh, o, pd) => druh === 'panel' || druh === 'krov' && PO_HRANE.has(o.pred) && typTu(m, druh, o, pd).zarez > 0;
 export const navrhKlikom = (m, druh, K, o, kam) => druh === 'panel' ? navrhPanel(m, K, o, kam) : navrhNarozia(m, K, o, kam);
 
+const doKraja = (a, b, K, t) => { const u = jednotkovy(odcitaj(b, a)), d = vektorovy(u, odcitaj(K, a)); return Math.abs(d) > t ? plus(K, kolmy(u), -Math.sign(d) * t / 2) : K; };
 export function navrhKrovu(druh, m, body, K, o, {pd, hl}) {
   const typ = typTu(m, druh, o, pd), typy = m.typy.some(t => t.id === typ.id) ? m.typy : m.typy.concat([typ]), plna = druh === 'krov' && o.rad && o.kazda && predpona(typ.id) === 'K' ? typPlnej(typy, o.tidP, typ) : null;
-  const a = body[0], prvky = m.prvky.slice(), ids = [], hrubka = typ.t ? hrubkaVaznika(typ) : typ.ks || typ.s, roz = rozTu(o, predpona(typ.id)); let b = body[1] || K;
+  const prvky = m.prvky.slice(), ids = [], hrubka = typ.t ? hrubkaVaznika(typ) : typ.ks || typ.s, roz = rozTu(o, predpona(typ.id)), kraj = PO_JEDNOM.has(predpona(typ.id)) ? null : o.kraj, koniecB = body[1] || K; let [a, b] = naOs([body[0], koniecB], hrubka, kraj);
+  if (kraj && body[1]) K = doKraja(a, b, K, hrubka);      // rad kreslený po kraji: aj posledný kus má v bode K svoj vonkajší kraj
   if (predpona(typ.id) === 'KR' && typ.zarez > 0 && dlzka(odcitaj(b, a)) >= 1) { const nad = podklady(m.prvky, m.podlazia).strechaNad(pd, a, jednotkovy(odcitaj(b, a)), 0, dlzka(odcitaj(b, a))); if (nad) b = poSpade(nad.plochy, a, b); }
   let za = null, zlom = null;      // klik ďalej za nosným väzníkom = pokiaľ má ísť horný pás námetku a nárožného; celý rad ho má podľa prvého kusu
   if (dlzka(odcitaj(b, a)) >= 1) for (const [i, [A, B]] of (body[1] ? radVazieb(a, b, K, roz, o.koniec, hrubka, o.zvysok) : [[a, b]]).entries()) { const id = noveId(prvky, PREDPONA[druh]), p = {id, typ: druh, pd, hl, ...polovicny(m, typy, typ, A, B, pd, zlom), tid: plna ? tidVRade(i, o.kazda, plna.id, typ.id) : typ.id}; if (p.zlom) { zlom = zlom || p.zlom; delete p.zlom; } if (dlzka(odcitaj(p.b, p.a)) < 1) continue;
@@ -64,7 +67,7 @@ export function navrhKrovu(druh, m, body, K, o, {pd, hl}) {
     ids.push(id); prvky.push(p); }
   let ukoncene = 0; if (druh === 'vaznik') for (const q of ukonciNa(prvky, typy, prvky.filter(p => ids.includes(p.id)))) { prvky[prvky.findIndex(p => p.id === q.id)] = q; ukoncene++; }      // nezáleží, čo sa nakreslilo skôr; vidno to už v náhľade
   const nove = V => V.filter(x => ids.includes(x.p.id)), spocitaj = () => nove(drevaModelu(prvky, typy, m.podlazia));
-  return {prvky, ids, typy, b, chyba: () => (spocitaj()[0] || {}).chyba || null,
+  return {prvky, ids, typy, b: kraj ? koniecB : b, chyba: () => (spocitaj()[0] || {}).chyba || null,
     platne() { const zle = new Set(spocitaj().filter(x => x.chyba).map(x => x.p.id)); return prvky.filter(p => !zle.has(p.id)); },      // miesta radu mimo strechy sa vynechajú
     popis(V) { const N = nove(V); if (!N.length) return ''; if (N[0].chyba && !body[1]) return N[0].chyba;
       const nosne = druh === 'vaznik' && predpona(typ.id) === 'V' ? [...new Set(['a', 'b'].map(k => nosnyPriKonci(m.prvky, typy, N[0].p, k)).filter(Boolean).map(q => (V.find(x => x.p.id === q.id) || {}).znacka))].filter(Boolean) : [], sk = (nosne.length ? ' · na ' + nosne.join(', ') : '') + (ukoncene ? ' · ukončí na sebe ' + ukoncene + ' ks' : ''), za = ids.length === 1 && prvky.find(p => p.id === ids[0]).za; if (!body[1]) { const h = druh === 'vaznica' ? hreben(m.prvky, typy, m.podlazia, N[0].p) : null; return mm(dlzka(odcitaj(b, a))) + (h != null ? ' · od hrebeňa ' + mm(Math.abs(h)) : '') + (za ? ' · horný pás ' + mm(za) + ' za väzník' : '') + sk; }

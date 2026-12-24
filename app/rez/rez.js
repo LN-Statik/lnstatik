@@ -32,6 +32,7 @@ import {nadpis} from '../zakazka/polia.js';
 import {NASTROJE_STENY} from './stena.js';
 import {zamokKlaves, smerZamku} from '../zakazka/vodiace.js';
 import {pudorys} from './pudorys.js';
+import {sPodhladom, spatDoStrechy} from './podhladRezu.js';
 
 const CHYT_PX = 10, DOSAH_PX = 9, DVOJKLIK_MS = 400, DVOJKLIK_PX = 6, NEKLIKOL = {w: null, cas: 0, x: 0, y: 0}, OKRAJ = {l: 350, p: 310, h: 60, d: 90}, K_MAX = 4;      // okraje celého pohľadu (panel a výšky vľavo, panel vpravo, lišta dole; miesto na kóty sa ráta zvlášť); px na mm
 // kreslenie dreva: vo väzníku tri druhy (22. 12. používateľ: „to jedno rezivo rozdeľ na 3 časti – SP / HP / Diag“), v priečnej väzbe tiež tri; miesto v lište je vždy rovnaké (v pozdĺžnej väzbe sa nekreslí – stlmené)
@@ -42,19 +43,20 @@ const NASTROJE = [['vyber', 'vyber', 'Výber – klik = jeden kus; Shift = prida
 const kopia = q => JSON.parse(JSON.stringify(q));
 const NIC = {druh: null, prut: null, viac: null, usek: null, uchop: null, opora: null, kus: null, cislo: null};      // nič vybraté; viac = kľúče viacerých kusov naraz (Shift + klik, riadok výpisu)
 
-export function rez(plocha, {stav: S, id: prveId, moznosti = {}, naZnacku, naZavri}) {
+export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naZavri}) {
+  const S = {...S0, zmen: (fn, priamo) => { const x0 = x; S0.zmen(m => { fn(m); if (!priamo) spatDoStrechy(m, x0); }); }};      // spodný pás, ktorý sa riadi podhľadom strechy, sa po zmene zapíše do nej (priamo = nie)
   let id = prveId, vsetky = [], x = null, C = null, tah = null;      // vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba), tah = bod v ruke
   const ciele = (diag = false) => { C = C || {}; const k = diag ? 'diag' : 'vsetko'; return C[k] || (C[k] = diag ? cieleDiagonaly(x) : cieleRezu(x)); };
   // otvorená väzba je kópia s údajmi výplne (os, uzly, styk) a poradím kusov rovnakého mena (strojený väzník: len prvá vrstva) – spoločné drevá modelu (pamat.js) sa nemenia
   const doplnene = q => { const N = {}; return q.dreva.filter(d => !d.vrstva).map((d, i) => { const v = q.tvar.pruty && q.tvar.pruty[i], e = v ? {...d, os: v.os, uz: v.uz, styk: v.styk} : {...d}; if (e.i == null && e.kus == null) e.kus = N[d.meno] = N[d.meno] == null ? 0 : N[d.meno] + 1; return e; }); };
-  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia), k = V.findIndex(q => q.p.id === id && q.tvar), n = k < 0 ? undefined : V[k] = {...V[k], dreva: doplnene(V[k])}; if (n) { if (n.p.typ === 'vaznik') n.delenie = tah && !tah.q.spoj ? pokojne(tah.x0, n) : deleniePasov(n, m.rezivo); n.ine = prierezy(V, n); } return [V, n]; };
+  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia), k = V.findIndex(q => q.p.id === id && q.tvar), n = k < 0 ? undefined : V[k] = {...sPodhladom(V[k]), dreva: doplnene(V[k])}; if (n) { if (n.p.typ === 'vaznik') n.delenie = tah && !tah.q.spoj ? pokojne(tah.x0, n) : deleniePasov(n, m.rezivo); n.ine = prierezy(V, n); } return [V, n]; };
   // delenie pásov na kusy sa počas ťahania bodu neprepočítava – spoj by pri každom pohybe skákal inam (23. 12. používateľ: „tento zlom často poskakuje, je to nanervy“): na nezmenených pásoch stojí, na menenom sa ukáže až po položení
   const pokojne = (x0, n) => { const kus = (y, q) => JSON.stringify((y.dreva.find(d => d.meno === q.pas && d.kus === q.usek) || {}).B); return (x0.delenie || []).filter(q => q.ciapka || kus(x0, q) === kus(n, q)); };
   const nacitaj = (m = S.p.model) => { const [V, n] = vazby(m); if (!n) return false; vsetky = V.filter(q => q.p.typ === n.p.typ && q.tvar); x = n; C = null; return true; };
   if (!nacitaj()) return null;
   const D = () => DRUHY[x.p.typ];
   // os súmernosti (sumernost.js): zmeny úchopov idú cez uprav – zapnutá ich urobí aj zrkadlovo
-  let os = osZapnuta(); const sOsou = (y = x) => os && osX(y) != null, osTeraz = y => sOsou(y) ? osX(y) : null, znova = m => vazby(m)[1], uprav = (m, y, q, s, z, chytit) => sOsou(y) ? zmenaSumerne(m, y, q, s, z, chytit, znova) : DRUHY[y.p.typ].zmena(m, y, q, s, z, chytit);
+  let os = osZapnuta(); const sOsou = (y = x) => os && osX(y) != null, osTeraz = y => sOsou(y) ? osX(y) : null, znova = m => vazby(m)[1], uprav = (m, y, q, s, z, chytit) => sOsou(y) || y.tvar.podhlad && q.pas === 'dp' && q.kon == null && osX(y) != null ? zmenaSumerne(m, y, q, s, z, chytit, znova) : DRUHY[y.p.typ].zmena(m, y, q, s, z, chytit);
   const bOs = h('button', {type: 'button', trieda: 'rz-pomocka', 'data-rez-os': '', onclick: () => { os = !os; zapniOs(os); kresliBok(); kresli(); }}, ikonaK('sumernost'));
   let nastroj = 'vyber', body = [], kurzor = null, pisane = '', vyber = {...NIC}, filter = null, posun = null, stredne = 0, rozmer = null, posledny = null, dvoj = NEKLIKOL, nadUchop = null;
   const V = {k: 0.1, s: 0, z: 0, w: 1, h: 1, get zn() { return D().zrkadlo ? D().zrkadlo(x) : 1; }, X: v => V.w / 2 + (v - V.s) * V.k * V.zn, Y: v => V.h / 2 - (v - V.z) * V.k};
