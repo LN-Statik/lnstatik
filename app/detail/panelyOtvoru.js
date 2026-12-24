@@ -1,0 +1,36 @@
+// Panely okna orámovania: vľavo údaje (z čoho je, od čoho sa ktorý kus meria, aké široké drevo je popri otvore, kde je použité), vpravo nastavenia vybratého kusa alebo celého orámovania.
+// Vlastník: tento súbor; zvonka udaje(c), nastavenia(c) → riadky; c = to, čo dá detail.js, a U (na čom sa ukazuje – kresbaOtvoru.js), tid (typ steny), skus({tid?, v?, o?}) (vyskúšať na inom otvore alebo stene).
+import {h} from '../spolocne/ui.js';
+import {cast, hodnota, nadpis, pole, seg, prepinac} from '../zakazka/polia.js';
+import {mm, velke, riadokMiesta, riadkyDetailu, riadkyPouzitia} from './riadky.js';
+import {ukazka} from './kresbaOtvoru.js';
+import {lezi, polohaKusa} from '../model/detailOtvoru.js';
+import {miestaPoStene, miestaNaVysku, merane, zmenMiesto, uprav, cislo, strana, polohaNaOsi} from '../model/upravyOtvoru.js';
+import {vsetkyTypy} from '../model/typSteny.js';
+
+const LICA = [['von', 'Zvonka'], ['stred', 'Stred'], ['dnu', 'Zvnútra']], STRANY = [['oba', 'Obe'], ['l', 'Vľavo'], ['p', 'Vpravo']], HRANA = {l: 'začiatok', p: 'koniec', d: 'spodok', h: 'vrch'};      // začiatok = hrana bližšie k otvoru
+const nazov = k => k.co === 'preklad' ? 'Preklad' : k.co === 'priecka' ? 'Priečka' : k.dolu || k.hore ? 'Stĺpik' : 'Priebežný stĺpik';
+const ZA = {otvor: ['pri hrane otvoru', 'od hrany otvoru'], os: ['v strede otvoru', 'od stredu otvoru'], hore: ['na vrchu otvoru', 'nad otvorom'], dole: ['pri spodku otvoru', 'pod otvorom'], prah: ['na dolnom prahu', 'nad dolným prahom'], vrch: ['pod horným prahom', 'pod horným prahom']};
+const SLOVO = {od: 'začína', po: 'končí', dolu: 'spodok', hore: 'vrch', kon: 'končí'};
+// veta o mieste: „začína pri kuse 2, vrch pri kuse 3“
+const popisMiesta = (K, M, k, S) => velke(merane(K, M, k.i, S).map(({co, m, d}) => { const n = Math.round(Math.abs(d)), kde = typeof m.r === 'number' ? ['pri kuse ' + cislo(K, m.r), (d < -0.5 ? 'v kuse ' : 'od kusa ') + cislo(K, m.r)] : ZA[m.r]; return SLOVO[co] + ' ' + (n ? mm(n) + ' ' + kde[1] : kde[0]); }).join(', ')) || 'Od prahu po prah';
+
+export function udaje(c) {
+  const {K, U, vyber} = c, {M, Z} = ukazka(K, U), sirka = S => Math.max(0, ...Z.zvisle.filter(q => q.S === S && !q.vnutri).map(q => S === 'l' ? M.x0 - q.s0 : q.s1 - M.x1)), rozmer = k => { const Q = (lezi(k) ? Z.lezate : Z.zvisle).filter(q => q.i === k.i), q = Q[0]; if (!q) return M.dole <= M.zp && (lezi(k) ? k.co !== 'preklad' && (polohaKusa(K, M, k.i).z[1] <= M.hore) : true) ? ' – pri dverách nie je' : ' – nezmestí sa'; const n = lezi(k) ? Q.length : Q.filter(x => x.S === q.S).length; return ' ' + (lezi(k) ? mm(q.z1 - q.z0) + ' × ' + mm(q.t || M.h) : mm(q.s1 - q.s0) + ' × ' + mm(M.h)) + (n > 1 ? ' · ' + n + ' ks' : '') + (!lezi(k) && k.s ? k.s === 'l' ? ' · vľavo' : ' · vpravo' : ''); };
+  return [nadpis('Orámovanie', c.nazov), h('div', {trieda: 'dt-vypis'}, ...K.map(k => h('button', {type: 'button', trieda: vyber === k.i ? 'on' : '', 'data-kus-detailu': k.i, onclick: () => c.zvol(vyber === k.i ? null : k.i)}, h('b', {}, String(cislo(K, k.i))), h('span', {}, nazov(k) + rozmer(k), h('small', {}, popisMiesta(K, M, k, strana(k, 'l'))))))),
+    cast('Stĺpiky popri otvore spolu'), hodnota('Vľavo', mm(sirka('l'))), hodnota('Vpravo', mm(sirka('p'))), ...(Z.chyby.length ? [cast('Pozor'), ...Z.chyby.map(t => h('div', {trieda: 'rp-pozn zle'}, velke(t)))] : []), ...riadkyPouzitia(c)];
+}
+
+export function nastavenia(c) {
+  const {K, U, vyber} = c, {M} = ukazka(K, U), k = K.find(q => q.i === vyber), zmen = z => c.zmen(uprav(K, k.i, z)); if (c.nastroj !== 'vyber') return [nadpis({stlpik: 'Stĺpik', priecka: 'Priečka', preklad: 'Preklad'}[c.nastroj]), ...(c.nastroj === 'stlpik' ? [seg('Strany otvoru', c.volby.jedna ? 'jedna' : 'obe', [['obe', 'Obe'], ['jedna', 'Jedna']], v => c.nastavVolby({jedna: v === 'jedna'}), 'data-strany')] : [])];
+  if (!k) { const {o, v} = U, sel = h('select', {trieda: 'rp-sel', 'aria-label': 'Typ steny', 'data-skus-typ': 0, onchange: () => c.skus({tid: sel.value})}, ...vsetkyTypy(c.m.typy).map(t => h('option', {value: t.id, selected: t.id === c.tid}, t.n + ' ' + t.b + ' × ' + t.h))), r = (n, kl, hod, ine) => pole(n, hod, 'mm', x => c.skus(kl === 'v' ? {v: x} : {o: {[kl]: x}}), ine);
+    return riadkyDetailu(c, [cast('Vyskúšať na otvore'), r('Šírka', 'w', o.w, {min: 200, max: 6000}), r('Výška', 'h', o.h, {min: 200, max: 4000}), o.d === 'okno' ? r('Parapet', 'p', o.p, {min: 0, max: 3000}) : null, cast('Vyskúšať na stene'), h('div', {trieda: 'rp-r dt-siroky'}, h('span', {}, 'Typ'), sel), r('Výška', 'v', v, {min: 500, max: 8000})]); }
+  const S = strana(k, (c.v && c.v.S) || 'l'), cislom = v => typeof v === 'number' ? v : null, P = merane(K, M, k.i, S), q = polohaNaOsi(K, M, k.i, S, null), n = typeof k.n === 'number' ? k.n : 1, jeden = q ? (q[1] - q[0]) / n : 0;
+  const miesto = (co, text, S1 = S, ine = {}) => riadokMiesta({nazov: text, co, L: co === 'dolu' || co === 'hore' ? miestaNaVysku(K, M, k.i) : miestaPoStene(K, M, k.i, S1), P: S1 === S ? P.find(x => x.co === co || co === 'kon' && x.co === 'konP') : merane(K, M, k.i, S1).find(x => x.co === 'kon' || x.co === 'konP'), hrana: x => HRANA[x], zmen: m => c.zmen(zmenMiesto(K, M, k.i, co, m, S1)), ...ine}), vyska = [cast('Na výšku'), miesto('dolu', 'Spodok'), miesto('hore', 'Vrch')];
+  const spolu = !k.konP, viac = (text, v, f, max = 9) => pole(text, v > 1 ? v : null, '', x => zmen({[f]: x > 1 ? x : null}), {prazdne: true, max, placeholder: '1'});
+  return [nadpis('Kus č. ' + cislo(K, k.i)), ...(lezi(k) ? [seg('Druh', k.co, [['priecka', 'Priečka'], ['preklad', 'Preklad']], co => co !== k.co && zmen({co, ...(['pa', 'pr'].includes(k.v) ? {v: co === 'preklad' ? 'pr' : 'pa'} : {}), t: co === 'preklad' && k.t == null ? 'pr' : k.t === 'pr' ? null : k.t}), 'data-druh-kusu'),
+      ...vyska, cast('Po stene'), ...(spolu ? [miesto('kon', 'Konce', 'l', {povinne: true})] : [miesto('kon', 'Vľavo', 'l', {povinne: true}), miesto('kon', 'Vpravo', 'p', {povinne: true})]), prepinac('Konce rovnako', spolu, v => zmen({konP: v ? null : {...k.kon}}), 'data-konce'),
+      cast('Rozmer'), pole(k.dolu && k.hore && k.v != null ? 'Výška najmenej' : 'Výška', cislom(k.v), 'mm', v => zmen({v: v || (k.co === 'preklad' ? 'pr' : 'pa')}), {prazdne: true, min: 10, max: 3000, placeholder: mm(jeden)}), viac('Na sebe', k.n, 'n'), pole('Hrúbka', cislom(k.t), 'mm', t => zmen({t: t || (k.co === 'preklad' ? 'pr' : null), nt: t ? k.nt : null}), {prazdne: true, min: 10, max: 1000, placeholder: k.t === 'pr' && M.prb ? mm(M.prb) : 'celá'}), typeof k.t === 'number' ? viac('Vedľa seba', k.nt, 'nt', 3) : null, typeof k.t === 'number' && !(k.nt > 1) ? seg('Pri líci', k.l || 'von', LICA, l => zmen({l}), 'data-lice') : null]
+    : [seg('Strany otvoru', k.s || 'oba', STRANY, s => zmen({s: s === 'oba' ? null : s}), 'data-strana-kusu'), cast('Po stene'), miesto('od', 'Začiatok'), miesto('po', 'Koniec'), ...vyska, cast('Rozmer'), pole(k.od && k.po && k.w != null ? 'Šírka najmenej' : 'Šírka', cislom(k.w), 'mm', w => zmen({w: w || 'b'}), {prazdne: true, min: 10, max: 2000, placeholder: mm(jeden)}), viac('Vedľa seba', k.n, 'n')]),
+    h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-kus-detailu': '', onclick: c.zmazKus}, 'Zmazať kus')].filter(Boolean);
+}

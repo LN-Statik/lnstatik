@@ -1,6 +1,14 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 16:37 – Vlastné detaily drevenej steny: rohy, styky a orámovanie okien a dverí sa dajú otvoriť, upraviť, uložiť ako vlastné alebo vytvoriť od nuly
+- `app/detail/` (nové: `detail.js, stenovy.js, otvorovy.js, kresba.js, kresbaOtvoru.js, panely.js, panelyOtvoru.js, riadky.js`) → okno detailu cez celú plochu: roh a styk drevených stien v pôdoryse, orámovanie okna a dverí v pohľade; hotový sa prvou zmenou stane vlastným a platí tam, odkiaľ sa otvoril
+- `app/model/detailSteny.js, detailOtvoru.js, osKusa.js, upravyDetailu.js, upravyOtvoru.js, vlastneDetaily.js, podorysDetailu.js` (nové) → detaily zapísané kusmi (od čoho sa ktorý meria), úpravy, kontrola pri otvorení súboru, kde sú použité
+- `app/model/rohySteny.js, ramOtvoru.js, ram.js` → hotové rohy, styky a orámovania sú zapísané rovnako ako vlastné, rám ich skladá jednou cestou (na 60 000 náhodných stenách to isté ako predtým); nový styk Žliabok
+- `app/model/drevostena.js, typSteny.js, upravyRamu.js, miestoOtvoru.js, nazvyDreva.js, kusySteny.js` → vlastné detaily v stene, v delení na panely, pri vkladaní okien a v názvoch kusov
+- `app/zakazka/vzoryStien.js, pravyStena.js, pamatStien.js`, `app/prvky/otvor.js`, `app/rez/stenaBok.js`, `app/projekt/ulozisko.js` → „Upraviť“ a „Nový“ pod mriežkou, vlastné z iných projektov v ponuke
+- testy `detaily-steny, detaily-otvoru` (nové), vlastné detaily aj vo `vykres-3d`; podrobne `git log c367c54..`
+
 ## 2026-12-24 15:21 – presné vkladanie okien, dverí a stien (vzdialenosti na obe strany, stred, úseky), okno a dvere v 3D odlíšené, chytanie hrán a krížení všade, krov bez automatických ponúk, stĺp a stena po základ, úpravy strechy s krovom
 - `app/model/miestoOtvoru.js`, `app/prvky/otvor.js`, `app/zakazka/kreslenie.js, uchopyOtvorov.js`, `app/rez/stena.js` → okno a dvere: vzdialenosti na obe strany hneď pri vkladaní, číslo platí pre bližšiu, Tab = druhá strana; presne do stredu steny, medzery alebo úseku; „Rozdeliť stenu na … úsekov“; body iných prvkov sa pri nich nechytajú
 - `app/zakazka/mieryNaLici.js` (nové), `mieryKladenia.js` → začiatok steny a nosníka na inej stene: to isté (obe strany, číslo, Tab, stred)
@@ -646,9 +654,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 ## 2026-12-21 09:57 – Spojenie rohov stien a pomúrnic: spoločný obrys telies v rovnakej výške – v styku bez plochy a čiary navyše (3D aj 2D); UV a textúrne zvyšky z hranola preč
 - `app/model/obrys.js`
 - `app/zakazka/model3d.js`
-
-## 2026-12-21 09:44 – Úpravy stien: úchopy na koncoch (klik–klik, číslo, Shift/Ctrl; napojené rohy idú s ním), posun líca o vzdialenosť, os / ľavý / pravý líc pri kreslení aj pri zmene hrúbky; pravý panel = vlastnosti vybratej steny / nastavenia nástroja
-- `app/model/upravy.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/pravy.js`

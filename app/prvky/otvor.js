@@ -4,12 +4,12 @@
 import {h} from '../spolocne/ui.js';
 import {cast, dvojica, hodnota, pole, prepinac, seg, spolocne, dalsie} from '../zakazka/polia.js';
 import {mriezkaVzorov, nazovVzoru} from '../zakazka/vzoryStien.js';
-import {ramOtvoru, zmenRam} from '../model/ramOtvoru.js';
+import {ramOtvoru, zmenRam, vyskaPrekladu} from '../model/ramOtvoru.js';
 import {PONUKA, OTVOR, OTVOR_DNU, idOtvoru, pridajOtvor, najdiOtvor, zmenOtvor} from '../model/otvory.js';
 import {stenaPod, miesto, osad, odstupy, usekyLica, kotyOtvoru, smery} from '../model/miestoOtvoru.js';
 import {vonkajsia} from '../model/drevostena.js';
 import {castPrekladu} from './murivo.js';
-import {jeDrevena, typSteny, vyskaPrekladu} from '../model/typSteny.js';
+import {jeDrevena, typSteny} from '../model/typSteny.js';
 import {rolaSteny} from '../model/rolaSteny.js';
 import {odcitaj, plus, jednotkovy} from '../model/rovina.js';
 
@@ -73,14 +73,16 @@ export function vyberOtvorov(c, ids, zmiesane) {
     out.push(seg('Otvárajú sa', sp(({w, o}) => o.str === von(w) ? 'von' : 'dnu'), [['dnu', 'Dnu'], ['von', 'Von']], v => daj((o, W) => { const r = ruka(o); o.str = von(W) * (v === 'von' ? 1 : -1); o.zav = zavPodla(r, o.str); }), 'data-otvara')); }
   if (N.length === 1) { const {w, o} = N[0], M = miesto(m.prvky, m.typy, m.podlazia, w), zn = c.konce ? 0 : stranaMerania(m, w), D = odstupy(M, o, zn), [a, b] = c.konce || smery(w), P = [[a, D.l, v => D.l.s + v], [b, D.p, v => D.p.s - v - o.w]]; if (a === 'Vpravo' || a === 'Hore') P.reverse();
     out.push(cast('Poloha'), c.konce ? null : seg('Merané', zvonka ? 'von' : 'dnu', [['von', 'Zvonka'], ['dnu', 'Zvnútra']], v => { zvonka = v === 'von'; c.K.vyber(ids); }, 'data-merane'), ...P.map(([n, q, naS]) => pole(n, q.d, 'mm', v => daj(x => { x.s = naS(v); }), {min: -1e5}))); }
-  const V = N.filter(({w}) => jeDrevena(w)); if (N.length && V.length === N.length) out.push(...castRamu(m, N, d, sp, daj));
+  const V = N.filter(({w}) => jeDrevena(w)); if (N.length && V.length === N.length) out.push(...castRamu(c, N, d, sp, daj));
   if (!V.length && N.length) out.push(...castPrekladu(c, N)); return out.filter(Boolean);
 }
 // orámovanie v drevenej stene: spôsob obrázkom, výška prekladu a koľko stĺpikov ho nesie; zriedkavé voľby po rozbalení
-function castRamu(m, N, d, sp, daj) {
-  const typ = w => typSteny(m.typy, w.tid), R = f => sp(({w, o}) => f(ramOtvoru(typ(w), o))), zmen = (k, v) => daj((o, W) => zmenRam(o, typ(W), k, v)), pocet = (n, k, moz) => seg(n, String(R(r => r[k])), moz.map(v => [String(v), String(v)]), v => zmen(k, +v), 'data-ram-' + k), {w, o} = N[0], ma = R(r => r.preklad !== null), uloz = R(r => r.uloz);
-  return [cast('Orámovanie'), mriezkaVzorov({druh: d || 'okno', typ: typ(w), hodnota: R(r => r.v), zmen: k => zmen('v', k)}), hodnota('Spôsob', nazovVzoru('okno', R(r => r.v))),
-    ma ? pole('Výška prekladu', sp(({o}) => o.pr == null ? undefined : o.pr), 'mm', v => daj(o => { if (v) o.pr = v; else delete o.pr; }), {prazdne: true, min: 20, max: 1999, placeholder: mm(vyskaPrekladu(typ(w), {...o, pr: null}))}) : null, uloz === 'stlp' ? pocet('Pod prekladom', 'n', [0, 1, 2, 3]) : null,
-    ...dalsie('ram', [pocet('Priebežných stĺpikov', 'k', [1, 2]), uloz === 'zarez' ? pole('Zapustenie', R(r => r.z), 'mm', v => zmen('z', v), {min: 5, max: 60}) : null, R(r => r.np > 0 && r.preklad === 'otvor') ? pole('Medzera pod prekladom', R(r => r.m), 'mm', v => zmen('m', v), {min: 0, max: 100}) : null,
-      d === 'okno' ? pocet('Parapetných priečok', 'pa', [1, 2]) : null, d === 'okno' ? prepinac('Krajné pod parapetom', R(r => r.kr), v => zmen('kr', v)) : null, d === 'dvere' ? prepinac('Prah aj cez dvere', R(r => r.prah), v => zmen('prah', v)) : null].filter(Boolean))].filter(Boolean);
+function castRamu(c, N, d, sp, daj) {
+  const m = c.m, typ = w => typSteny(m.typy, w.tid), R = f => sp(({w, o}) => f(ramOtvoru(typ(w), o, m.typy))), zmen = (k, v) => daj((o, W) => zmenRam(o, typ(W), m.typy, k, v)), pocet = (n, k, moz) => seg(n, String(R(r => r[k])), moz.map(v => [String(v), String(v)]), v => zmen(k, +v), 'data-ram-' + k), {w, o} = N[0], ma = R(r => r.preklad !== null), uloz = R(r => r.uloz);
+  // vybratý spôsob patrí týmto otvorom; vlastný má všetko vo svojich kusoch, preto sa jeho počty menia v okne detailu
+  const ids = N.map(({w, o}) => w.id + ':' + o.id), prirad = (M, k) => ids.forEach(id => { const q = najdiOtvor(M.prvky, id); if (q) zmenRam(q.o, typSteny(M.typy, q.w.tid), M.typy, 'v', k); }), ram = M => { const q = najdiOtvor(M.prvky, ids[0]); return q ? ramOtvoru(typSteny(M.typy, q.w.tid), q.o, M.typy) : {}; }, hotovy = !R(r => !!r.vlastny);
+  return [cast('Orámovanie'), ...mriezkaVzorov({druh: d || 'okno', typ: typ(w), hodnota: R(r => r.v), detaily: {S: c.S, typy: m.typy, prirad, otvor: novy => c.naDetail({druh: 'otvor', typy: [w.tid], otvor: {...o}, vyska: w.v, ram, kluc: M => ram(M).v, prirad, novy})}}), hodnota('Spôsob', nazovVzoru('okno', R(r => r.v), m.typy)),
+    ma ? pole('Výška prekladu', sp(({o}) => o.pr == null ? undefined : o.pr), 'mm', v => daj(o => { if (v) o.pr = v; else delete o.pr; }), {prazdne: true, min: 20, max: 1999, placeholder: mm(vyskaPrekladu(typ(w), {...o, pr: null}))}) : null, hotovy && uloz === 'stlp' ? pocet('Pod prekladom', 'n', [0, 1, 2, 3]) : null,
+    ...dalsie('ram', [hotovy ? pocet('Priebežných stĺpikov', 'k', [1, 2]) : null, !hotovy ? null : uloz === 'zarez' ? pole('Zapustenie', R(r => r.z), 'mm', v => zmen('z', v), {min: 5, max: 60}) : null, R(r => r.np > 0 && r.preklad === 'otvor') ? pole('Medzera pod prekladom', R(r => r.m), 'mm', v => zmen('m', v), {min: 0, max: 100}) : null,
+      hotovy && d === 'okno' ? pocet('Parapetných priečok', 'pa', [1, 2]) : null, hotovy && d === 'okno' ? prepinac('Krajné pod parapetom', R(r => r.kr), v => zmen('kr', v)) : null, d === 'dvere' ? prepinac('Prah aj cez dvere', R(r => r.prah), v => zmen('prah', v)) : null].filter(Boolean))].filter(Boolean);
 }

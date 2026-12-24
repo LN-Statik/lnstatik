@@ -6,7 +6,7 @@ import {odcitaj, jednotkovy, kolmy, plus, skalar, vektorovy, dlzka, orez} from '
 import {telesaStien, rozsahRamu} from './steny.js';
 import {ramy} from './drevostena.js';
 import {jeDrevena} from './typSteny.js';
-import {ramOtvoru} from './ramOtvoru.js';
+import {vedlaOtvoru} from './ramOtvoru.js';
 import {podlaPolohy} from './otvory.js';
 
 const E = 0.5, KOTA = 620, V_STREDE = 60;      // mm: kóty od líca; bližšie k stredu sa otvor chytí presne naň (na obrazovke najmenej na dosah kurzora)
@@ -24,7 +24,7 @@ export function miesto(prvky, typy, podlazia, w) {
   const steny = prvky.filter(p => p.typ === 'stena' && p.pd === w.pd), T = telesaStien(steny), u = smer(w), n = kolmy(u), x = jeDrevena(w) ? ramy(prvky, typy, podlazia).find(q => q.p.id === w.id) : null, [od, po] = rozsahRamu(w, T.get(w.id).stena);
   // drevená stena: pri konci ostane koncová stojka, medzi otvormi aspoň jedna priebežná a krátke stojky oboch
   const roh = r => x ? x.dreva.filter(y => r.test(y.kluc)).flatMap(y => y.B.map(p => p[0])) : [], A = roh(/^ka(\d*)$/), B = roh(/^kb(\d*)$/);      // celá zostava rohu
-  const M = {w, u, n, od: A.length ? Math.max(...A) : od, po: B.length ? Math.min(...B) : po, typ: x && x.typ, drevena: !!x}, vlavo = lic(M, 1, steny, T), vpravo = lic(M, -1, steny, T); M.priecne = [...vlavo.priecne, ...vpravo.priecne]; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: vlavo, '-1': vpravo, 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
+  const M = {w, u, n, od: A.length ? Math.max(...A) : od, po: B.length ? Math.min(...B) : po, typ: x && x.typ, typy, von: x && x.von, drevena: !!x}, vlavo = lic(M, 1, steny, T), vpravo = lic(M, -1, steny, T); M.priecne = [...vlavo.priecne, ...vpravo.priecne]; const [s0, s1] = x ? x.tvar.S : [od, po]; M.lic = {1: vlavo, '-1': vpravo, 0: {od: s0, po: s1, U: [[s0, s1]]}}; return M;
 }
 // časť obrysu B (súradnice po stene a kolmo na ňu) v páse medzi a a b
 const vPase = (B, a, b) => { const Q = orez(orez(B, 0, 1, -Math.max(a, b)), 0, -1, Math.min(a, b)), X = Q.map(q => q[0]); return Q.length > 2 && Math.max(...X) - Math.min(...X) > 1 ? [Math.min(...X), Math.max(...X)] : null; };
@@ -41,8 +41,8 @@ export function volnaHrana(steny, A, B, s) {
   const [P, M] = [pasy(1), pasy(-1)], vlastna = P.some(([a, b]) => s > a && s < b); return (vlastna ? M : P).reduce(bez, [[0, L]]).find(([a, b]) => s >= a && s <= b) || [0, L];      // na jednej strane hrany je stena sama, na druhej tie, čo na ňu dosadajú
 }
 
-// koľko miesta zaberú krátke stojky z jednej strany otvoru
-const okolo = (M, o) => M.typ ? ramOtvoru(M.typ, o).n * M.typ.b : 0;
+// koľko miesta zaberú stojky pri otvore, ktoré nejdú po celej výške: [pri začiatku steny, pri jej konci]
+const okolo = (M, o) => { if (!M.typ) return [0, 0]; const [l, p] = vedlaOtvoru(M.typ, o, M.typy); return M.von > 0 ? [p, l] : [l, p]; };
 // susedia otvoru: v drevenej stene každý, v murovanej len tí, ktorí sú v rovnakej výške
 const susedia = (M, o) => podlaPolohy(M.w).filter(q => q.id !== o.id && (M.drevena || (q.p < o.p + o.h && o.p < q.p + q.h)));
 export function odstupy(M, o, strana) {
@@ -54,7 +54,7 @@ export function odstupy(M, o, strana) {
 export function usekyLica(M, s, strana, n) { const {od, po, U} = M.lic[strana], [a, b] = U.find(([a, b]) => s >= a && s <= b) || [od, po]; return Array.from({length: 2 * n - 1}, (_, i) => ({s: a + (b - a) * (i + 1) / 2 / n, co: i % 2 ? 'delenie' : 'stred'})); }
 export function osad(M, o, s, {krok = 1, strana = 1, stred = V_STREDE, useky = 0} = {}) {
   // voľné miesta: mimo iných otvorov a mimo pripojenej priečnej steny (v drevenej aj s krátkymi stojkami)
-  const k = okolo(M, o), P = [...susedia(M, o).map(q => { const m = M.typ ? okolo(M, q) + k + M.typ.b : 0; return [q.s - m, q.s + q.w + m]; }), ...M.priecne.map(([a, b]) => [a - k, b + k])].reduce(bez, [[M.od + k, M.po - k]]).filter(([a, b]) => b - a >= o.w - E).map(([a, b]) => [a, Math.max(a, b - o.w)]); if (!P.length) return null;
+  const [k0, k1] = okolo(M, o), P = [...susedia(M, o).map(q => { const [q0, q1] = okolo(M, q), b = M.typ ? M.typ.b : 0; return [q.s - q0 - b - k1, q.s + q.w + q1 + b + k0]; }), ...M.priecne.map(([a, b]) => [a - k1, b + k0])].reduce(bez, [[M.od + k0, M.po - k1]]).filter(([a, b]) => b - a >= o.w - E).map(([a, b]) => [a, Math.max(a, b - o.w)]); if (!P.length) return null;
   const do_ = q => P.map(([a, b]) => Math.max(a, Math.min(b, q))).reduce((a, b) => Math.abs(b - q) < Math.abs(a - q) ? b : a), r = do_(s), presne = (q, pri = null) => ({s: Math.round(q), pri}); if (!(krok > 0)) return presne(r);
   const {l, p} = odstupy(M, {...o, s: r}, strana), c = r + o.w / 2, dosah = stred && Math.max(V_STREDE, stred);
   const C = !dosah ? [] : [{s: (l.s + p.s) / 2, pri: 'v strede'}, ...usekyLica(M, c, strana, Math.max(1, useky)).map(q => ({s: q.s, pri: useky > 1 ? q.co === 'stred' ? 'v strede úseku' : 'na delení' : 'v strede steny'}))].map(q => ({...q, d: Math.abs(q.s - c)})).filter(q => q.d <= dosah && Math.abs(do_(q.s - o.w / 2) - q.s + o.w / 2) < 1).sort((a, b) => a.d - b.d);

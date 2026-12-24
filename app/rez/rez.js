@@ -4,7 +4,7 @@
 //   Klik na drevo alebo pomúrnicu ho vyberie a panel ukáže jeho nastavenia, Delete zmaže čokoľvek, čo je vybraté alebo v ruke (mazanie.js); vybratý pás má konce, lomy a stredy úsekov (stred = nový lom); uzol alebo väznica: klik zoberie, ďalší klik položí (číslo + Enter = posun, Esc vráti). Zmena patrí typu – platí pre všetky jeho kusy. Dvojklik na väznicu otvorí jej rez.
 // Drevená stena (pohľad na stenu, stena.js) používa to isté okno: jej druh má navyše zrkadlo(x) → 1 | −1 (kam ide os s), okraj {hore, dole, boky} (miesto na kóty, mm), kresli(x, V, D, voľby) → svg, prichyt(x, úchop, [s, z], dosah) → {p, druh, vod, popis}, popis(x, úchop),
 //   zmaz(m, x, výber), panel(…) → riadky nastavení, info(…) → riadky údajov, nastroje {kľúč: {navrh({m, x, o, V, dosah, body, zamok}, [s, z], číslo) → {chyba} | {bod (klikne sa ďalší), znak, popis} | {tvar | skutocne (náhľad = čo v stene pribudne), koty, kotyZ (výška čiary), zvislo? [od, po, s], popis, zmen(m) → výber}, tab?(voľby), cislo?(text) → čo napísané číslo znamená (inak mm)}} (číslo + Enter = vzdialenosť od kraja, výška alebo dĺžka).
-// Vlastník: tento súbor (pohľad, nástroj, výber); kresba.js kreslí, druhy.js mení model, info.js je ľavý panel s údajmi, bok.js pravý s nastaveniami, pudorys.js malý pôdorys. Zvonka rez(plocha, {stav, id, moznosti (voľby nástrojov okno, dvere), naZnacku(značka), naZavri}) → {zavri()} | null (väzba nemá tvar).
+// Vlastník: tento súbor (pohľad, nástroj, výber); kresba.js kreslí, druhy.js mení model, info.js je ľavý panel s údajmi, bok.js pravý s nastaveniami, pudorys.js malý pôdorys. Zvonka rez(plocha, {stav, id, moznosti (voľby nástrojov okno, dvere), naZnacku(značka), naDetail (okno detailu rohu a styku), naZavri}) → {zavri()} | null (väzba nemá tvar).
 import {h, s, vymen} from '../spolocne/ui.js';
 import {ikonaK} from '../spolocne/ikonyK.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
@@ -42,7 +42,7 @@ const NASTROJE = [['vyber', 'vyber', 'Výber – klik = jeden kus; Shift = prida
 const kopia = q => JSON.parse(JSON.stringify(q));
 const NIC = {druh: null, prut: null, viac: null, usek: null, uchop: null, opora: null, kus: null, cislo: null};      // nič vybraté; viac = kľúče viacerých kusov naraz (Shift + klik, riadok výpisu)
 
-export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naZavri}) {
+export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naDetail, naZavri}) {
   const S = {...S0, zmen: (fn, priamo) => { const x0 = x; S0.zmen(m => { fn(m); if (!priamo) spatDoStrechy(m, x0); }); }};      // spodný pás, ktorý sa riadi podhľadom strechy, sa po zmene zapíše do nej (priamo = nie)
   let id = prveId, vsetky = [], x = null, C = null, tah = null;      // vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba), tah = bod v ruke
   const ciele = (diag = false) => { C = C || {}; const k = diag ? 'diag' : 'vsetko'; return C[k] || (C[k] = diag ? cieleDiagonaly(x, {rovno: miesta()}) : cieleRezu(x)); };
@@ -120,7 +120,7 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naZa
     const o = osX(x); bOs.disabled = o == null; bOs.classList.toggle('on', os && o != null); bOs.title = o == null ? 'os súmernosti – strecha nad väzbou nie je súmerná' : 'os súmernosti – čo spravíš vľavo, spraví sa aj vpravo; znova klik = vypnúť'; bOs.setAttribute('aria-label', 'os súmernosti');
     const zvol = v => { vyber = {...NIC, ...v}; kresliBok(); kresli(); }; vymen(info, (D().info || infoRezu)({S, x, D: D(), vyber, vsetky, zvol})); ukazVybrate();
     if (bok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
-    const R = D().panel ? D().panel({S, x, vyber, vsetky, nastroj, moznosti, obnov: () => kresliBok(), cely, zmaz, zvol}) : riadkyRezu({S, x, D: D(), uprav, styk, sumerne: sOsou(), vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer: r => { Object.assign(rozmer, r); ulozRozmerRezu(nastroj, rozmer); kresliBok(); kresli(); }, obnov: () => kresliBok(), naUdaj}); if (miesta() && (nastroj === 'di' || !vyber.druh && !vyber.viac)) R.push(cast('Rovnomerné miesta'), pole('Približne po', rovno.po, 'mm', po => nastavRovno({po}), {min: 100, max: 1e4})); bok.hidden = !R.length; vymen(bok, [nadpis('Nastavenie'), ...R]);
+    const R = D().panel ? D().panel({S, x, vyber, vsetky, nastroj, moznosti, obnov: () => kresliBok(), cely, zmaz, zvol, naDetail}) : riadkyRezu({S, x, D: D(), uprav, styk, sumerne: sOsou(), vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer: r => { Object.assign(rozmer, r); ulozRozmerRezu(nastroj, rozmer); kresliBok(); kresli(); }, obnov: () => kresliBok(), naUdaj}); if (miesta() && (nastroj === 'di' || !vyber.druh && !vyber.viac)) R.push(cast('Rovnomerné miesta'), pole('Približne po', rovno.po, 'mm', po => nastavRovno({po}), {min: 100, max: 1e4})); bok.hidden = !R.length; vymen(bok, [nadpis('Nastavenie'), ...R]);
   }
   // vybratý riadok výpisu má byť vidno, aj keď sa kus vybral v kresbe
   function ukazVybrate() { const e = info.querySelector('.rz-vypis .on'); if (!e) return; const a = info.getBoundingClientRect(), b = e.getBoundingClientRect(); if (b.top < a.top + 8) info.scrollTop -= a.top + 8 - b.top; else if (b.bottom > a.bottom - 14) info.scrollTop += b.bottom - a.bottom + 14; }

@@ -52,7 +52,7 @@ app/
     krovSoStrechou.js       po úprave strechy (obrys, sklon, štít) sa nakreslený krov prispôsobí sám – volá ho model/stav.js pri každej zmene a ťahanie strechy už v náhľade · narozneSoStrechou.js nárožné, vejár a námetok pri kúte · uzlabneSoStrechou.js úžľabné a krokvy, ktoré pri úžľabí začínajú · strechaZaStenou.js stena sa posunula a strecha ostala → tlačidlo Posunúť strechu
     susedia.js              vzdialenosti vybratého prvku na ploche, dajú sa prepísať; kláves + otvorí pás s kópiami · okolieVybrateho.js odkiaľ sa berú (krov aj ostatné prvky) · kopieVedla.js nové kusy krovu · mieryNaLici.js prvý bod steny na líci: vzdialenosti na obe strany · mieryKladenia.js čísla pri kladení stĺpa, pätky, komína a otvoru, tabuľka pri kurzore
     uchopyCasti.js          úchopy časti venca a základu pozdĺž steny
-    pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka · vzoryStien.js výber rohu, styku a orámovania obrázkom · pamatStien.js štýl steny a rozmery otvorov ako naposledy
+    pravyStena.js           pravý panel drevenej steny: typ (skladba rámu, vrstvy) spoločný pre všetky jeho steny, raster, panely, značka · vzoryStien.js výber rohu, styku a orámovania obrázkom (aj vlastné) · pamatStien.js štýl steny a rozmery otvorov ako naposledy
     uchopyOtvorov.js        úchopy okna a dverí: posun po stene, šírka; kóty počas ťahania
     zasah.js                čo je pod kurzorom (kresba, teleso) a vo výberovom okne
     polia.js                spoločné riadky panelov (číslo, dvojica, prepínač, nadpis časti)
@@ -83,6 +83,7 @@ app/
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
     kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
+  detail/                   okno detailu cez celú plochu: detail.js pohľad, myš, klávesy a uloženie (spoločné) · stenovy.js roh a styk drevených stien s kresba.js (pôdorys s doskami a kótami) a panely.js · otvorovy.js orámovanie okna a dverí s kresbaOtvoru.js (pohľad na stenu) a panelyOtvoru.js · riadky.js riadky panelov spoločné pre všetky
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
     stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stĺpikov a otvorov · stenaBok.js jeho nastavenia vpravo
     stenaKusy.js            kreslenie a úchopy prahu, prekladu, priečky, rozpery, diagonály a voľného kusu v pohľade na stenu · stenaKusyBok.js ich panel
@@ -105,7 +106,7 @@ app/
     bodVlozenia.js          deväť bodov prierezu stĺpa a pätky · prekrytie.js dva pôdorysy cez seba · odlozene.js čo zo steny na čas zmizne a vráti sa
     ── drevodom (rozhodnutia, čísla a zdroje: DREVODOM.md) – KNOW-HOW, časom na server
     typSteny.js             typ drevenej steny (skladba rámu), predvolené typy a medze hodnôt
-    ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby · rohySteny.js druhy rohov a stykov · ramOtvoru.js druhy orámovania okna a dverí (dôvody a zdroje: DETAILY_STENY.md)
+    ram.js                  rám jednej steny z pravidiel typu: konce, otvory, styky, raster, prah a vrch, chyby · rohySteny.js hotové detaily rohov a stykov · detailSteny.js zápis detailu a kde ležia jeho kusy · podorysDetailu.js pôdorys, drevo pod doskami, dutiny · upravyDetailu.js úpravy vlastného detailu · ramOtvoru.js druhy orámovania okna a dverí · detailOtvoru.js zápis orámovania a kde ležia jeho kusy · upravyOtvoru.js úpravy vlastného orámovania · osKusa.js od čoho sa kus meria a kam ho posunie ťahanie (spoločné) · vlastneDetaily.js vlastné detaily v projekte: kontrola, nový, kde je použitý (dôvody a zdroje: DETAILY_STENY.md)
     rolaSteny.js            obvodová / vnútorná a nosná / nenosná stena, drevená aj murovaná
     drevostena.js           drevené steny v modeli: rámy (s pamäťou), rohy, značky AW / IW, čísla kusov, panely, kontrola
     upravyRamu.js           ručné úpravy rámu (len odchýlky): stojka pridaná, posunutá, zrušená, vrátená
@@ -239,7 +240,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/jadro.test.mjs       39 kontrol servera vrátane útokov (npm test)
   test/appka.test.mjs       celý postup v prehliadači + snímky /tmp/appka-*.png
   test/krov.test.mjs        klasický krov: výpočty, celé strechy bez kolízií, kreslenie v skúšobni (--vypocty = bez prehliadača) · krov-modely.mjs vymyslené domy
-  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu · panely-rezu.test.mjs údaje vľavo, nastavenia vpravo
+  test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · detaily-steny.test.mjs vlastné detaily rohu a styku: hotový ako vlastný = ten istý rám, okno detailu, pamäť počítača · detaily-otvoru.test.mjs vlastné orámovanie okien a dverí: to isté a tisíce náhodných úprav (drevo cez drevo, drevo v otvore) · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu · panely-rezu.test.mjs údaje vľavo, nastavenia vpravo
   test/nametky.test.mjs     námetok a krokva sa orežú k tomu, na čom končia · krov-detaily.test.mjs detaily krovu zo skutočných striech (koniec vnútri domu, väzník v ceste, úžľabná, krokva pri úžľabí) · cisla-krovu.test.mjs vzdialenosti pri začiatku, klávesy ploche, otočenie koncom (2D aj 3D)
   test/kreslenie-krovu.test.mjs orto vždy rovno, stále záchytné body, úchopy po svojej osi, body v reze · krov-so-strechou.test.mjs úpravy strechy po nakreslení krovu (valba, L, sedlo; v appke ťahanie, hlásenie, krok späť) · vkladanie.test.mjs okná, dvere a začiatok steny: stred, úseky, číslo na obe strany · chytanie.test.mjs chytanie na hrany, rohy a kríženia všetkého v 2D aj 3D · rychle-kreslenie.test.mjs celý kus dvoma klikmi, poradie vzdialeností, rovnomerné miesta (valbove-konce.mjs, kridlo.mjs a ciste.mjs postavia krov pre testy)
   test/lista.test.mjs       dolná lišta: poradie nástrojov, pevné miesta, rýchle voľby s hviezdičkou, koliesko so Shift a Ctrl

@@ -1,7 +1,7 @@
 # Detaily drevenej steny – rohy, styky a orámovanie okien a dverí
 
 23. 12. používateľ: „nájdi čo najviac typov riešenia rohových spojov… potom aj riešení okolo dvier… aj u nás, aj v zahraničí… čo ako sa robí, ako sa to robilo… a zapracuj do appky“. Všetko nižšie sa dá v appke vybrať obrázkom: v type steny pre všetky jej steny, pri jednom rohu, okne alebo dverách len tam. **Bez statiky** – či preklad a stĺpiky unesú, čo majú, povie až statická časť.
-[K] = Kolb: Dřevostavby, Grada 2008 (kniha používateľa, len fakty so stranou). Kód: `app/model/rohySteny.js`, `ramOtvoru.js`, kreslí to `ram.js`.
+[K] = Kolb: Dřevostavby, Grada 2008 (kniha používateľa, len fakty so stranou). Kód: `app/model/rohySteny.js`, `ramOtvoru.js`, kreslí to `ram.js`; okno detailu `app/detail/`.
 
 ## O čo v rohu ide
 Jedna stena ide cez roh, druhá na ňu dosadá. Zvonka má dosku kam prichytiť každá stena sama. Problém je **zvnútra**: za dosadajúcou stenou musí mať prechádzajúca stena drevo, na ktoré sa prichytí jej vnútorná doska. Rohy sa líšia len tým, ako sa to drevo do nej dostane a koľko miesta ostane pre izoláciu.
@@ -19,12 +19,21 @@ Jedna stena ide cez roh, druhá na ňu dosadá. Zvonka má dosku kam prichytiť 
 
 Druhý stĺpik (aj ten naležato) trčí spoza dosadajúcej steny o dve tretiny šírky stĺpika, pri 60 mm o 40: hrúbka dosiek susednej steny (15 – 27) a okraj na skrutku.
 
+## Vlastné detaily (24. 12.)
+Používateľ: „aj tie rohové detaily.. ty si nejaké vytvoril ok.. ale chcem si vedieť tvoriť vlastné.. upraviť existujúce.. vedieť, ako fungujú veci“. Hotové detaily sú preto zapísané rovnako ako vlastné – údajmi, nie výpočtom (`app/model/detailSteny.js`, `rohySteny.js`); test stráži, že hotový otvorený ako vlastný dá presne ten istý rám.
+- **Otvorenie:** pod mriežkou spôsobov „Upraviť“ (vybratý) a „Nový“ (len krajné stĺpiky), v paneli steny aj v pohľade na stenu. Prvou zmenou hotového vznikne vlastný („Môj roh 1“) a hneď platí tam, odkiaľ sa otvoril – pre typ steny alebo len pre jeden roh či styk. Hotový sa nikdy nezmení.
+- **Kus** = stĺpik, odrezky (krátke nad sebou) alebo ležaté rozpery; na výšku steny alebo naležato pri líci. Pamätá si, **od čoho sa meria**: kraj steny, druhá stena (pri styku ľavé a pravé líce a os), hrana iného kusa. Preto detail sedí aj na iných hrúbkach – „Vyskúšať na stenách“ to hneď ukáže.
+- **Presah** = o koľko trčí drevo spoza druhej steny (⅔ šírky stĺpika, dôvod vyššie); pri ťahaní sa naň kus chytí a prázdne číslo v paneli znamená práve jeho.
+- **Údaje vľavo:** koľko dreva je pod okrajom každej dosky (červené, keď menej ako „Okraj dosky“ v type steny) a dutiny, do ktorých sa izolácia dá vložiť len zvonka alebo vôbec.
+- **Kde je uložený:** v projekte medzi typmi (`DR…` roh, `DT…` styk, `DO…` orámovanie okna a dverí; číslo sa medzi projektmi neopakuje) a v pamäti počítača – v inom projekte je v ponuke a výberom sa doň skopíruje.
+
 ## Styk s vnútornou stenou
 | v appke | z čoho je | kde a prečo |
 |---|---|---|
 | **Na osi** (predvolený) | stĺpiky na osi pripojenej steny | [K] obr. 2.99 a 2.100 jeden stĺpik, výkresy používateľa dva (počet je v type). |
 | Po krajoch | dva stĺpiky, ktoré trčia po oboch stranách | Drevo pre vnútorné dosky z oboch strán; v USA bežný „T“ styk. |
 | Naležato | jeden stĺpik naležato pri líci | Izolácia ide popri ňom; pripojená stena sa skrutkuje do plochy. |
+| Žliabok | dva stĺpiky po krajoch a medzi nimi jeden naležato pri líci | Vopred zbitý kus z praxe v USA (videá nižšie): drevo na dosky z oboch strán a do ležatého sa skrutkuje pripojená stena. Izolácia za ním sa vkladá zvonka. |
 | Rozpery | ležaté rozpery po 600 medzi stĺpikmi | USA, úsporné rámovanie; najmenej dreva v obvodovej stene. |
 | Bez stĺpika | nič | Priečka drží o prahy (spojovací plech hore) a dosky; len nenosná. |
 
@@ -42,7 +51,14 @@ Diery v stene prerušia stĺpiky; čo niesli, musí preniesť **preklad** a ceze
 | Bez prekladu | len priečky | Nenosná stena (v USA do 2,4 m stačí ležatá fošňa) a hrazdenie, kde je otvor medzi stĺpikmi. V nosnej stene, kde by chýbal stĺpik, to appka povie. |
 | Všetko dvojité | dvojité stĺpiky aj priečky, bez prekladu | Staré ľahké steny v USA: hlava aj parapet z dvoch ležatých fošní. Široké otvory sa časom prehli, preto sa dnes preklad dáva na výšku. |
 
-Ďalšie voľby pri okne a dverách: priebežné stĺpiky 1 – 2, krátke 0 – 3, parapetné priečky 1 – 2, krajné stĺpiky pod parapetom (v USA „cripples“ pri krajoch), dolný prah cez dvere vcelku alebo prerušený, výška prekladu.
+### Vlastné orámovanie (24. 12.)
+Rovnako ako rohy: hotové spôsoby sú zapísané kusmi (`app/model/detailOtvoru.js`), „Upraviť“ a „Nový“ sú pod mriežkou pri okne, dverách aj pri type steny (tam platí pre všetky okná alebo dvere typu). Prvou zmenou vznikne „Moje orámovanie 1“.
+- **Kusy:** stĺpik (na oboch stranách otvoru alebo na jednej), priečka a preklad. Po stene sa merajú od hrany alebo stredu otvoru a od iného kusa, na výšku od prahov, otvoru a iného kusa – preto to isté orámovanie sedí na každé okno, výšku steny aj hrúbku dreva; „Vyskúšať na otvore“ to hneď ukáže.
+- **Čo spraví stena sama:** krátke stĺpiky podľa rastra nad a pod otvorom (medzi každé dva vodorovné kusy), zárez v stĺpiku, do ktorého kus kúsok ide, a rozdelenie stĺpika, cez ktorý ide celý (parapet až po priebežný stĺpik).
+- **Dva kusy nie sú na jednom mieste:** ťahaný dosadne tesne vedľa, ostatné sa nepohnú. Kde pri inom otvore miesto nie je, kus sa vynechá a vo výpise je „nezmestí sa“ (pri dverách to, čo patrí pod okno).
+- Vľavo a vpravo je pri pohľade na stenu **zvonka**.
+
+Ďalšie voľby pri hotovom spôsobe: priebežné stĺpiky 1 – 2, krátke 0 – 3, parapetné priečky 1 – 2, krajné stĺpiky pod parapetom (v USA „cripples“ pri krajoch), dolný prah cez dvere vcelku alebo prerušený, výška prekladu.
 
 ## Ako sa to robilo
 - **Hrazdená stena:** stĺpy a medzi nimi parapetná a nadokenná priečka čapované do nich; otvor je pole medzi stĺpmi, preklad netreba. Roh = spoločný stĺp.

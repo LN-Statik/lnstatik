@@ -17,7 +17,7 @@ export const MEDZNY_UHOL = [35, 65];      // ° mimo ktorých už diagonála ned
 const E = 0.3, DOTYK = 5, MIN_KUS = 40, MIN_PLOCHA = 200, ZASAH = 20, PORADIE = {vo: -1, vzpera: 0, pr: 1, doska: 2, paska: 2, ku: 3}, poradie = k => PORADIE[k.dr || k.d], zvisly = x => x.meno === 'stojka' || x.meno === 'vlozka', LEZATE = new Set(['preklad', 'nadpriecka', 'parapet', 'prah', 'vrch']);      // mm, mm²
 export const predvolene = (d, dr, typ) => d === 'vo' ? {v: {prah: typ.prah, vrch: typ.vrch, preklad: typ.pr, parapet: typ.pa}[dr], t: null} : d === 'di' ? {doska: {v: 120, t: 25, str: 'von'}, vzpera: {v: typ.b, t: null}, paska: {v: 40, t: 2, str: 'von'}}[dr] : {v: typ.b, t: null};
 export const uholOsi = (a, b) => Math.atan2(Math.abs(b[1] - a[1]), Math.abs(b[0] - a[0])) * 180 / Math.PI;
-export const hlbkaKusu = (x, {h}, von) => x.k0 != null ? [x.k0, x.k1] : !x.sirka ? [-h / 2, h / 2] : x.strana === 2 ? [-x.sirka / 2, x.sirka / 2] : (x.strana === 0) === (von > 0) ? [h / 2 - x.sirka, h / 2] : [-h / 2, x.sirka - h / 2];
+export const hlbkaKusu = (x, {h}, von) => x.k0 != null ? [x.k0, x.k1] : !x.sirka ? [-h / 2, h / 2] : x.strana === 2 ? [-x.sirka / 2, x.sirka / 2] : (x.strana === 0) === (von > 0) ? [h / 2 - x.sirka, h / 2].map(k => k - (x.odLica || 0)) : [-h / 2, x.sirka - h / 2].map(k => k + (x.odLica || 0));
 
 // medzi dolnými a hornými prahmi v mieste s: vlastné prahy ležia na sebe, voľné miesto začína až nad posledným
 export function medziPrahmi(K, {zp, zv}, s) {

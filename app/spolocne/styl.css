@@ -323,6 +323,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .vzs-stena{fill:rgba(255,255,255,.05);stroke:#6E7885;stroke-width:.8}
 .vzs-drevo{fill:#D9B57E;stroke:#1A1C20;stroke-width:.5}
 .vzs-slabe{fill:#8A7350;stroke:#1A1C20;stroke-width:.5}
+.vzs-dole{display:flex;gap:18px;height:22px;margin:0 0 6px}
 .vzs-riadok{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .vzs-riadok.on{background:rgba(255,255,255,.12)}
 .rz-vypis{display:grid;gap:2px}
@@ -441,6 +442,32 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-vod{fill:none;stroke:#AFB8C2;stroke-opacity:.45}
 .rz-bod{fill:#16181B;stroke:#C9D1DC}
 .rz-znacka{fill:none;stroke:#F2D46B;stroke-width:1.4;stroke-linejoin:round}
+/* okno detailu rohu a styku (app/detail/) */
+.dt-stena{fill:rgba(200,220,240,.08)}
+.dt-lice{fill:none;stroke:#667480}
+.dt-doska{fill:rgba(216,204,178,.15)}
+.dt-dutina{fill:rgba(224,107,128,.16)}
+.dt-okolie{opacity:.32;pointer-events:none}
+.rz-prut.dt-odrezky{fill:#9A8259;stroke-dasharray:4 3}
+.rz-prut.dt-rozpery{fill:#B39C70;fill-opacity:.75;stroke-dasharray:7 4}
+.rz-prut.dt-odrezky.on,.rz-prut.dt-rozpery.on{fill:#C8D2E1}
+.dt-uloz{fill:none;stroke:#7FB88A;stroke-width:3.4;pointer-events:none}
+.dt-uloz.zle{stroke:#E5484D}
+.dt-miera path{stroke:#7FA6F5}
+.dt-miera text{fill:#BFD3FA}
+.dt-vypis{display:grid;gap:2px}
+.dt-sk{margin:8px 0 2px;color:#8F99A6;font-size:12px;font-weight:600}
+.dt-vypis button{display:grid;grid-template-columns:22px 1fr;align-items:baseline;padding:5px 8px;border:0;border-radius:7px;background:none;color:#D6DCE4;font-family:inherit;font-size:12px;text-align:left;cursor:pointer}
+.dt-vypis button:hover{background:rgba(255,255,255,.05)}
+.dt-vypis button.on{background:rgba(255,255,255,.1);color:#fff}
+.dt-vypis b{color:#D9C6A3;font-weight:700}
+.dt-vypis small{display:block;margin-top:2px;color:#8A96A3;font-size:11px;line-height:1.35}
+.rz-info .rp-r.zle b{color:#F2898D}
+.dt .rz-info .rp-r{grid-template-columns:1fr auto}
+.rp-r.dt-miesto,.rp-r.dt-siroky{grid-template-columns:70px 1fr}
+.dt-miesto>div{display:grid;grid-template-columns:1fr 48px;gap:6px}
+.dt-miesto .rp-sel{grid-column:1;width:100%;min-width:0;padding:0 6px;font-size:12px}
+.zd-g button.dt-hotovo{width:auto;padding:0 10px;color:#F2F4F6;font-size:12.5px;font-weight:600}
 .rz-lista .zd-panel{width:auto;display:flex}
 .rz-lista .zd-odd{margin:0 6px}
 .rz-bok{max-height:calc(100% - 226px)!important}
