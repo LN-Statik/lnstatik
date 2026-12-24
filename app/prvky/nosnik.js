@@ -25,7 +25,7 @@ function postav(c, ciary) {
 export const NOSNIK_UI = {
   typ: 'nosnik', nazov: 'Nosník',
   nastroje: {nosnik: {
-    moznosti: {...NOSNIK0, roz: null}, rad: true, bezCiary: true, vyska: c => vyskyNosnika(c.o, c.pd)[1],
+    moznosti: {...NOSNIK0, roz: null}, rad: true, usek: true, bezCiary: true, vyska: c => vyskyNosnika(c.o, c.pd)[1],
     panel(c) { const daj = fn => c.K.nastav(M => fn(M.nosnik, c.pd)); const R = riadky(hodnoty(f => f(c.o)), daj); return [R[0], riadokKraja(c.o.kraj, daj), ...R.slice(1), pole('Uloženie v stene', c.o.ul, 'mm', v => daj(p => { p.ul = v; }), {min: 0}), pole('Rozostup radu', c.o.roz, 'mm', v => daj(p => { p.roz = v; }), {prazdne: true, min: 50, placeholder: 'jeden'})]; },
     navrh(c, body, K) { if (!body.length || dlzka(odcitaj(body[1] || K, body[0])) < 1) return null; const [a, b] = [body[0], body[1] || K]; if (!body[1]) return {...postav(c, [[a, b]]), hotovo: !c.o.roz};
       const N = postav(c, radVazieb(a, b, K, c.o.roz, true, c.o.s[0])); return {...N, popis: N.ids.length + ' ks · ' + mm(Math.abs(vektorovy(jednotkovy(odcitaj(b, a)), odcitaj(K, a)))) + ' mm', hotovo: true}; },

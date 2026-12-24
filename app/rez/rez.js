@@ -190,7 +190,7 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naDe
     daj(lomPasu(C0, {A: bod(q.od), B: bod(q.po), zaklad: m => vyskaV(x0.tvar[hp ? 'Rh' : 'Gz'], m), menoZ: hp ? 'na streche' : 'na uložení', zvisle: na == null ? [...hrany(x0), ...U.map(u => [a + b - u[0], null, 'súmerne'])] : []}, na == null ? s : na, z, na == null ? chytit : 0.5, U)); }
   // pri posune celého prúta nie je cieľom miesto, z ktorého sa berie
   const bezVlastnych = (C, q) => { const f = L => L.filter(b => !q.konce.some(([s]) => Math.abs(b[0] - s) < 1)); return {...C, body: f(C.body), zvisle: f(C.zvisle)}; };
-  const hrany = y => y.tvar.opory.flatMap(o => o.nosnik ? [[o.s0, o.z, 'kraj nosníka'], [o.s1, o.z, 'kraj nosníka']] : [...(o.z > o.zs ? [[o.s0, o.z, 'kraj pomúrnice'], [o.s1, o.z, 'kraj pomúrnice']] : []), [o.w0 == null ? o.s0 : o.w0, o.zs, 'kraj steny'], [o.w1 == null ? o.s1 : o.w1, o.zs, 'kraj steny']]);
+  const hrany = y => y.tvar.stenyPod.flatMap(o => o.nosnik ? [[o.s0, o.z, 'kraj nosníka'], [o.s1, o.z, 'kraj nosníka']] : [...(o.z > o.zs ? [[o.s0, o.z, 'kraj pomúrnice'], [o.s1, o.z, 'kraj pomúrnice']] : []), [o.w0 == null ? o.s0 : o.w0, o.zs, 'kraj steny'], [o.w1 == null ? o.s1 : o.w1, o.zs, 'kraj steny']]);
   function poloz() { obraz.classList.remove('taha'); const {q, x0, ciel} = tah; tah = null; pisane = ''; nacitaj(); if (!ciel) return kresli(); let kus = null; S.zmen(m => { kus = uprav(m, x0, q, ...ciel); }); if (typeof kus === 'string') { vyber = {...vyber, kus, uchop: null}; kresliBok(); return kresli(); }
     if (q.pas && vyber.usek != null) { const C = x.tvar[q.pas === 'hp' ? 'H' : 'G'], i = C.findIndex((p, j) => j && ciel[0] <= p[0] + 2) - 1; vyber.usek = Math.max(0, i); }      // vybratý ostane kus pri položenom lome
    

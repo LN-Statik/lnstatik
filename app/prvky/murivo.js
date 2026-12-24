@@ -41,7 +41,7 @@ const podStenou = nastrojSteny({k: 'zak', kluc: 'zaklad', zaklad: ZAKLAD0, ktore
 //   udaje(c) → vlastný prvok bez bodov · sirka(p) → pás medzi krajmi, po ktorých sa dá kresliť · riadky(c) → panel · vyska(c) → mm · konci(c, p) → kreslenie na bode b končí
 function ajVolny(kluc, N, naStene, {volby = {}, udaje, sirka, riadky, vyska, konci}) {
   const volny = o => o.sposob === 'volny', sposob = c => seg('Kreslí sa', c.o.sposob, [['stena', naStene], ['volny', 'Voľný']], v => { c.K.prerus(); c.K.nastav(M => { M[kluc].sposob = v; }); }, 'data-sposob');
-  return {...N, moznosti: {...N.moznosti, sposob: 'stena', ...volby}, volny: o => !volny(o), vyska: c => volny(c.o) ? vyska(c) : c.pd.z,
+  return {...N, moznosti: {...N.moznosti, sposob: 'stena', ...volby}, volny: o => !volny(o), usek: true, vyska: c => volny(c.o) ? vyska(c) : c.pd.z,
     panel(c) { const R = volny(c.o) ? [N.panel(c)[0], riadokKraja(c.o.kraj, fn => c.K.nastav(M => fn(M[kluc]))), ...riadky(c)] : N.panel(c); return [R[0], sposob(c), ...R.slice(1)]; },
     navrh(c, body, K) { if (!volny(c.o)) return N.navrh(c, body, K); const a = body[0]; if (!a || dlzka(odcitaj(K, a)) < 10) return null; const u = udaje(c), A = a.slice(0, 2), B = K.slice(0, 2).map(Math.round), [oa, ob] = naOs([A, B], sirka(u), c.o.kraj), p = {...u, pd: c.pd.id, hl: c.hl.id, a: oa.map(Math.round), b: ob.map(Math.round)}, prvky = c.m.prvky.map(q => q.id === a.po ? {...q} : q), pred = prvky.find(q => q.id === a.po);
       if (pred && c.o.kraj) nadviaz(pred, p, sirka(u)); return {prvky: prvky.concat([p]), ids: [p.id], hotovo: true, popis: mm(dlzka(odcitaj(B, A))) + ' mm', dalej: konci(c, {...p, b: B}) ? [] : [Object.assign(B.slice(), {po: p.id})]}; },

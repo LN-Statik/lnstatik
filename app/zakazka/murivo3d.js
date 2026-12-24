@@ -65,5 +65,5 @@ export function kresliMurivo(c) {
     K.forEach((k, i) => { const vyb = c.vyber(k.id), pom = k.druh === 'pom', o = vyb ? obrys([k.B])[0] : O[i];      // vybratá stena celá (aj šikmá hrana pokosu), inak spoločný obrys
       const jeho = W.length ? paty(k) : [], P = jeho.length ? vyb ? jeho.map((q, i) => ({...q, O: obrysP(jeho)[i]})) : W.flatMap((q, i) => q.id === k.id ? [{...q, O: OW[i]}] : []) : [];
       const T = c.daj('m' + JSON.stringify([k.B, k.z0, k.z1, o, k.casti ? [k.w, c.pohlad, P] : 0]), () => { const t = tvar(k.casti ? murivo(k, o, c.pohlad, P) : hranol(k.B, k.z0, k.z1, o)); if (k.druh === 'pom') drevoHranola(t.plochy, k.B, k.z0, k.z1); return t; });
-      c.pridaj(T, pom ? (vyb ? MAT.vyberPom : MAT.pom) : MAT[(vyb ? 'vyber-' : '') + 'stena-' + k.w.mat] || MAT[(vyb ? 'vyber-' : '') + 'stena'], vyb ? (pom && c.pohlad !== '2d' ? HRANA.vyberDreva : HRANA.vyber) : c.zle(k.id) ? HRANA.kolizia : c.nad(k.id) ? HRANA.nad : HRANA[k.druh], k.id, k.w, k.druh); }); }      // plná pomúrnica má v 3D len viditeľné hrany
+      c.pridaj(T, pom ? (vyb ? MAT.vyberPom : MAT.pom) : MAT[vyb ? 'vyber-stena' : 'stena'], vyb ? (pom && c.pohlad !== '2d' ? HRANA.vyberDreva : HRANA.vyber) : c.zle(k.id) ? HRANA.kolizia : c.nad(k.id) ? HRANA.nad : HRANA[k.druh], k.id, k.w, k.druh); }); }      // plná pomúrnica má v 3D len viditeľné hrany
 }

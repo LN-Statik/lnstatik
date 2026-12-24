@@ -15,7 +15,7 @@ const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), u: f(p => p.u), k
 export const PRUT_UI = {
   typ: 'prut', nazov: 'Prút',
   nastroje: {prut: {
-    moznosti: {...PRUT0, za: null, zb: null}, priestor: true, vyska: c => c.body.length && c.o.za == null ? c.body[0][2] : c.pd.z + (c.o.za || 0),
+    moznosti: {...PRUT0, za: null, zb: null}, priestor: true, usek: true, vyska: c => c.body.length && c.o.za == null ? c.body[0][2] : c.pd.z + (c.o.za || 0),
     panel(c) { const daj = fn => c.K.nastav(M => fn(M.prut)), vys = (n, k) => pole(n, c.o[k], 'mm', v => daj(p => { p[k] = v; }), {prazdne: true, min: -1e5, placeholder: 'z bodu'}); return [...prierez(hodnoty(f => f(c.o)), daj), cast('Výška nad podlahou'), vys('Začiatok', 'za'), vys('Koniec', 'zb'), ...konce(c.o, daj)]; },
     navrh(c, body, K) { if (!body.length) return null; const {za, zb, ...o} = JSON.parse(JSON.stringify(c.o)), id = noveId(c.m.prvky, 'pr'), A = body[0], p = {id, typ: 'prut', pd: c.pd.id, hl: c.hl.id, a: A.slice(0, 2).map(Math.round), b: K.slice(0, 2).map(Math.round), za: za == null ? Math.round(A[2] - c.pd.z) : za, zb: zb == null ? Math.round(K[2] - c.pd.z) : zb, ...o}, {L} = osPruta(p, PD0);
       return L < 1 ? null : {prvky: c.m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(L) + ' mm' + (p.za === p.zb ? '' : ' · ' + mm(p.za) + ' → ' + mm(p.zb))}; },

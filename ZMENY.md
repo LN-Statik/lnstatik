@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 19:51 – podpera v reze väzníka, steny rovnako priehľadné bez farieb podľa materiálu, dvere tmavosivé, presné čísla pri voľnom začiatku a konci steny, pri strešnom okne a výleze
+- `app/model/tvarVaznika.js, vazba.js, vaznica.js, podklad.js`, `app/rez/kresba.js, prichytenie.js, rez.js` → stena pod dolným pásom potiahnutým za nakreslený začiatok je podpera; v reze vidno každú stenu pod väzníkom, celú, a dá sa jej chytiť
+- `app/zakazka/materialy.js, murivo3d.js, stena3d.js` → všetky steny rovnako sivé a priehľadné bez ohľadu na materiál (2D aj 3D); dvere v 3D tmavosivé
+- `app/zakazka/cislaBodu.js` (nové), `kreslenie.js`, `app/model/vzdialenosti.js`, `app/prvky/nosnik.js, murivo.js, prut.js` → stena, nosník, voľný základ a veniec: začiatok voľne v miestnosti s číslami od stien, koniec s dĺžkou a medzerou po stenu (Tab); pätka bez základov sa meria od stien
+- `app/prvky/stresneOkno.js, strop.js`, `app/zakazka/mieryKladenia.js, okolieVybrateho.js`, `app/model/otvorStrechy.js` → strešné okno: číslo po odkvape, Tab = výška spodku, hotovému sa vzdialenosť prepíše; výlez medzi väzníkmi poslúchne číslo; rozpísané číslo sa dá dopísať
+- testy `vkladanie, volne-kreslenie, vazniky`; podrobne `git log a69321e..`
+
 ## 2026-12-24 16:37 – Vlastné detaily drevenej steny: rohy, styky a orámovanie okien a dverí sa dajú otvoriť, upraviť, uložiť ako vlastné alebo vytvoriť od nuly
 - `app/detail/` (nové: `detail.js, stenovy.js, otvorovy.js, kresba.js, kresbaOtvoru.js, panely.js, panelyOtvoru.js, riadky.js`) → okno detailu cez celú plochu: roh a styk drevených stien v pôdoryse, orámovanie okna a dverí v pohľade; hotový sa prvou zmenou stane vlastným a platí tam, odkiaľ sa otvoril
 - `app/model/detailSteny.js, detailOtvoru.js, osKusa.js, upravyDetailu.js, upravyOtvoru.js, vlastneDetaily.js, podorysDetailu.js` (nové) → detaily zapísané kusmi (od čoho sa ktorý meria), úpravy, kontrola pri otvorení súboru, kde sú použité
@@ -650,7 +657,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/panel.js`
 - `app/zakazka/spravca.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/zakazka/zakazka.js
 - `app/zakazka/zakazka.js`
-
-## 2026-12-21 09:57 – Spojenie rohov stien a pomúrnic: spoločný obrys telies v rovnakej výške – v styku bez plochy a čiary navyše (3D aj 2D); UV a textúrne zvyšky z hranola preč
-- `app/model/obrys.js`
-- `app/zakazka/model3d.js`

@@ -11,7 +11,7 @@ import {vrstvy} from '../../app/model/druhy.js';
 import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js'; import {telesoDreva, objem} from '../../app/model/telesoDreva.js';
-import {DRUHY} from '../../app/rez/druhy.js';
+import {DRUHY} from '../../app/rez/druhy.js'; import {cieleRezu} from '../../app/rez/prichytenie.js';
 import {podorysDosky} from '../../app/model/podorysDreva.js';
 import {kratkePomurnice, predlzPom} from '../../app/model/predlzPom.js';
 import {valbovyKoniec} from './valby.mjs';
@@ -181,5 +181,11 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
   const s = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {presah: 600, v: [2790, 2790, 2790, 2790]}); kresli(s, 'V', [3000, 0], [3000, 8000]); const kraj = [-577.5, 12577.5].map(x => kresli(s, 'V', [x, 0], [x, 8000])[0]), K = () => kontrolaVaznikov(s, tvary(s), telesa(s)); chk('krajný väzník v presahu štítu leží rovnako vysoko ako ostatné', new Set(tvary(s).filter(q => q.p.typ === 'vaznik').map(q => q.tvar.z0)).size === 1);
   chk('kontrola: štítový väzník v bežnom presahu je bez pripomienky', !K().length, K()); const X = tvary(s).filter(q => kraj.includes(q.p.id)), KP = X.flatMap(x => kratkePomurnice(s, x)); chk('krajný väzník: pozná pomúrnice, ktoré by ho niesli', KP.length === 4, KP); predlzPom(s, KP); chk('predĺžené pomúrnice krajný väzník nesú a v rohoch nejdú cez seba', !prieniky(s).length && kraj.every(i => tvar(s, i).tvar.opory.length === 2), prieniky(s));
   const w = dom(obd(12000, 8000), [sk(30), ST, sk(30), ST], {presah: 1800}); kresli(w, 'V', [-1700, 0], [-1700, 8000]); const q = kontrolaVaznikov(w, tvary(w), telesa(w)); chk('kontrola: väzník ďaleko pred stenou', q.length === 1 && q[0].visi && (q[0].oprava || {}).n === 'Predĺžiť pomúrnice', q); if (q[0] && q[0].oprava) q[0].oprava.fn(w); chk('kontrola: tlačidlo predĺži pomúrnice', !kontrolaVaznikov(w, tvary(w), telesa(w)).length && !prieniky(w).length, kontrolaVaznikov(w, tvary(w), telesa(w)));
+}
+{ // väzník nakreslený až od vnútra domu, v reze potiahnutý po odkvap: stena pod potiahnutým dolným pásom je podpera a v reze ju vidno celú (24. 12. používateľ: „nevidno podperu“)
+  const m = dom(obd(9000, 7000), [sk(27), sk(27), sk(27), sk(27)]), [v] = kresli(m, 'V', [860, 2100], [9000, 2100]), p = m.prvky.find(q => q.id === v); p.a = [860, 2100]; const t = m.typy.find(q => q.id === p.tid), daj = o => { Object.assign(t, {hzv: undefined, dpv: undefined}, o); return tvar(m, v).tvar; }, na = q => q.map(o => [o.w0, o.w1].map(s => Math.round(s + 860))), jedna = () => kontrolaVaznikov(m, tvary(m), telesa(m)).some(q => /len jednu podperu/.test(q.text));
+  const A = daj({}), kA = jedna(), B = daj({hzv: 1500}), C = daj({hzv: 1500, dpv: 782}), kC = jedna(); chk('väzník od vnútra domu má jednu podperu, stenu pred jeho začiatkom v reze vidno', A.opory.length === 1 && kA && B.opory.length === 1 && JSON.stringify(na(B.stenyPod).sort((a, b) => a[0] - b[0])) === JSON.stringify([[0, 300], [8700, 9000]]), [A.opory.length, kA, B.opory.length, na(B.stenyPod)]);
+  daj({hzv: 1500}); const Z = cieleRezu(tvar(m, v)).zvisle.map(q => Math.round((q[0] + 860) * 2) / 2); chk('koniec dolného pásu sa dá chytiť kraja pomúrnice aj steny, ktorá je pred začiatkom väzníka', [0, 77.5, 222.5, 300].every(s => Z.includes(s)), Z);
+  chk('dolný pás potiahnutý na stenu na nej aj leží', C.opory.length === 2 && !kC && Math.abs(C.G[0][0] + 782) < 1 && Math.min(...C.opory.map(o => o.s0)) < -780, [C.opory.length, kC, C.G[0], C.opory.map(o => [o.s0, o.s1])]); chk('stena je v reze celá, aj keď pás končí nad jej stredom', JSON.stringify(na(daj({hzv: 1500, dpv: 700}).stenyPod).sort((a, b) => a[0] - b[0])[0]) === '[0,300]');
 }
 console.log(`VAZNIKY: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

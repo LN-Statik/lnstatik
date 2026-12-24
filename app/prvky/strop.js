@@ -75,13 +75,13 @@ export const STROP_UI = {
 
 // ── otvor v strope
 // výlez mimo stropu: smer podľa najbližšieho väzníka, stred do poľa medzi dva susedné → krátky popis, alebo null (väzník tu nie je)
-function doPola(p, K, m) {
+function doPola(p, K, m, pevne) {
   const V = vazniky(m.prvky, m.typy, m.podlazia).filter(x => x.tvar && x.p.pd === p.pd), kolmo = (x, n) => skalar(odcitaj(x.p.a, K), n); if (!V.length) return null;
   const {n, u} = V.reduce((a, b) => Math.abs(kolmo(b, b.n)) < Math.abs(kolmo(a, a.n)) ? b : a), R = V.filter(x => Math.abs(vektorovy(x.u, u)) < 0.02).map(x => kolmo(x, n)), l = Math.max(...R.filter(k => k <= 0)), q = Math.min(...R.filter(k => k > 0));
-  p.u = poluhol(Math.atan2(u[1], u[0]) * 180 / Math.PI); if (Number.isFinite(l) && Number.isFinite(q)) p.a = r(plus(K, n, (l + q) / 2)); return ' · medzi väzníkmi';
+  p.u = poluhol(Math.atan2(u[1], u[0]) * 180 / Math.PI); if (Number.isFinite(l) && Number.isFinite(q) && !pevne(n)) p.a = r(plus(K, n, (l + q) / 2)); return ' · medzi väzníkmi';
 }
-function navrhOtvoru({m, o, pd, hl}, K) {
-  const S = stropPod(m.prvky, pd.id, K) || m.prvky.find(q => q.typ === 'sdoska' && q.pd === pd.id && vObryse(q.body, K)), id = noveId(m.prvky, 'so'), u = S ? (S.u + (o.otoc ? 90 : 0)) % 180 : 0, p = {id, typ: 'otvorStropu', pd: pd.id, hl: hl.id, a: r(stredZBodu(K, o.s, u, o.bod)), s: o.s.slice(), u, d: o.d}, kde = S ? '' : doPola(p, K, m);
+function navrhOtvoru({m, o, pd, hl, pevne}, K) {
+  const S = stropPod(m.prvky, pd.id, K) || m.prvky.find(q => q.typ === 'sdoska' && q.pd === pd.id && vObryse(q.body, K)), id = noveId(m.prvky, 'so'), u = S ? (S.u + (o.otoc ? 90 : 0)) % 180 : 0, p = {id, typ: 'otvorStropu', pd: pd.id, hl: hl.id, a: r(stredZBodu(K, o.s, u, o.bod)), s: o.s.slice(), u, d: o.d}, kde = S ? '' : doPola(p, K, m, pevne);
   if (kde == null) return {chyba: 'Ukáž na strop alebo medzi väzníky.'}; return {prvky: m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[1]) + ' × ' + mm(p.s[0]) + kde};
 }
 const zakladnyRozmer = d => DRUHY_OTVOROV.find(q => q[0] === d)[2].slice(), VELKOST = {min: 200, max: 2e4};

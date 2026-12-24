@@ -4,7 +4,7 @@
 // Vlastník: tento súbor (tvar, bez statiky); zvonka tvarVaznice(p, typ, Pk, Z) → {p, typ, u, n, sirka, znacka, dreva, tvar}; Z = základy väzieb (vazba.js),
 //   presahyVaznice(prvky, podlazia, p) → {steny: [a, b] (o koľko idú konce za vonkajšie líce krajných stien, záporné = nedosiahnu ich) | null, strecha: [a, b] (o koľko sú konce od okraja strechy) | null}, predlz(p, a, b) (konce o toľko mm von).
 import {plocha, orez, plus, odcitaj, skalar, vektorovy, vObryse} from './rovina.js';
-import {naCiare, rozsah, podklady} from './podklad.js';
+import {naCiare, podCiarou, rozsah, podklady} from './podklad.js';
 import {osPrvku} from './vazba.js';
 
 const POD = 100;      // mm: podpera vyššie ako takto pod väznicou nie je podpera stĺpika
@@ -26,7 +26,7 @@ export function tvarVaznice(p, typ, Pk, Z) {
     const N = S.map(q => ({q, g, zd: pata(q)})).concat(vazby).sort((a, b) => a.q - b.q), rz = typ.prz || typ.pr, l = Math.hypot(typ.pr, rz), wv = typ.pv / 2 * l / typ.pr, wh = typ.pv / 2 * l / rz;
     N.forEach(({q, g, zd}, i) => { for (const zn of [-1, 1]) { const vedla = N[i + zn], miesto = vedla == null ? (zn > 0 ? L - q : q) : Math.abs(vedla.q - q) / 2; if (miesto < g + typ.pr + wh || z0 - zd < rz + wv) continue;
       D('pásik', orez([[g, z0 - rz - wv], [g + typ.pr + wh, z0], [g + typ.pr - wh, z0], [g, z0 - rz + wv]].map(b => [q + b[0] * zn, b[1]]), 0, 1, -z0), typ.ps); } }); }
-  return {p, typ, u, n, sirka: typ.s, znacka: typ.id, dreva, tvar: {S: [0, L], osi: [[[0, z1 - typ.v / 2], [L, z1 - typ.v / 2]]], H: [[0, z1], [L, z1]], z0: Math.min(z0, ...(S.length ? S.map(pata) : [])), z1, zv: z0, stlpiky: S, opory: opory.map(o => naCiare(p.a, u, 0, L, o)).filter(Boolean)}};
+  return {p, typ, u, n, sirka: typ.s, znacka: typ.id, dreva, tvar: {S: [0, L], osi: [[[0, z1 - typ.v / 2], [L, z1 - typ.v / 2]]], H: [[0, z1], [L, z1]], z0: Math.min(z0, ...(S.length ? S.map(pata) : [])), z1, zv: z0, stlpiky: S, opory: opory.map(o => naCiare(p.a, u, 0, L, o)).filter(Boolean), stenyPod: podCiarou(p.a, u, 0, L, opory)}};
 }
 
 export function presahyVaznice(prvky, podlazia, p) {

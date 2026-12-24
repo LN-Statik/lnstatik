@@ -3,7 +3,7 @@
 //   Okno: otvor = rám a medzera okolo neho, kolmo na strechu. Komín: zvislý hranol a odstup dreva; dolná výmena sa hore posunie tak, aby odstup mala aj jej spodná hrana, pri hrebeni horná výmena nie je (krokvy tam skončia).
 //   Komín cez hrebeň má otvor v oboch rovinách; cez nárožie a úžľabie len v tej, kde má stred (tam mu stojí v ceste nárožná krokva a tá sa neprerušuje).
 // Vlastník: tento súbor (čistá geometria); zvonka rovina(rov) → {g, e, cos, sin, tan}, bodRoviny(R, zC, σ, hĺbka) → [t, z], obrysKomina(p) → pôdorys, otvory(prvky, krokva {ks, kv}, Pk) → [{id, vym, r (id strechy), rov, C, zC, …rovina, w0, w1 (šírka otvoru), r0, r1 (šírka, v ktorej krokva prekáža),
-//   dole, vrch (σ okrajov rámu okna), sD, sH (σ dolnej a hornej výmeny na strane otvoru; null = výmena tam nie je), bt × vv (prierez výmeny)}] alebo s chyba (okno mimo šikmej plochy alebo cez jej okraj), vyskaV(rovina, bod), vOtvore(o, základ väzby) → smer (1 krokva stúpa v smere väzby, −1 klesá) | 0 (neprekáža).
+//   dole, vrch (σ okrajov rámu okna), rohy (obrys okna v pôdoryse), sD, sH (σ dolnej a hornej výmeny na strane otvoru; null = výmena tam nie je), bt × vv (prierez výmeny)}] alebo s chyba (okno mimo šikmej plochy alebo cez jej okraj), vyskaV(rovina, bod), vOtvore(o, základ väzby) → smer (1 krokva stúpa v smere väzby, −1 klesá) | 0 (neprekáža).
 import {odcitaj, jednotkovy, kolmy, skalar, vektorovy, orez, plocha} from './rovina.js';
 import {usekyStrechy} from './podklad.js';
 import {rovinaNad} from './nadvaznost.js';
@@ -20,7 +20,7 @@ function otvorOkna(p, nad, prierez) {
   const rov = rovinaNad(nad.plochy, p.a); if (!rov || Math.hypot(rov[0], rov[1]) < 0.01) return {chyba: 'Okno nie je na šikmej ploche strechy.'}; const R = rovina(rov), [s, v] = p.s, m = p.m, zC = vyskaV(rov, p.a);
   const o = {...R, rov, C: p.a, zC, w0: -s / 2 - m, w1: s / 2 + m, r0: -s / 2, r1: s / 2, dole: -v / 2, vrch: v / 2, sD: -v / 2 - m, sH: v / 2 + m, ...prierez};
   const roh = (w, x) => [0, 1].map(i => p.a[i] + R.e[i] * w + R.g[i] * x * R.cos), rohy = [[-s / 2, -v / 2], [s / 2, -v / 2], [s / 2, v / 2], [-s / 2, v / 2]].map(q => roh(...q)); if (rohy.some(q => { const r = rovinaNad(nad.plochy, q); return !r || Math.abs(vyskaV(r, q) - vyskaV(rov, q)) > 1; })) return {...o, chyba: 'Okno sa na plochu strechy nezmestí.'};
-  return naHrebeni(o, nad.plochy);
+  return naHrebeni({...o, rohy}, nad.plochy);
 }
 function otvoryKomina(p, nad, prierez) {
   const B = obrysKomina(p), out = [], videne = [], stred = rovinaNad(nad.plochy, p.a), g0 = stred && Math.hypot(stred[0], stred[1]) > 0.01 ? rovina(stred).g : null; for (const f of nad.plochy) { if (Math.hypot(f.rov[0], f.rov[1]) < 0.01 || videne.some(r => ta(r, f.rov))) continue; videne.push(f.rov); const R = rovina(f.rov); if (g0 && !ta(f.rov, stred) && skalar(R.g, g0) > -0.999) continue; const wt = q => { const d = odcitaj(q, p.a); return [skalar(d, R.e), skalar(d, R.g)]; }, K = B.map(wt), w0 = Math.min(...K.map(q => q[0])) - p.odstup, w1 = Math.max(...K.map(q => q[0])) + p.odstup, t0 = Math.min(...K.map(q => q[1])), t1 = Math.max(...K.map(q => q[1]));

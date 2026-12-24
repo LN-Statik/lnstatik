@@ -7,7 +7,7 @@
 // Vlastník: tento súbor (tvar, bez statiky); zvonka osPrvku(p) → {u, n, L}, obdlznik(P, u, n, od, po, k), hore(U, s) a spodok(U, s, kv) → výška strechy a spodku krokvy, zakladVazby(p, typ, Pk) → základ | {chyba}, tvarVazby(základ, väznice, členy, otvory) → {tvar, dreva} | {chyba}.
 import {odcitaj, jednotkovy, kolmy, plus, dlzka, orez, plocha, skalar} from './rovina.js';
 import {presahHrany} from './strecha.js';
-import {rozsah, rozsahPasu, naCiare, poOkraj, EPS} from './podklad.js';
+import {rozsah, rozsahPasu, naCiare, podCiarou, poOkraj, EPS} from './podklad.js';
 import {telesaPrutov, uzlyPrutov} from './pruty.js';
 import {posunuta, ciara} from './pasy.js';
 import {pokles, bokyNarozia} from './nadvaznost.js';
@@ -36,12 +36,12 @@ export function zakladVazby(p, typ, Pk) {
   // úžľabná končí vo vnútornom rohu odkvapu zvislo na svoju os, ostatné po hranách odkvapu
   const okr = pred === 'UK' ? {od: U[0][0], po: U[U.length - 1][1], rezy: [[], []]} : koncePodlaObrysu(p.a, u, typ.ks, U[0][0], U[U.length - 1][1], nad.obrys || []); U[0][0] = okr.od; U[U.length - 1][1] = okr.po;
   const S0 = U[0][0], S1 = U[U.length - 1][1], stred = plus(p.a, u, (S0 + S1) / 2), ukosy = [0, 1].flatMap(i => smery[i] ? [rovinaRezu(i ? p.b : p.a, smery[i], stred)] : okr.rezy[i]);
-  const steny = Pk.opory(nad.pd, true).map(o => naCiare(p.a, u, S0, S1, o, siroko)).filter(Boolean).sort((a, b) => a.s0 - b.s0), kraje = steny.length > 1 ? [steny[0], steny[steny.length - 1]] : null, zS = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
+  const opory = Pk.opory(nad.pd, true), steny = opory.map(o => naCiare(p.a, u, S0, S1, o, siroko)).filter(Boolean).sort((a, b) => a.s0 - b.s0), kraje = steny.length > 1 ? [steny[0], steny[steny.length - 1]] : null, zS = Pk.pd(p.pd).z + Pk.pd(p.pd).h;
   const useky = U.filter(x => Math.abs(x[2]) > ROVNO); if (!useky.length) return {...zaklad, chyba: 'V smere väzby strecha nestúpa – krokvy tu nevzniknú.'};
   // súvislé behy krokiev (dvojica v hrebeni je jeden) – cez ne ostatné krokvy neprejdú. Tesne vedľa vrcholu strechy (hrebeň, nárožie a úžľabie v jednom bode) ostane za hrebeňom len kúsok: krokva tam akoby končila a nárožná s úžľabnou idú celé
   const dotyk = useky.map((x, i) => i > 0 && x[0] - useky[i - 1][1] < EPS).concat(false), kusok = useky.map((x, i) => x[1] - x[0] < KUSOK && !(dotyk[i] && dotyk[i + 1])), spolu = dotyk.map((d, i) => d && !kusok[i - 1] && !kusok[i]);
   const behy = []; useky.forEach((x, i) => { if (spolu[i]) behy[behy.length - 1][1] = x[1]; else behy.push([x[0], x[1]]); });
-  const z = {...zaklad, nad, U, S0, S1, smery, ukosy, kratka, siroko, steny, kraje, zS, useky, dotyk, spolu, behy, naKraji: [S0, S1].map(s => naObryse(plus(p.a, u, s), nad.obrys))}; z.tram = tramVazby(z); return z;
+  const z = {...zaklad, nad, U, S0, S1, smery, ukosy, kratka, siroko, steny, stenyPod: podCiarou(p.a, u, S0, S1, opory, siroko), kraje, zS, useky, dotyk, spolu, behy, naKraji: [S0, S1].map(s => naObryse(plus(p.a, u, s), nad.obrys))}; z.tram = tramVazby(z); return z;
 }
 
 // krokva v úseku [a, b] strechy z = k·s + q: spodná hrana je v miestach podpôr zdvihnutá (zárez)
@@ -90,5 +90,5 @@ export function tvarVazby(z, vaznice, cleny, otvory) {
   if (!casti.length) return {chyba: 'Krokva tu nemá miesto.'};
   const H = [[S0, hore(U, S0)], ...U.map(x => [x[1], x[2] * x[1] + x[3]])], [od, po] = z.kratka ? konce : [S0, S1];
   const medzery = K.map((x, i) => [i ? K[i - 1].b : od, x.a]).concat([[K[K.length - 1].b, po]]).filter(([a, b]) => b - a > 1);      // kde na čiare väzby krokva nie je (pod valbou, za úžľabím)
-  return {tvar: {S: [od, po], medzery, W, H, osi: [...posunuta(H, -kv / 2), ...C.osi], uzly: uzlyPrutov(typ.pruty || [], W), vnutro: {hs: ciara(posunuta(H, -kv))}, z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, vaznice: V, tahadla: C.tahadla, mimo: C.mimo}, dreva: casti};
+  return {tvar: {S: [od, po], medzery, W, H, osi: [...posunuta(H, -kv / 2), ...C.osi], uzly: uzlyPrutov(typ.pruty || [], W), vnutro: {hs: ciara(posunuta(H, -kv))}, z0: Math.min(...casti.flatMap(c => c.B.map(q => q[1]))), zU: kraje ? Math.max(kraje[0].z, kraje[1].z) : zS, zarez: steny.length ? Math.round(zarez(steny[0])) : null, opory: steny, stenyPod: z.stenyPod, vaznice: V, tahadla: C.tahadla, mimo: C.mimo}, dreva: casti};
 }

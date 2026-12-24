@@ -1,4 +1,4 @@
-// Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa a krídlo – okno modré, dvere hnedé, 24. 12. používateľ: „nech sa ľahšie zbadá, kde je čo“), značka steny AW01.
+// Drevené steny, okná a dvere na ploche (mm → m): drevená stena (v 3D rám, v pôdoryse obrys a stojky), okno a dvere (v pôdoryse zaužívaná značka, v 3D tabuľa a krídlo – okno modré, dvere grafitové, 24. 12. používateľ: „nech sa ľahšie zbadá, kde je čo“), značka steny AW01.
 // Drevo zo skladby steny (ostatné vrstvy sa nekreslia): dosky v pôdoryse ako jemné čiary; v 3D dosky a laty kreslí oplastenie3d.js.
 // Vlastník: tento súbor; zvonka doskaVrstvy(stena, vrstva, z) → [teleso…] (celá vrstva s otvormi), kresliSteny(c) (drevené steny a otvory všetkých stien aj murovaných; c dáva model3d.js: čo je vidno, vybraté, v kolízii, materiály a pridaj()).
 import {plus} from '../model/rovina.js';
