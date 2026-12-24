@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-24 21:38 – dvere v 3D zelené – farba vybratá z ukážky
+- `app/zakazka/materialy.js` → krídlo dverí v 3D zelené (D z ukážky); testy `vkladanie`
+
 ## 2026-12-24 19:51 – podpera v reze väzníka, steny rovnako priehľadné bez farieb podľa materiálu, dvere tmavosivé, presné čísla pri voľnom začiatku a konci steny, pri strešnom okne a výleze
 - `app/model/tvarVaznika.js, vazba.js, vaznica.js, podklad.js`, `app/rez/kresba.js, prichytenie.js, rez.js` → stena pod dolným pásom potiahnutým za nakreslený začiatok je podpera; v reze vidno každú stenu pod väzníkom, celú, a dá sa jej chytiť
 - `app/zakazka/materialy.js, murivo3d.js, stena3d.js` → všetky steny rovnako sivé a priehľadné bez ohľadu na materiál (2D aj 3D); dvere v 3D tmavosivé
@@ -642,18 +645,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/panel.js`
 - `app/zakazka/spravca.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css
-
-## 2026-12-21 10:19 – Prestavba: po prihlásení načítavanie (plynulý pás, prostredie + zoznam projektov) a rovno pracovné prostredie; Správca projektu (Projekt, Otvoriť, Umiestnenia, Licencie len pre správcu, verzia) – bez projektu sa nedá zavrieť; obrazovka výberu zákaziek zrušená; ikona Správcu pri čísle projektu
-- `app/model/stav.js`
-- `app/obrazovky/nastavenia.js` → dotýka sa: app/spolocne/okno.js, app/spolocne/styl.css
-- `app/obrazovky/projekty.js (zmazaný)`
-- `app/projekt/zakazky.js`
-- `app/spolocne/nacitanie.js`
-- `app/spolocne/styl.css` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/zakazka/spravca.js
-- `app/start.js`
-- `app/verzia.js`
-- `app/zakazka/lista.js`
-- `app/zakazka/otvorit.js`
-- `app/zakazka/panel.js`
-- `app/zakazka/spravca.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/zakazka/zakazka.js
-- `app/zakazka/zakazka.js`
