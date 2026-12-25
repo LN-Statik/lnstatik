@@ -5,7 +5,7 @@ import {scena} from '../zakazka/scena.js';
 import {zem} from './zem.js';
 import {pas} from './pas.js';
 
-const PAMAT = 'lns_vzhlad', plocha = document.getElementById('priestor'), NAKLON = 0.38, OSI = [0xB8485C, 0x5E9F72, 0x4C7FB8].map(color => ({color, px: 2, toneMapped: false}));      // rad: nižší pohľad pri otvorení, aby bolo vidno, ako sa zem stráca do diaľky
+const PAMAT = 'lns_vzhlad', plocha = document.getElementById('priestor'), NAKLON = 0.38, OSI = [0xC64F65, 0x4FA069, 0x4A86C8].map(color => ({color, px: 2, toneMapped: false}));      // rad: nižší pohľad pri otvorení, aby bolo vidno, ako sa zem stráca do diaľky
 try { const Z = zem(), S = scena(plocha, {zem: Z.objekt, naklon: NAKLON, dotyk: true, osi: OSI}); S.naDvojklikKolieska(() => S.domov(null)); 
   let vzhlad = 'tmavy'; try { if (sessionStorage.getItem(PAMAT) === 'svetly') vzhlad = 'svetly'; } catch (e) { /* pamäť prehliadača je vypnutá */ }
   const nastav = k => { vzhlad = k; document.documentElement.dataset.vzhlad = k; Z.vzhlad(k); S.kresli(); }; nastav(vzhlad);

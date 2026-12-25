@@ -1,6 +1,6 @@
 /* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj pás; farbu má len to, čo je zapnuté (príjemná bordová). */
-:root{color-scheme:dark;--plocha:#151618;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#1D1E21;--text:#ECEDEE;--ikona:#8F9297;--zapnute:#8E2A40;--zapnute2:#6E1E32;--nazapnutom:#ECEDEE}
-:root[data-vzhlad=svetly]{color-scheme:light;--plocha:#E2E3E4;--tvar:#F3F3F4;--text:#17181A;--ikona:#6C6E73}
+:root{color-scheme:dark;--plocha:#151618;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#242629;--text:#ECEDEE;--ikona:#CDCFD2;--znak:#C4566C;--zapnute:#9A3048;--zapnute2:#7C2338;--nazapnutom:#ECEDEE}
+:root[data-vzhlad=svetly]{color-scheme:light;--plocha:#E6E6E6;--tvar:#F5F5F5;--text:#000;--ikona:#232426;--znak:#8E2A40}
 *{box-sizing:border-box}
 html{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}      /* na tablete sa hýbe len priestor, nikdy nie stránka */
 html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:var(--plocha);color:var(--text);font:500 13px/1.4 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -11,6 +11,7 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas{position:fixed;inset:0 auto 0 0;width:var(--pas);display:flex;flex-direction:column;padding:var(--hore) 0 var(--dole);background:var(--tvar)}
 .pas-znak{height:var(--pas);display:grid;place-items:center;flex:none}
 .pas-znak path:nth-of-type(1){stroke:var(--ikona)}
+.pas-znak path:nth-of-type(2){stroke:var(--znak)}
 .pas-medzera{flex:1}
 .pas button{position:relative;width:var(--pas);height:var(--pas);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
 .pas button.nad,.pas button:focus-visible,.pas button[aria-current],.pas button[aria-pressed=true]{color:var(--text)}
