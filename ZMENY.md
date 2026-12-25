@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 16:37 – nové prostredie: menšie ikony v páse, znak LN ostáva
+- `app/priestor/ikony.js, priestor.css`, `DIZAJN.md` → ikony 28 px, kruh zapnutej 42 px
+
 ## 2026-12-25 16:29 – nové prostredie: skutočná čierna, sýta bordová aj na monitore so širším rozsahom farieb, väčšie a ostrejšie ikony v oboch vzhľadoch
 - `app/priestor/ikony.js, priestor.css, zem.js, priestor.js`, `test/index.html`, `DIZAJN.md` → čierna #000 so svetlom v strede, ikony 32 px, bordová aj v zápise display-p3
 
@@ -643,7 +646,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/model/obrys.js`
 - `app/model/steny.js`
 - `app/zakazka/model3d.js`
-
-## 2026-12-21 13:07 – Označenie prvkov „Sivé jemné“ (sivá výplň a hrana, sivé úchopy; v 3D svetlejšia hrana); Správca: prepnutie karty vždy prekreslí obsah
-- `app/zakazka/materialy.js`
-- `app/zakazka/spravca.js`
