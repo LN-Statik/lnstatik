@@ -20,17 +20,17 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas button.nad,.pas button:focus-visible,.pas button[aria-current],.pas button[aria-pressed=true]{color:var(--text)}
 .pas button[aria-current]{color:var(--nazapnutom)}
 .pas button:focus-visible{outline:2px solid var(--ikona);outline-offset:-8px;border-radius:16px}
-.pas button svg{width:28px;height:28px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
-.pas button .ciara{fill:none;stroke-width:2.8}
+.pas button svg{width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.pas button .ciara{fill:none;stroke-width:2.2}
 .pas [data-pas=obrazovka] .ciara{stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
-.pas .skrt .ciara{stroke-width:2.2}
-.pas .skrt .medzera{fill:none;stroke:var(--tvar);stroke-width:6}
+.pas .skrt .ciara{stroke-width:1.8}
+.pas .skrt .medzera{fill:none;stroke:var(--tvar);stroke-width:5}
 .pas button[aria-pressed=true] .skrt{display:none}
 .pas span{position:absolute;left:calc(100% + 18px);top:50%;transform:translateY(-50%);white-space:nowrap;color:var(--text);opacity:0;pointer-events:none;transition:opacity .12s}
 .pas button.nad span,.pas button:focus-visible span{opacity:1}
 .pas button.tuk span{animation:pas-nazov 1.5s}
 @keyframes pas-nazov{8%,70%{opacity:1}}
 .pas-svetlo{position:absolute;left:0;width:var(--pas);height:var(--pas);transition:top .28s cubic-bezier(.3,.7,.2,1)}
-.pas-svetlo::before{content:"";position:absolute;inset:11px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
+.pas-svetlo::before{content:"";position:absolute;inset:15px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
 @media(max-height:580px){:root{--pas:52px}}
 @media(prefers-reduced-motion:reduce){.pas *{transition:none}}

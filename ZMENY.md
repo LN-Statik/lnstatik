@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 16:43 – nové prostredie: ikony v páse o 20 % menšie
+- `app/priestor/ikony.js, priestor.css`, `DIZAJN.md` → ikony 22 px, kruh zapnutej 34 px
+
 ## 2026-12-25 16:37 – nové prostredie: menšie ikony v páse, znak LN ostáva
 - `app/priestor/ikony.js, priestor.css`, `DIZAJN.md` → ikony 28 px, kruh zapnutej 42 px
 
@@ -640,9 +643,4 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/kriz.svg`
 - `app/spolocne/styl.css`
 - `app/zakazka/kreslenie.js`
-- `app/zakazka/model3d.js`
-
-## 2026-12-21 13:15 – Uzol stien (3 a viac v bode): rovná dvojica do 20° prechádza s pokosom, ostatné končia na jej lícach po roh; inak pokos medzi všetkými; telesá stien môžu byť nevypuklé (obrys, 3D)
-- `app/model/obrys.js`
-- `app/model/steny.js`
 - `app/zakazka/model3d.js`
