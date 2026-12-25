@@ -1,6 +1,6 @@
 // Ikony nového prostredia. Horná lišta: plné znaky ako na telefónoch, ktoré používateľ poslal (25. 12. „cieľ je vzhľad, čo boli na tých mobilných telefónoch“, „ikony môžeš vytvoriť lepšie“).
 //   Jedna sada: mriežka 22 × 22 = 22 px, rovné hrany (aj s obrysom 1 px) ležia na celých bodoch, aby boli ostré aj na monitore bez zväčšenia; znak je z dvoch plných kusov s rovnakou medzerou (strecha nad domom, srdce pod zvonom…), všade rovnaké zaoblenie; farbu dostane od miesta, kde je.
-// Vlastník: tento súbor; zvonka ikona(meno) – plné ikony hornej lišty, ikonaNastroja(meno, x?, y?) – nástroje a časti kruhu, znak(meno) – pravý okraj, pomôcky a drobné znaky → prvok svg.
+// Vlastník: tento súbor; zvonka ikona(meno) – plné ikony hornej lišty, ikonaNastroja(meno, px?, x?, y?) – nástroje a časti kruhu, znak(meno) – pravý okraj, pomôcky a drobné znaky → prvok svg.
 import {s} from '../spolocne/ui.js';
 
 const PLNE = {
@@ -8,6 +8,7 @@ const PLNE = {
   oznamenia: 'M11 3.5c-3.2 0-5.5 2.3-5.5 5.4v3.6l-2 3h15l-2-3V8.9c0-3.1-2.3-5.4-5.5-5.4zM8.5 18.5h5a2.5 1.5 0 0 1-5 0z',
   prehlad: 'M3.5 13.5h3v5h-3zM9.5 3.5h3v15h-3zM15.5 8.5h3v10h-3z',
   spravy: 'M5.5 4.5h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4 3.3v-3.3a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM15 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+  sklad: 'M3.5 4.5h15v3h-15zM4.5 9.5h13v9h-13zM8.5 12.5h5v-1h-5z',
   nastavenia: 'M9.58 5.27L9.75 3.5L12.25 3.5L12.42 5.27L14.04 5.95L15.42 4.82L17.18 6.58L16.05 7.96L16.73 9.58L18.5 9.75L18.5 12.25L16.73 12.42L16.05 14.04L17.18 15.42L15.42 17.18L14.04 16.05L12.42 16.73L12.25 18.5L9.75 18.5L9.58 16.73L7.96 16.05L6.58 17.18L4.82 15.42L5.95 14.04L5.27 12.42L3.5 12.25L3.5 9.75L5.27 9.58L5.95 7.96L4.82 6.58L6.58 4.82L7.96 5.95zM11 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   vzhlad: 'M11 3.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10.5 5.5v11h.5a5.5 5.5 0 0 0 0-11z',
   mriezka: 'M10 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM6 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM2 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM14 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM10 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM6 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM18 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM14 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM10 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0z',      // bodky siete pri pohľade zboku (návrh E, vybral používateľ 25. 12.)
@@ -68,8 +69,8 @@ const NASTROJ = {
   predlz: 'M1 9h11M9 6l3 3-3 3M16 1v16',
   odsad: 'M1 17V1h16M7 17V7h10',
   rozdel: 'M1 9h5M12 9h5M11 3 7 15',
-  zaklady: DOSKA, stavba: STENA, upravy: POSUN, strechaCast: 'M1 11 9 4l8 7M4 9v7h10V9', spoje: 'M3 1h5v9h9v5H3zM5 4v1M13 12v1', kresba: 'M2 16l1-4L13 2l3 3L6 15zM11 4l3 3'};
-export const ikonaNastroja = (meno, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: 20, height: 20, x, y, class: 'ni', 'aria-hidden': 'true'}, s('path', {d: NASTROJ[meno], transform: 'translate(.75 .75)'}));
+  zaklady: DOSKA, stavba: STENA, upravy: POSUN, strechaCast: 'M1 11 9 4l8 7M4 9v7h10V9', spoje: 'M3 1h5v9h9v5H3zM5 4v1M13 12v1'};
+export const ikonaNastroja = (meno, px = 20, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, x, y, class: 'ni', 'aria-hidden': 'true'}, s('path', {d: NASTROJ[meno], transform: 'translate(.75 .75)'}));
 
 // Pravý okraj, pomôcky kreslenia a drobné znaky: čiara 2 px; cesta s * na začiatku je plná.
 const ZNAKY = {

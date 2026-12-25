@@ -1,4 +1,4 @@
-// Spodná lišta vpravo od kruhu (25. 12. 19:31 „pomocná lišta nech je tiež dole.. napravo od kruhu“, 19:36 „má končiť vedľa 3D, nie pod ňou“): materiál, druh, rozmer, za čo sa prvok drží a pomôcky kreslenia. Vidno ju, len keď je zvolený nástroj.
+// Lišta zvoleného nástroja vpravo od kruhu, nad 2D kreslením (25. 12. 19:31 „napravo od kruhu“, 20:02 „nad toto pôjde pomocná lišta pre prvky“): materiál, druh, rozmer, za čo sa prvok drží a pomôcky kreslenia. Vidno ju, len keď je zvolený nástroj.
 //   Materiál je zoznam, ktorý sa otvorí hore presne nad svojím názvom; druhy sú slová, typy čiar a šrafy obrázky. Rozmer: koliesko.js.
 // Vlastník: tento súbor; zvonka lista(V) → prvok.
 import {h, s, vymen} from '../spolocne/ui.js';

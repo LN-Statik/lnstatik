@@ -1,6 +1,6 @@
 // Čo sa dá nakresliť: časti kruhu, ich nástroje, druhy, rozmery a miesto, za ktoré sa prvok drží (návrh „Rozloženie ostrej verzie“, 25. 12.). Druhy a rozmery sú tie, čo má appka.
 //   Zatiaľ sa z nich len vyberá – kreslenie do priestoru pribudne neskôr.
-// Vlastník: tento súbor (čisté údaje); zvonka CASTI {kľúč: {n, skupiny: [[nástroj…]…]}}, NASTROJE [nástroj {k, n (celý názov), kratko}], DRUHY {nástroj: [druh {n, r (rozmery) | null, a (bežný), p {typ, L, a} | null}]}, KROKY {nástroj: [[materiál, [poradie druhu…]]…]}, KRATKO, MIERA, RADA, RAMY.
+// Vlastník: tento súbor (čisté údaje); zvonka CASTI {kľúč: {n, skupiny: [[nástroj…]…]}} (kruh), KRESBA [[nástroj…]…] (2D lišta), NASTROJE [nástroj {k, n (celý názov), kratko}], DRUHY {nástroj: [druh {n, r (rozmery) | null, a (bežný), p {typ, L, a} | null}]}, KROKY {nástroj: [[materiál, [poradie druhu…]]…]}, KRATKO, MIERA, RADA, RAMY.
 const HRUBKY = ['0,13', '0,18', '0,25', '0,35', '0,5', '0,7', '1', '1,4', '2'], HUSTOTA = ['50', '75', '100', '150', '200', '300'];
 // za čo sa prvok drží pri kreslení: typ obrázka, názvy a bežná voľba
 const OS = {typ: 'lice', L: ['os', 'ľavé líce', 'pravé líce'], a: 0}, KRAJ = {typ: 'lice', L: ['os', 'ľavý kraj', 'pravý kraj'], a: 0}, PANTY = {typ: 'panty', L: ['pánty vľavo', 'pánty vpravo'], a: 0};
@@ -9,12 +9,12 @@ const BOD = {typ: 'bod', L: ['stred', 'ľavá hrana', 'roh vľavo hore', 'horná
 const cast = (n, ...S) => ({n, skupiny: S.map(L => L.map(([k, n, kratko = n]) => ({k, n, kratko})))});
 export const CASTI = {
   zaklady: cast('Základy', [['zaklad', 'Základový pás', 'Pás'], ['patka', 'Základová pätka', 'Pätka'], ['zdoska', 'Základová doska', 'Doska']]),
-  stavba: cast('Stavba', [['stena', 'Stena'], ['stlp', 'Stĺp'], ['strop', 'Strop']], [['okno', 'Okno'], ['dvere', 'Dvere'], ['otvorStropu', 'Otvor v strope', 'Otvor']], [['preklad', 'Preklad'], ['nosnik', 'Nosník'], ['veniec', 'Veniec'], ['komin', 'Komín']], [['oplast', 'Opláštenie']]),
-  strecha: cast('Strecha', [['strecha', 'Strešná rovina', 'Rovina']], [['vaznik', 'Väzník'], ['panel', 'Zavetrenie a rebrík', 'Zavetrenie'], ['stuz', 'Stuženie väzníkov', 'Stuženie']], [['krov', 'Priečna väzba'], ['vaznica', 'Pozdĺžna väzba'], ['prut', 'Prút']], [['stresneOkno', 'Strešné okno'], ['oplast', 'Opláštenie']]),
-  spoje: cast('Spoje', [['sjKotva', 'Kotva'], ['sjPatka', 'Pätka stĺpa']], [['sjSkrutka', 'Skrutky'], ['sjSvornik', 'Svorník']], [['sjUholnik', 'Uholník'], ['sjSpojka', 'Krokvová spojka'], ['sjStrmen', 'Strmeň'], ['sjPas', 'Pás']], [['sjZavetrenie', 'Zavetrenie'], ['sjCiapka', 'Čiapka']], [['sjNavrh', 'Navrhnúť'], ['sjNovy', 'Nový detail']]),
-  kresba: cast('2D', [['ciara', 'Čiara'], ['obdlznik', 'Obdĺžnik'], ['kruh', 'Kruh'], ['obluk', 'Oblúk']], [['srafa', 'Šrafa'], ['pomocna', 'Pomocná čiara', 'Pomocná'], ['meranie', 'Meranie']], [['kota', 'Kóty'], ['popis', 'Popis'], ['text', 'Text']]),
-  upravy: cast('Úpravy', [['posun', 'Posunúť'], ['kopia', 'Kopírovať'], ['zrkadlo', 'Zrkadliť'], ['otoc', 'Otočiť']], [['predlz', 'Predĺžiť / skrátiť'], ['odsad', 'Odsadiť'], ['rozdel', 'Rozdeliť']])};
-export const NASTROJE = Object.values(CASTI).flatMap(c => c.skupiny.flat());
+  stavba: cast('Stavba', [['stena', 'Stena'], ['stlp', 'Stĺp'], ['strop', 'Strop']], [['okno', 'Okno'], ['dvere', 'Dvere'], ['otvorStropu', 'Otvor v strope', 'Otvor']], [['preklad', 'Preklad'], ['nosnik', 'Nosník'], ['veniec', 'Veniec'], ['komin', 'Komín']], [['oplast', 'Opláštenie', 'Plášť']]),
+  strecha: cast('Strecha', [['strecha', 'Strešná rovina', 'Rovina']], [['vaznik', 'Väzník'], ['panel', 'Zavetrenie a rebrík', 'Rebrík'], ['stuz', 'Stuženie väzníkov', 'Kríže']], [['krov', 'Priečna väzba', 'Krokva'], ['vaznica', 'Pozdĺžna väzba', 'Väznica'], ['prut', 'Prút']], [['stresneOkno', 'Strešné okno', 'Okno'], ['oplast', 'Opláštenie', 'Plášť']]),
+  spoje: cast('Spoje', [['sjKotva', 'Kotva'], ['sjPatka', 'Pätka stĺpa', 'Pätka']], [['sjSkrutka', 'Skrutky', 'Skrutka'], ['sjSvornik', 'Svorník']], [['sjUholnik', 'Uholník'], ['sjSpojka', 'Krokvová spojka', 'Spojka'], ['sjStrmen', 'Strmeň'], ['sjPas', 'Pás']], [['sjZavetrenie', 'Zavetrenie', 'Rebrík'], ['sjCiapka', 'Čiapka']], [['sjNavrh', 'Navrhnúť', 'Návrh'], ['sjNovy', 'Nový detail', 'Nový']]),
+  upravy: cast('Úpravy', [['posun', 'Posunúť', 'Posun'], ['kopia', 'Kopírovať', 'Kópia'], ['zrkadlo', 'Zrkadliť', 'Zrkadlo'], ['otoc', 'Otočiť', 'Otoč']], [['predlz', 'Predĺžiť / skrátiť', 'Dĺžka'], ['odsad', 'Odsadiť', 'Odstup'], ['rozdel', 'Rozdeliť', 'Rozdeľ']])};
+export const KRESBA = cast('2D', [['ciara', 'Čiara'], ['obdlznik', 'Obdĺžnik'], ['kruh', 'Kruh'], ['obluk', 'Oblúk']], [['srafa', 'Šrafa'], ['pomocna', 'Pomocná čiara', 'Pomocná'], ['meranie', 'Meranie']], [['kota', 'Kóty', 'Kóta'], ['popis', 'Popis'], ['text', 'Text']]).skupiny;      // 2D má vlastnú lištu
+export const NASTROJE = [...Object.values(CASTI).flatMap(c => c.skupiny.flat()), ...KRESBA.flat()];
 
 const S6 = ['Ø6 × 80', 'Ø6 × 100', 'Ø6 × 120', 'Ø8 × 120', 'Ø8 × 160'], S8 = ['Ø8 × 100', 'Ø8 × 160', 'Ø8 × 240', 'Ø8 × 300'], UH = ['70 × 70 × 55', '90 × 90 × 65', '105 × 105 × 90'];
 const ZAPIS = {

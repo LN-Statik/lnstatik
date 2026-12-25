@@ -31,6 +31,6 @@ export function volba() {
       for (const q of NASTROJE) { pozri(q.n, {k: q.k}); const D = DRUHY[q.k] || []; if (D.length > 1) D.forEach((x, i) => pozri(`${q.n}, ${/^[A-ZŽ]{2}/.test(x.n) ? x.n : x.n.toLowerCase()}`, {k: q.k, i}, 0.5)); }
       return O.sort((a, b) => a.a - b.a).slice(0, 7);
     },
-    urob(o) { if (o.pohlad) return V.vyberPohlad(o.pohlad); V.cast = castNastroja(o.k); V.stlpec = true; V.vlavo = null; V.nastroj = o.k; if (o.i != null) V.vyberDruh(o.i); else zmena(); }};
+    urob(o) { if (o.pohlad) return V.vyberPohlad(o.pohlad); const c = castNastroja(o.k); if (c) { V.cast = c; V.stlpec = true; } V.vlavo = null; V.nastroj = o.k; if (o.i != null) V.vyberDruh(o.i); else zmena(); }};
   return V;
 }

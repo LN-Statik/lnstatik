@@ -1,14 +1,13 @@
-// Horná lišta (25. 12. 19:42 „skús dať hore, ako by to vyzeralo“, 19:47 „hore pridaj tie názvy.. aj príkazový riadok“): znak, oznámenia, prehľad, poznámky, názvy, príkaz a vpravo mriežka, vzhľad, nastavenia a celá obrazovka.
-//   Keď sa názvy nezmestia, sú pod domčekom. Farbu má len ikona otvoreného panela; políčka sa nikdy nepohnú.
+// Horná lišta (25. 12. 19:42 „skús dať hore, ako by to vyzeralo“, 19:47 „aj príkazový riadok“, 20:07 názvy preč, „chcem naspäť ten domček“, „sklad pridaj na pravú stranu“): znak, domov, oznámenia, prehľad, poznámky a vpravo príkaz, sklad, mriežka, vzhľad, nastavenia a celá obrazovka.
+//   Ikony vľavo otvoria ľavý panel, sklad a nastavenia pravý. Farbu má len ikona otvoreného panela; políčka sa nikdy nepohnú.
 // Vlastník: tento súbor; zvonka horna(V, {naSiet(on), naVzhlad()}) → prvok.
 import {h, vymen, logo} from '../spolocne/ui.js';
 import {ikona, ikonaNastroja, znak} from './ikony.js';
 
-const VLAVO = [['domov', 'Ponuka'], ['oznamenia', 'Oznámenia'], ['prehlad', 'Prehľad'], ['spravy', 'Poznámky']];
-export const NAZVY = [['Projekt', 'Prvky', 'Prierezy', 'Zaťažovacie stavy', 'Kombinácie'], ['Spoje', 'Sklad', 'Protokoly']];
+const VLAVO = [['domov', 'Domov'], ['oznamenia', 'Oznámenia'], ['prehlad', 'Prehľad'], ['spravy', 'Poznámky']];
 
 export function horna(V, {naSiet, naVzhlad}) {
-  const tl = (k, nazov, onclick) => h('button', {type: 'button', 'data-pas': k, title: nazov, 'aria-label': nazov, onclick}, ikona(k)), T = Object.fromEntries([...VLAVO, ['nastavenia', 'Nastavenia']].map(([k, n]) => [k, tl(k, n, () => V.panelVlavo(k))])), N = NAZVY.flat().map(n => h('button', {type: 'button', 'data-nazov': n, onclick: () => V.panelVlavo(n)}, n));
+  const tl = (k, nazov, onclick) => h('button', {type: 'button', 'data-pas': k, title: nazov, 'aria-label': nazov, onclick}, ikona(k)), T = Object.fromEntries([...VLAVO.map(([k, n]) => [k, tl(k, n, () => V.panelVlavo(k))]), ...[['sklad', 'Sklad'], ['nastavenia', 'Nastavenia']].map(([k, n]) => [k, tl(k, n, () => V.panelVpravo(k))])]);
   const mriezka = tl('mriezka', 'Mriežka', () => { const on = mriezka.getAttribute('aria-pressed') !== 'true'; mriezka.setAttribute('aria-pressed', on); naSiet(on); }); mriezka.setAttribute('aria-pressed', 'true');
   // celá obrazovka: tlačidlo je len tam, kde ju prehliadač dovolí (webkit… = tablet)
   const d = document, e = d.documentElement, je = () => !!(d.fullscreenElement || d.webkitFullscreenElement), cela = (d.fullscreenEnabled || d.webkitFullscreenEnabled) && tl('obrazovka', 'Celá obrazovka', () => { const p = je() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p) p.catch(() => {}); });
@@ -20,7 +19,7 @@ export function horna(V, {naSiet, naVzhlad}) {
   const zavri = () => { vstup.value = ''; navrhy.hidden = true; vstup.blur(); }, urob = o => { zavri(); V.urob(o); };
   d.addEventListener('pointerdown', ev => { if (!prikaz.contains(ev.target)) { navrhy.hidden = true; vstup.blur(); } });
 
-  const prvok = h('nav', {trieda: 'pas', 'aria-label': 'Horná lišta'}, h('div', {trieda: 'pas-znak'}, logo(20)), VLAVO.map(([k]) => T[k]), h('div', {trieda: 'nazvy'}, N.slice(0, NAZVY[0].length), h('hr'), N.slice(NAZVY[0].length)), h('i', {trieda: 'pas-medzera'}), prikaz, mriezka, tl('vzhlad', 'Tmavý / svetlý', naVzhlad), T.nastavenia, cela);
-  V.naZmenu(() => { for (const [k, b] of [...Object.entries(T), ...N.map(b => [b.dataset.nazov, b])]) if (V.vlavo === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  const prvok = h('nav', {trieda: 'pas', 'aria-label': 'Horná lišta'}, h('div', {trieda: 'pas-znak'}, logo(20)), VLAVO.map(([k]) => T[k]), h('i', {trieda: 'pas-medzera'}), prikaz, T.sklad, mriezka, tl('vzhlad', 'Tmavý / svetlý', naVzhlad), T.nastavenia, cela);
+  V.naZmenu(() => { for (const [k, b] of Object.entries(T)) if (V.vlavo === k || V.vpravo === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   return prvok;
 }
