@@ -1,7 +1,7 @@
-// Kontrola väzníkov: čo pri kreslení ľahko ujde – väzník bez podpery, námetok cez nosný, dva na sebe, vyšší ako preprava, dva rovnaké typy. Prieniky dreva hľadá kolizie.js, tu sa neopakujú.
+// Kontrola väzníkov: čo pri kreslení ľahko ujde – väzník bez podpery, námetok cez nosný, dva na sebe, vyšší ako preprava. Prieniky dreva hľadá kolizie.js, tu sa neopakujú.
 // Vlastník: tento súbor (čistý výpočet, nič nemení); zvonka kontrolaVaznikov(m, V, T) → [{ids: [id prvkov], text: 'krátka veta s dôvodom', oprava?: {n: 'názov tlačidla', fn: model => {…}}, visi?: true (nemá na čom ležať alebo na čom končiť)}]
 //   Štítový väzník v presahu do KRAJNY mm pred stenou je bežný (tak stojí na skutočných sedlových strechách) – pripomienku nedostane, pomúrnice pod neho predĺži tlačidlo v paneli.
-//   m = model, V = drevaModelu(…), T = telesaModelu(…) · rovnaká veta pri viacerých kusoch je raz (ids = všetky) · oprava je len tam, kde je riešenie jediné; fn mení model na mieste (volá sa vnútri stav.zmen).
+//   m = model, V = drevaModelu(…), T = telesaModelu(…) · rovnaká veta pri viacerých kusoch je raz (ids = všetky) · oprava je len tam, kde je riešenie jediné; fn mení model na mieste (volá sa vnútri stav.zmen) a rozmery len kusom s rovnakou značkou (rovnakeKusy.js).
 import {odcitaj, plus, skalar, dlzka} from './rovina.js';
 import {predpona, POLOVICNE} from './druhy.js';
 import {rozsah} from './podklad.js';
@@ -11,6 +11,7 @@ import {ukonceny} from './nadvaznost.js';
 import {pasyZnova, vyplnZnova} from './tvarTypu.js';
 import {kratkePomurnice, predlzPom} from './predlzPom.js';
 import {vyskaKusu, rozdelVysku, rezivaPod, pridajReziva} from './ciapka.js';
+import {typyKusa, znackaVazby} from './rovnakeKusy.js';
 
 const TOL = 2, KRAJNY = 1000, mm = v => Math.round(v).toLocaleString('sk-SK'), blizko = (a, b) => dlzka(odcitaj(a, b)) <= TOL;
 const dl = x => dlzka(odcitaj((x.orez || x.p).b, x.p.a));      // dĺžka čiary; námetok nakreslený cez nosný sa končí na ňom
@@ -43,20 +44,17 @@ function velkePole(x) { const U = x.tvar.uzly.h; if (!x.typ.pruty || !U.length) 
 export function kontrolaVaznikov(m, V, T) {
   const X = V.filter(x => x.p.typ === 'vaznik'), M = new Map(), kratke = new Map(), lim = m.rezivo && m.rezivo.vyska;
   const daj = (ids, text, oprava, visi = false) => { const q = M.get(text); if (q) return q.ids.push(...ids); M.set(text, {ids, text, ...(oprava ? {oprava} : {}), ...(visi ? {visi} : {})}); };
-  const typX = (x, fn) => M2 => { const t = M2.typy.find(q => q.id === x.typ.id); if (t) fn(t); };
+  const typX = (x, fn) => M2 => typyKusa(M2, x).forEach(fn);
   for (const x of X) {
     const kto = x.znacka || x.p.tid, id = x.p.id; if (!x.tvar) { daj([id], kto + ': ' + x.chyba); continue; }
     const dalej = !x.orez && ukonceny(m, x.p); if (dalej) { const dl = p => dlzka(odcitaj(p.b, p.a)), chyba = dl(dalej) - dl(x.p), ids = [], veta = kto + (predpona(x.typ.id) === 'V' ? ' nekončí na boku nosného väzníka.' : chyba > TOL ? ' končí ' + mm(chyba) + ' pred nosným väzníkom.' : ' prechádza cez nosný väzník.'); daj(ids, veta, {n: 'Ukončiť na nosnom', fn: M2 => ids.forEach(i => { const j = M2.prvky.findIndex(p => p.id === i), r = j >= 0 && ukonceny(M2, M2.prvky[j]); if (r) M2.prvky[j] = r; })}, true); daj([id], veta); }
     const g = medzeraPriStene(x), pole = velkePole(x), P = predpona(x.typ.id) === 'V' ? kratkePomurnice(m, x) : [], bez = !g && !dalej && !(P.length && P.every(k => k.d <= KRAJNY)) && bezPodpery(x, V, T); if (bez && P.length) { const K = kratke.get(kto) || kratke.set(kto, []).get(kto); K.push(...P); daj([id], kto + ' je pred stenou, pomúrnice po ňu nesiahajú.', {n: 'Predĺžiť pomúrnice', fn: M2 => predlzPom(M2, K)}, true); } else if (bez) daj([id], kto + ' ' + bez, null, true); if (g) daj([id], kto + ' neleží na krajnej stene – medzera ' + mm(g) + '.', predpona(x.typ.id) === 'V' && !x.typ.sch && g > x.typ.dp ? {n: 'Dolný pás po stenách', fn: typX(x, t => { t.sch = 1; })} : null); if (pole) daj([id], kto + ' ' + pole);
-    const kr = kratkyPas(x, V); if (kr) daj([id], 'Typ ' + x.typ.id + ' – dolný pás končí ' + mm(kr) + ' pred nosným väzníkom.', {n: 'Tvar znova podľa strechy', fn: typX(x, t => { pasyZnova(t); vyplnZnova(t); })});
-    const v = vyskaKusu(x), del = predpona(x.typ.id) === 'V' && !x.typ.del; if (lim && v > lim) daj([id], kto + ' je vysoký ' + mm(v) + ', preprava najviac ' + mm(lim) + '.', del ? {n: 'Rozdeliť na čiapku', fn: M2 => rozdelVysku(M2, x.p, lim)} : null);
+    const kr = kratkyPas(x, V); if (kr) daj([id], znackaVazby(x) + ' – dolný pás končí ' + mm(kr) + ' pred nosným väzníkom.', {n: 'Tvar znova podľa strechy', fn: typX(x, t => { pasyZnova(t); vyplnZnova(t); })});
+    const v = vyskaKusu(x), del = predpona(x.typ.id) === 'V' && !x.typ.del; if (lim && v > lim) daj([id], kto + ' je vysoký ' + mm(v) + ', preprava najviac ' + mm(lim) + '.', del ? {n: 'Rozdeliť na čiapku', fn: M2 => rozdelVysku(M2, x, lim)} : null);
     const R = x.tvar.ciapka && x.tvar.ciapka.pod > 0 ? rezivaPod(m, X, x) : []; if (R.length && !m.prvky.some(p => p.typ === 'vaznica' && p.pd === x.p.pd && Math.abs(p.z - R[0].z) < TOL)) daj([id], 'Pod čiapkami vo výške ' + mm(x.typ.del) + ' nie sú rezivá.', {n: 'Pridať rezivá', fn: M2 => { pridajReziva(M2, X, x); }});
   }
   // dva väzníky na tej istej čiare
   X.forEach((x, i) => X.slice(i + 1).forEach(({p, znacka}) => { if (x.p.pd !== p.pd || !(blizko(x.p.a, p.a) && blizko(x.p.b, p.b) || blizko(x.p.a, p.b) && blizko(x.p.b, p.a))) return;
     M.set('dva ' + p.id, {ids: [x.p.id, p.id], text: (x.znacka || x.p.tid) + ' a ' + (znacka || p.tid) + ' ležia presne na sebe.', oprava: {n: 'Zmazať druhý', fn: M2 => { M2.prvky = M2.prvky.filter(q => q.id !== p.id); }}}); }));
-  // typy s rovnakými rozmermi aj tvarom
-  const typy = new Map(); for (const {id, ...t} of m.typy) if (X.some(x => x.p.tid === id)) { const k = predpona(id) + JSON.stringify(Object.keys(t).sort().map(q => [q, t[q]])); (typy.get(k) || typy.set(k, []).get(k)).push(id); }
-  for (const [prvy, ...ine] of typy.values()) if (ine.length) M.set('typ ' + prvy, {ids: X.filter(x => x.p.tid === prvy || ine.includes(x.p.tid)).map(x => x.p.id), text: 'Typy ' + [prvy, ...ine].join(', ') + ' sú rovnaké.', oprava: {n: 'Zlúčiť do ' + prvy, fn: M2 => { M2.prvky.forEach(p => { if (ine.includes(p.tid)) p.tid = prvy; }); M2.typy = M2.typy.filter(t => !ine.includes(t.id)); }}});
   return [...M.values()];
 }

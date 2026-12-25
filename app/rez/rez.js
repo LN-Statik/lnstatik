@@ -11,6 +11,7 @@ import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {OKRAJ as OKRAJ_POHLADU, ODDIALENIE, drz} from '../zakazka/medze.js';
 import {druhKolieska} from '../zakazka/koliesko.js';
 import {drevaModelu} from '../model/dreva.js';
+import {spoluS} from '../model/rovnakeKusy.js';
 import {koniecZBodu, koncePrutu, rovnaky, naUzol, naKraji} from '../model/pruty.js';
 import {odcitaj, dlzka, jednotkovy, plus} from '../model/rovina.js';
 import {deleniePasov} from '../model/delenie.js';
@@ -44,13 +45,13 @@ const NIC = {druh: null, prut: null, viac: null, usek: null, uchop: null, opora:
 
 export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naDetail, naZavri}) {
   const S = {...S0, zmen: (fn, priamo) => { const x0 = x; S0.zmen(m => { fn(m); if (!priamo) spatDoStrechy(m, x0); }); }};      // spodný pás, ktorý sa riadi podhľadom strechy, sa po zmene zapíše do nej (priamo = nie)
-  let id = prveId, vsetky = [], x = null, C = null, tah = null;      // vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba), tah = bod v ruke
+  let id = prveId, vsetky = [], x = null, C = null, tah = null, lenTento = false;      // lenTento = zmeny platia len pre túto väzbu, inak pre všetky s rovnakou značkou; vsetky = väzby tohto druhu, x = táto, C = ciele prichytenia (počítajú sa, až keď ich treba), tah = bod v ruke
   const ciele = (diag = false) => { C = C || {}; const k = diag ? 'diag' : 'vsetko'; return C[k] || (C[k] = diag ? cieleDiagonaly(x, {rovno: miesta()}) : cieleRezu(x)); };
   // rovnomerné miesta na pásoch: len ukázané a dajú sa chytiť
   let rovno = rovnomerneRezu(); const miesta = (y = x) => rovno.on && y.p.typ === 'vaznik' && y.tvar.W ? rovnomerneMiesta(y.tvar.W, pevneUzly(y), rovno.po) : null, bodyMiest = () => { const M = miesta(), na = x.tvar.W && x.tvar.W.na; return M && [...M.h.map(q => [q.s, na.hs(q.s)]), ...M.d.map(q => [q.s, na.dv(q.s)])]; }, nastavRovno = v => { rovno = {...rovno, ...v}; ulozRovnomerne(rovno); C = null; kresliBok(); kresli(); };
   // otvorená väzba je kópia s údajmi výplne (os, uzly, styk) a poradím kusov rovnakého mena (strojený väzník: len prvá vrstva) – spoločné drevá modelu (pamat.js) sa nemenia
   const doplnene = q => { const N = {}; return q.dreva.filter(d => !d.vrstva).map((d, i) => { const v = q.tvar.pruty && q.tvar.pruty[i], e = v ? {...d, os: v.os, uz: v.uz, styk: v.styk} : {...d}; if (e.i == null && e.kus == null) e.kus = N[d.meno] = N[d.meno] == null ? 0 : N[d.meno] + 1; return e; }); };
-  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia), k = V.findIndex(q => q.p.id === id && q.tvar), n = k < 0 ? undefined : V[k] = {...sPodhladom(V[k]), dreva: doplnene(V[k])}; if (n) { if (n.p.typ === 'vaznik') n.delenie = tah && !tah.q.spoj ? pokojne(tah.x0, n) : deleniePasov(n, m.rezivo); n.ine = prierezy(V, n, (m.podlazia.find(p => p.id === n.p.pd) || m.podlazia[0]).z); } return [V, n]; };
+  const vazby = m => { const V = drevaModelu(m.prvky, m.typy, m.podlazia), k = V.findIndex(q => q.p.id === id && q.tvar), n = k < 0 ? undefined : V[k] = {...sPodhladom(V[k]), dreva: doplnene(V[k]), lenTento}; if (n) { if (n.p.typ === 'vaznik') n.delenie = tah && !tah.q.spoj ? pokojne(tah.x0, n) : deleniePasov(n, m.rezivo); n.ine = prierezy(V, n, (m.podlazia.find(p => p.id === n.p.pd) || m.podlazia[0]).z); } return [V, n]; };
   // delenie pásov na kusy sa počas ťahania bodu neprepočítava – spoj by pri každom pohybe skákal inam (23. 12. používateľ: „tento zlom často poskakuje, je to nanervy“): na nezmenených pásoch stojí, na menenom sa ukáže až po položení
   const pokojne = (x0, n) => { const kus = (y, q) => JSON.stringify((y.dreva.find(d => d.meno === q.pas && d.kus === q.usek) || {}).B); return (x0.delenie || []).filter(q => q.ciapka || kus(x0, q) === kus(n, q)); };
   const nacitaj = (m = S.p.model) => { const [V, n] = vazby(m); if (!n) return false; vsetky = V.filter(q => q.p.typ === n.p.typ && q.tvar); x = n; C = null; return true; };
@@ -120,11 +121,11 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naDe
     const o = osX(x); bOs.disabled = o == null; bOs.classList.toggle('on', os && o != null); bOs.title = o == null ? 'os súmernosti – strecha nad väzbou nie je súmerná' : 'os súmernosti – čo spravíš vľavo, spraví sa aj vpravo; znova klik = vypnúť'; bOs.setAttribute('aria-label', 'os súmernosti');
     const zvol = v => { vyber = {...NIC, ...v}; kresliBok(); kresli(); }; vymen(info, (D().info || infoRezu)({S, x, D: D(), vyber, vsetky, zvol})); ukazVybrate();
     if (bok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
-    const R = D().panel ? D().panel({S, x, vyber, vsetky, nastroj, moznosti, obnov: () => kresliBok(), cely, zmaz, zvol, naDetail}) : riadkyRezu({S, x, D: D(), uprav, styk, sumerne: sOsou(), vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer: r => { Object.assign(rozmer, r); ulozRozmerRezu(nastroj, rozmer); kresliBok(); kresli(); }, obnov: () => kresliBok(), naUdaj}); if (miesta() && (nastroj === 'di' || !vyber.druh && !vyber.viac)) R.push(cast('Rovnomerné miesta'), pole('Približne po', rovno.po, 'mm', po => nastavRovno({po}), {min: 100, max: 1e4})); bok.hidden = !R.length; vymen(bok, [nadpis('Nastavenie'), ...R]);
+    const R = D().panel ? D().panel({S, x, vyber, vsetky, nastroj, moznosti, obnov: () => kresliBok(), cely, zmaz, zvol, naDetail}) : riadkyRezu({S, x, D: D(), uprav, styk, sumerne: sOsou(), vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer: r => { Object.assign(rozmer, r); ulozRozmerRezu(nastroj, rozmer); kresliBok(); kresli(); }, obnov: () => kresliBok(), naUdaj, lenTento: v => { lenTento = v; nacitaj(); vsetko(); }}); if (miesta() && (nastroj === 'di' || !vyber.druh && !vyber.viac)) R.push(cast('Rovnomerné miesta'), pole('Približne po', rovno.po, 'mm', po => nastavRovno({po}), {min: 100, max: 1e4})); bok.hidden = !R.length; vymen(bok, [nadpis('Nastavenie'), ...R]);
   }
   // vybratý riadok výpisu má byť vidno, aj keď sa kus vybral v kresbe
   function ukazVybrate() { const e = info.querySelector('.rz-vypis .on'); if (!e) return; const a = info.getBoundingClientRect(), b = e.getBoundingClientRect(); if (b.top < a.top + 8) info.scrollTop -= a.top + 8 - b.top; else if (b.bottom > a.bottom - 14) info.scrollTop += b.bottom - a.bottom + 14; }
-  const vsetko = () => { naZnacku(x.znacka); vymen(mini, pudorys(S.p.model, vsetky, id, naIny)); kresliFiltre(); kresliBok(); kresli(); };
+  const vsetko = () => { naZnacku(x.znacka); vymen(mini, pudorys(S.p.model, vsetky, id, naIny, D().panel ? [] : spoluS(S.p.model, x))); kresliFiltre(); kresliBok(); kresli(); };
   // väzba sa nedá posunúť celá mimo obrazu ani oddialiť na bodku (medze.js)
   let kCely = 0; function naMiesto(a, b) { const {S: [s0, s1], H} = x.tvar, w = V.w / 2 / V.k * OKRAJ_POHLADU, v = V.h / 2 / V.k * OKRAJ_POHLADU; V.s = drz(V.s, a, s0 - w, s1 + w); V.z = drz(V.z, b, D().spodok(x) - v, Math.max(...H.map(p => p[1])) + v); }
   function cely() { PL.zastav(); const t = x.tvar, O = D().okraj || {hore: KOTY.hore + 150, dole: KOTY.celkova + 100, boky: 450}, z1 = Math.max(...t.H.map(p => p[1])) + O.hore, z0 = D().spodok(x) - O.dole, L = t.S[1] - t.S[0] + 2 * O.boky, w = Math.max(200, V.w - OKRAJ.l - OKRAJ.p), v = Math.max(150, V.h - OKRAJ.h - OKRAJ.d);
@@ -152,7 +153,7 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naZnacku, naDe
   function zrkadli() { const p = vyplnX(x)[vyber.prut]; if (!p) return; const q = zrkadlo(p); if (!vyplnX(x).some(r => rovnaky(q, r))) zmenVyplne(P => { P.push(q); }); }
   function zapni(k) { nastroj = k; body = []; pisane = ''; kurzor = null; if (k !== 'vyber') { vyber = {...NIC}; filter = null; kresliFiltre(); } if (jePrut(k)) rozmer = {...STANDARD[k](x.typ), ...rozmerRezu(k)};
     obraz.classList.toggle('kresli', k !== 'vyber'); kresliBok(); kresli(); }
-  function naIny(n) { const stare = id; id = n; if (!nacitaj()) { id = stare; nacitaj(); return; } vyber = {...NIC}; filter = null; zapni('vyber'); vsetko(); cely(); }
+  function naIny(n) { const stare = id; id = n; lenTento = false; if (!nacitaj()) { id = stare; nacitaj(); return; } vyber = {...NIC}; filter = null; zapni('vyber'); vsetko(); cely(); }
   function daj(P) {      // bod nástroja
     if (vlastny()) return vlozNavrh(P, null);
     const a = body[body.length - 1]; pisane = '';

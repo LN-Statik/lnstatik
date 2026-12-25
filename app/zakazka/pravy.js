@@ -137,7 +137,7 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
       const skl = R.every(r => r.skl === R[0].skl) ? R[0].skl || null : undefined, idR = new Set(R.map(r => r.id)); out.push(cast('Skladba'), ...riadokSkladby({S, druh: 'strecha', id: skl, uprav: naSkladbu, vyber: (M, id) => M.prvky.filter(p => idR.has(p.id)).forEach(p => { if (id) p.skl = id; else delete p.skl; })}));
     }
     const KR = P.filter(jeKresba); if (KR.length) { if (vsetky > KR.length) out.push(cast('Kresba (' + KR.length + ')')); out.push(...vyberKresby(KR)); }
-    for (const d of ['vaznik', 'krov', 'vaznica', 'panel']) { const L = P.filter(p => p.typ === d); if (L.length) out.push(...vyberKrovu({S, K}, L, vsetky > L.length)); }
+    for (const d of ['vaznik', 'krov', 'vaznica', 'panel']) { const L = P.filter(p => p.typ === d); if (L.length) out.push(...vyberKrovu({S, K, spolu}, L, vsetky > L.length)); }
     for (const x of UI.values()) { const L = P.filter(p => p.typ === x.typ); if (L.length) out.push(...x.panel(ctx(), L, vsetky > L.length)); }
     if (F0.length) out.push(...vyberPlochy(F0));
     if (M0.length) out.push(...vyberPom(M0, vsetky > M0.length ? 'Pomúrnice (' + M0.length + ')' : 'Rozmer'));
@@ -186,11 +186,12 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
     return out;
   }
 
+  const spolu = new Set();      // kusy, ktoré sa zmenia s vybratými (23. 12. používateľ: čo sa zmení spolu, to sa aj spolu vyznačí)
   let oSpojoch = false;      // panel ukazuje spoje; inak sa po ich výpočte v pozadí neprekresľuje – tlačidlo by sa vymenilo pod kurzorom a klik by sa stratil
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
-    const n = K.aktivny(), ids = K.vybrane(), miesto = SP.st.miesto && SP.V().miesta.find(g => g.id === SP.st.miesto), obsah = n === 'stena' ? nastrojStena() : n === 'dstena' ? nastrojDrevenej({S, K, Z, REF, naSkladbu, naDetail}) : n === 'strecha' ? nastrojStrecha() : JE_KROV(n) ? nastrojKrovu({S, K, Z}, n) : NAZOV_KRESBY[n] ? nastrojKresba(n) : NASTROJE_PRVKOV[n] && NASTROJE_PRVKOV[n].panel ? [NASTROJE_PRVKOV[n].nadpis ? nadpis(...NASTROJE_PRVKOV[n].nadpis(K.moznosti[n], S.p.model)) : nadpis(vsetkyNastroje().find(x => x.k === n).n), ...NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]})] : ids.length ? vyber(ids) : miesto ? [nadpis('Miesto'), ...panelMiesta(ctx(), miesto)] : null;
-    oSpojoch = n === 'spoj' || !!miesto || ids.some(id => (S.p.model.prvky.find(p => p.id === id) || {}).typ === 'spoj'); prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean));
+    spolu.clear(); const n = K.aktivny(), ids = K.vybrane(), miesto = SP.st.miesto && SP.V().miesta.find(g => g.id === SP.st.miesto), obsah = n === 'stena' ? nastrojStena() : n === 'dstena' ? nastrojDrevenej({S, K, Z, REF, naSkladbu, naDetail}) : n === 'strecha' ? nastrojStrecha() : JE_KROV(n) ? nastrojKrovu({S, K, Z}, n) : NAZOV_KRESBY[n] ? nastrojKresba(n) : NASTROJE_PRVKOV[n] && NASTROJE_PRVKOV[n].panel ? [NASTROJE_PRVKOV[n].nadpis ? nadpis(...NASTROJE_PRVKOV[n].nadpis(K.moznosti[n], S.p.model)) : nadpis(vsetkyNastroje().find(x => x.k === n).n), ...NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]})] : ids.length ? vyber(ids) : miesto ? [nadpis('Miesto'), ...panelMiesta(ctx(), miesto)] : null;
+    oSpojoch = n === 'spoj' || !!miesto || ids.some(id => (S.p.model.prvky.find(p => p.id === id) || {}).typ === 'spoj'); prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean)); K.spolu([...spolu]);
   }
   prvok.addEventListener('obnov', kresli); K.naZmenu(kresli); S.naZmenu(kresli); Z.naZmenu(kresli); SP.naZmenu(() => { if (oSpojoch || SP.st.miesto) kresli(); }); kresli();
   return {prvok};

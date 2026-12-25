@@ -8,6 +8,7 @@ import {BLIZKO} from '../model/podopretie.js';
 import {rozmerDreva} from '../model/vykaz.js';
 import {orez, odcitaj, dlzka} from '../model/rovina.js';
 import {nazovDruhu, predpona} from '../model/druhy.js';
+import {spoluS} from '../model/rovnakeKusy.js';
 import {cislaKusov, hmotnost} from '../model/drevostena.js';
 import {nazovKusa, skupinaKusa, SKUPINY_KUSOV} from '../model/nazvyDreva.js';
 import {druhKusu} from '../model/kusySteny.js';
@@ -38,7 +39,7 @@ export function infoRezu({S, x, D, vyber, zvol}) {
   const O = x.p.typ === 'vaznica' ? [] : x.tvar.opory; O.forEach((o, i) => { const z = medzera(x, o), kde = O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1); if (z && !(o.nosnik && z > BLIZKO)) out.push(chyba((o.nosnik ? 'Nosník' : o.pom ? 'Pomúrnica' : 'Stena') + kde + ': ' + (z > 0 ? 'medzera ' + mm(z) : 'drevo zasahuje ' + mm(-z)) + '.')); });      // len keď nesedí
   const vybrate = new Set(vybrateKusy(x, D, vyber)), V = T.filter(d => vybrate.has(d));
   if (V.length) out.push(...oDreve((D.skupiny.find(s => s[0] === vyber.druh) || [])[1] || 'Vybraté', V, objem, d => d.os ? ['Uhol osi', uholStupne(...d.os)] : ['Uhol', uholStupne(...najdlhsia(d.B))]));
-  else out.push(...riadky(SPOLU[x.p.typ], [['Dĺžka × výška', mm(roz(0)) + ' × ' + mm(roz(1))], objem(T), ['Kusov dreva', String(T.length)], ['V projekte', m.prvky.filter(p => p.typ === x.p.typ && p.tid === x.typ.id).length + ' ×']]));
+  else out.push(...riadky(SPOLU[x.p.typ], [['Dĺžka × výška', mm(roz(0)) + ' × ' + mm(roz(1))], objem(T), ['Kusov dreva', String(T.length)], ['V projekte', spoluS(m, {...x, lenTento: false}).length + ' ×']]));
   // pásy sú vo výpise po kusoch reziva, ako sa budú rezať (delenie.js); prúty rovnakého rozmeru sú na jednom riadku a dajú sa vybrať naraz
   const kusy = d => { const r = rozmerDreva(d), q = (x.delenie || []).find(y => !y.ciapka && y.pas === d.meno && y.usek === d.kus); return (q ? q.kusy : [r.L]).map(L => ({d, r: {a: r.a, b: r.b, L: Math.round(L)}})); };
   const G = D.skupiny.flatMap(([k, nazov]) => { const L = T.filter(d => D.druhDreva(d) === k); if (!L.length) return []; const sam = V.length === L.length && L.includes(V[0]);

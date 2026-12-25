@@ -1,6 +1,6 @@
 // Riadky klasického krovu v pravom paneli aj v reze: typ väzby (K), krokvy / námetkovej (KR), nárožnej (NK), úžľabnej (UK) a väznice (P); rad s plnými väzbami.
 //   Každá časť väzby má prepínač pri názve, zapnutá vedľa neho rozmer a pod ním svoje čísla. Tvar krokvy (hrebeň, koniec, dovolený zárez) je zriedkavý – v paneli až po rozbalení, v reze pri vybratej krokve hneď.
-// Vlastník: tento súbor; zvonka riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, zmen}, jednaCast) → {názov časti: () => riadky}, radPlnych({S, K}, typ, rad) → riadky nástroja, plneVybrate(S, W) → riadky vybratého radu, konceVaznice(S, W) → [riadok Presah cez štít | null, tlačidlo Po okraj strechy | null] vybratých väzníc.
+// Vlastník: tento súbor; zvonka riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, ine(k) (vybraté kusy ho majú rôzne)}, jednaCast) → {názov časti: () => riadky}, radPlnych({S, K}, typ, rad) → riadky nástroja, plneVybrate(S, W) → riadky vybratého radu, konceVaznice(S, W) → [riadok Presah cez štít | null, tlačidlo Po okraj strechy | null] vybratých väzníc.
 import {s} from '../spolocne/ui.js';
 import {predpona} from '../model/druhy.js';
 import {typPlnej, zalozPlnu, vzorRadu, zadajRad} from '../model/plneVazby.js';
@@ -12,18 +12,18 @@ const HREBEN = [['z', ik('M1 11 10 3l9 8M1 14.5l9-8 9 8M10 3v3.5'), 'Zvislý rez
 const KONIEC = [['z', ik('M4 5v7.5M4 5 18-6M4 12.5l14-11'), 'Zvislý rez'], ['k', ik('M3 6l5 6.3M3 6l15-12M8 12.3l11-8.8'), 'Kolmo na krokvu'], ['v', ik('M3 6v5h7M3 6l15-12M10 11l9-7'), 'Zvislé čelo a vodorovný podrez']];
 const NIE = {prazdne: true, min: 0};
 
-export function riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj}, jedna) {
-  const pred = predpona(typ.id), nula = k => v => daj(k)(v || 0);
+export function riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, ine}, jedna) {
+  const pred = predpona(typ.id), volne = (n, k, prazdne) => pole(n, typ[k] || null, 'mm', v => daj(k)(v || 0), {...NIE, placeholder: ine(k) ? 'rôzne' : prazdne});
   if (pred === 'P') return {'väznica': () => [rozmer('Väznica', 's', 'v')], 'stĺpik': () => [zap('Stĺpiky', 'stlpiky', 'ss', 'sv'), ...(typ.stlpiky ? [r('Rozostup najviac', 'roz'), r('Krajný od konca', 'prvy', {min: 0}), r('Päta nad stenou', 'pata', {min: 0}), prepinac('Päta na podpere', typ.nao, daj('nao'))] : [])],
-    'pásik': () => [zap('Pásiky', 'pasiky', 'ps', 'pv'), ...(typ.pasiky ? [r('Rameno pásika', 'pr'), pole('Rameno po stĺpiku', typ.prz || null, 'mm', nula('prz'), {...NIE, placeholder: String(typ.pr)})] : [])]};
-  const koniec = [seg('Koniec krokvy', typ.kon, KONIEC, daj('kon'), 'data-koniec-krokvy'), typ.kon === 'v' ? r('Výška čela', 'konv') : null], zarez = pole('Zárez najviac', typ.zmax || null, 'mm', nula('zmax'), {...NIE, placeholder: 'polovica'}), skryte = (k, L) => jedna ? [] : dalsie(k, L);
-  if (pred !== 'K') return {krokva: () => [rozmer('Krokva', 'ks', 'kv'), prepinac('Zárez na podperách', typ.zarez > 0, v => daj('zarez')(v ? 30 : 0)), pred === 'NK' && typ.zarez > 0 ? seg('Horná hrana', typ.skos ? 's' : 'n', [['n', 'Znížená', 'celá nižšie, aby bokom nevytŕčala nad strechu'], ['s', 'Skosená', 'hore zrezaná po oboch rovinách strechy']], v => daj('skos')(v === 's'), 'data-skos') : null, ...(jedna ? [...koniec, zarez] : [])], navyse: () => typ.zarez > 0 ? skryte('krokva', [...koniec, zarez]) : []};
-  const tvar = [seg('Hrebeň', typ.hrb, HREBEN, daj('hrb'), 'data-hreben'), ...koniec, zarez, pole('Rozostup najviac', typ.rmax || null, 'mm', nula('rmax'), {...NIE, placeholder: 'nestráži sa'})];
+    'pásik': () => [zap('Pásiky', 'pasiky', 'ps', 'pv'), ...(typ.pasiky ? [r('Rameno pásika', 'pr'), volne('Rameno po stĺpiku', 'prz', String(typ.pr || ''))] : [])]};
+  const koniec = [seg('Koniec krokvy', typ.kon, KONIEC, daj('kon'), 'data-koniec-krokvy'), typ.kon === 'v' ? r('Výška čela', 'konv') : null], zarez = volne('Zárez najviac', 'zmax', 'polovica'), skryte = (k, L) => jedna ? [] : dalsie(k, L);
+  if (pred !== 'K') return {krokva: () => [rozmer('Krokva', 'ks', 'kv'), prepinac('Zárez na podperách', ine('zarez') ? null : typ.zarez > 0, v => daj('zarez')(v ? 30 : 0)), pred === 'NK' && typ.zarez > 0 ? seg('Horná hrana', typ.skos ? 's' : 'n', [['n', 'Znížená', 'celá nižšie, aby bokom nevytŕčala nad strechu'], ['s', 'Skosená', 'hore zrezaná po oboch rovinách strechy']], v => daj('skos')(v === 's'), 'data-skos') : null, ...(jedna ? [...koniec, zarez] : [])], navyse: () => typ.zarez > 0 ? skryte('krokva', [...koniec, zarez]) : []};
+  const tvar = [seg('Hrebeň', typ.hrb, HREBEN, daj('hrb'), 'data-hreben'), ...koniec, zarez, volne('Rozostup najviac', 'rmax', 'nestráži sa')];
   return {krokva: () => [rozmer('Krokva', 'ks', 'kv'), r('Zárez krokvy', 'zarez', {min: 0}), ...(jedna ? tvar : [])],
     'hambálok': () => [zap('Hambálok', 'ham', 'hs', 'hv'), ...(typ.ham ? [r('Výška nad stenou', 'hz', {min: 0}), seg('Kusy', typ.hd ? 'dva' : 'jeden', [['jeden', '1 v osi', 'jeden kus medzi krokvami'], ['dva', '2 z bokov', 'dva kusy z oboch strán krokvy']], v => daj('hd')(v === 'dva'), 'data-hambalok')] : [])],
-    'klieština': () => [zap('Klieštiny 2 ×', 'kl', 'kls', 'klv'), ...(typ.kl ? [r('Výška nad stenou', 'klz', {min: 0}), pole('Medzi klieštinami', typ.klm || null, 'mm', nula('klm'), {...NIE, placeholder: typ.stl && typ.sts > typ.ks ? 'stĺpik' : 'krokva'})] : [])],
+    'klieština': () => [zap('Klieštiny 2 ×', 'kl', 'kls', 'klv'), ...(typ.kl ? [r('Výška nad stenou', 'klz', {min: 0}), volne('Medzi klieštinami', 'klm', typ.stl && typ.sts > typ.ks ? 'stĺpik' : 'krokva')] : [])],
     'väzný trám': () => [zap('Väzný trám', 'tram', 'ts', 'tv')],
-    'stĺpik': () => [zap('Stĺpiky', 'stl', 'sts', 'stv'), ...(typ.stl ? [typ.tram ? null : r('Päta nad stenou', 'stp', {min: 0}), pole('Päta k stene o', typ.stx || null, 'mm', nula('stx'), {...NIE, placeholder: 'zvislý'})] : [])],
+    'stĺpik': () => [zap('Stĺpiky', 'stl', 'sts', 'stv'), ...(typ.stl ? [typ.tram ? null : r('Päta nad stenou', 'stp', {min: 0}), volne('Päta k stene o', 'stx', 'zvislý')] : [])],
     'vzpera': () => typ.stl ? [zap('Vzpery', 'vzp', 'vs', 'vv'), ...(typ.vzp ? [seg('Idú', typ.vzk, [['s', 'K stene', 'od steny po stĺpik'], ['k', 'Ku krokve', 'od stĺpika hore ku krokve, 45°']], daj('vzk'), 'data-vzpera'), r(typ.vzk === 'k' ? 'Nad pätou stĺpika' : 'Pod väznicou', 'vzh', {min: 0})] : [])] : [],
     navyse: () => skryte('krokva', tvar)};
 }

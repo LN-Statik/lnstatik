@@ -10,7 +10,7 @@
 //   Úpravy (app/prvky/premeny.js, poCiare.js) a ďalšie druhy prvkov majú spoločné rozhranie: náhľad aj výsledok dá navrh.
 //   Výber: klik = len tento prvok, Shift + klik = pridať / odobrať, klik mimo = zrušiť; klik na pomúrnicu vyberie len ju; v 2D ľavé ťahanie = okno – zľava celé vnútri, sprava aj dotyk. Delete zmaže, Esc zruší.
 // Vlastník: tento súbor (nástroj, rozpracované body, výber, možnosti nástrojov); model mení len cez stav.zmen.
-// Zvonka kreslenie({…}) → {nastroj(k), aktivny(), moznosti, pomocky, nastav(fn), vybrane(), vyber(ids), volny() (nič nie je rozkreslené), zmaz() (vybraté preč), naPlochu(ev) (klávesa patrí ploche), hlas(text, tlačidlo), prerus(), spat(), naZmenu(f), zrus()}.
+// Zvonka kreslenie({…}) → {nastroj(k), aktivny(), moznosti, pomocky, nastav(fn), vybrane(), vyber(ids), spolu(ids) (kusy, ktoré sa zmenia s vybratými – ukáže ich obrysom), volny() (nič nie je rozkreslené), zmaz() (vybraté preč), naPlochu(ev) (klávesa patrí ploche), hlas(text, tlačidlo), prerus(), spat(), naZmenu(f), zrus()}.
 import * as THREE from '../vendor/three.module.min.js';
 import {noveId, PREDVOLENE} from '../projekt/model.js';
 import {plochyStrechy, nastavPresah, idyPloch} from '../model/strecha.js';
@@ -452,7 +452,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     // čo sa práve stalo, s tlačidlom; po ďalšej zmene zmizne – tlačidlo by už robilo niečo iné
     hlasZmenu(text, tlacidlo) { const zavri = hlasenie(text, tlacidlo, 'drzi'); setTimeout(() => { const odhlas = S.naZmenu(() => { odhlas(); zavri(); }); }); }, zaniklo: n => A.hlasZmenu(vetaZaniku(n), {n: 'Vrátiť', fn: () => S.spat()}),
     zmaz() { const ids = [...vybrane]; kliky = [null, null]; if (ids.length) { A.vyber([]); SP.zmaz(ids); } },      // vybraté preč; pri spojoch ponúkne aj rovnaké
-    vyber(ids) { vybrane.clear(); ids.forEach(id => vybrane.add(id)); m3.vyber(ids); ozvi(); kresliNahlad(null); },
+    vyber(ids) { vybrane.clear(); ids.forEach(id => vybrane.add(id)); m3.vyber(ids); ozvi(); kresliNahlad(null); }, spolu: m3.spolu,
     naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },      // vráti odhlásenie
     zrus() { zavriVstup(); NS.zavri(); bezUmiestnenia(); PR.zrus(); SU.zrus(); KL.zrus(); plocha.removeEventListener('dblclick', dvojklik); plocha.removeEventListener('wheel', priblizenie); okno.zrus(); document.removeEventListener('keydown', klavesy); document.removeEventListener('keyup', pustene); hlasenie(null); nahlad.children.forEach(o => o.geometry && o.geometry.dispose()); nahlad.removeFromParent(); },
   };

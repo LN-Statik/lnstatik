@@ -166,6 +166,7 @@ app/
     delenie.js              delenie pásov na kusy z kupovaného reziva (4 970, 4 470 …) – KNOW-HOW, časom na server
     vykaz.js                výkaz reziva z modelu
     cislovanie.js           značky ako na výkresoch: rovnaký tvar = jedna značka, opačné úkosy .1 / .2, iný tvar = ďalšie číslo
+    rovnakeKusy.js          čo sa mení spolu: kusy krovu s rovnakou značkou, ostatné sa nepohnú (typy sa podľa toho samy rozdelia)
     znacky.js               miesto značky väzby v pôdoryse (mimo stien a krížení)
     miestaDreva.js          kde má prvok bodky: konce a stred na jeho viditeľnom dreve · miestaZnaciek.js rozmiestnenie značiek tak, aby neležali na iných prvkoch, značkách spojov ani na sebe (plocha aj výkres) · ramy.js miesto, ktoré zaberá popis, značka alebo drevo, a ako hlboko sa prekrývajú
     znackyPrvkov.js         texty v pôdoryse: značka väzby (V1, V1a / V1b), steny (AW01), popis stropu – plocha aj výkresy · znackaOtvoru.js značka okna a dverí

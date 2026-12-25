@@ -1,8 +1,9 @@
 // Čiapka deleného väzníka: rezivá položené na spodnej časti, na ktorých stojí, a rozdelenie podľa prepravnej výšky.
 //   Rezivá (70 × 45 naležato) idú kolmo cez všetky rovnobežné delené väzníky: krajné hneď za pätou horného pásu, medzi nimi najviac po ROZ (na výrobných výkresoch 1,1 m).
-// Vlastník: tento súbor; zvonka PREPRAVA (bežné výšky), rozdelVysku(m, prvok, výška?) (typ rozdelí v zadanej výške, alebo nižšie, kým sa nad delením zloží čiapka), bezCiapky(x) → koľko mm vrchu nad delením ostalo bez čiapky | 0, vyskaKusu(x) → výška najvyššej časti (mm), rezivaPod(m, V, x) → [{a, b, z}] (nové čiary väzníc), pridajReziva(m, V, x).
+// Vlastník: tento súbor; zvonka PREPRAVA (bežné výšky), rozdelVysku(m, x, výška?) (väzník a všetky, ktoré sa menia s ním, rozdelí v zadanej výške, alebo nižšie, kým sa nad delením zloží čiapka), bezCiapky(x) → koľko mm vrchu nad delením ostalo bez čiapky | 0, vyskaKusu(x) → výška najvyššej časti (mm), rezivaPod(m, V, x) → [{a, b, z}] (nové čiary väzníc), pridajReziva(m, V, x).
 import {plus, skalar, odcitaj} from './rovina.js';
 import {noveCislo} from './druhy.js';
+import {typyKusa} from './rovnakeKusy.js';
 import {drevaModelu} from './dreva.js';
 
 export const PREPRAVA = [2700, 3000];      // Maďarsko do 2700, Slovensko okolo 3000 podľa trasy (22. 12. používateľ)
@@ -10,8 +11,8 @@ const ROZ = 1200, REZIVO = {s: 70, v: 45}, VOLA = 5, KROK = 10;      // mm
 export const vyskaKusu = x => { const t = x.tvar, dno = Math.min(...t.G.map(p => p[1])), c = t.ciapka; return Math.round(Math.max(c ? t.ciapka.zc - dno : t.vrch - dno, c && c.vrch ? c.vrch - c.zc : 0)); };
 
 export const bezCiapky = ({tvar: t}) => t.ciapka && t.ciapka.chyba ? Math.round(Math.max(...t.R.map(p => p[1])) - t.ciapka.zc) : 0;
-export function rozdelVysku(m, {id, tid}, vyska = null) {
-  const t = m.typy.find(q => q.id === tid), P = m.prvky.filter(q => q.id === id || q.typ === 'stena' || q.typ === 'strecha'); if (!t) return; const del = vyska || t.del; if (t.pod == null) t.pod = REZIVO.v;
+export function rozdelVysku(m, x0, vyska = null) {
+  const [t] = typyKusa(m, x0), {id} = x0.p, P = m.prvky.filter(q => q.id === id || q.typ === 'stena' || q.typ === 'strecha'), del = vyska || t.del; if (t.pod == null) t.pod = REZIVO.v;
   for (t.del = del; t.del > 0; t.del = Math.ceil(t.del / KROK - 1) * KROK) { const x = drevaModelu(P, m.typy, m.podlazia).find(q => q.p.id === id); if (x && x.tvar && x.tvar.ciapka && !x.tvar.ciapka.chyba) return; } t.del = del;
 }
 export function rezivaPod(m, V, x) {

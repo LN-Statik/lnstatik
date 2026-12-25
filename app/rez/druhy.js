@@ -1,13 +1,13 @@
 // Čo sa dá v reze vybrať, chytiť a zmeniť pri jednotlivých druhoch väzby. Všetko sa zapisuje do modelu (typ, väznica) – 2D, 3D aj ostatné kusy typu sa prepočítajú z neho.
 //   Drevená stena: stena.js. Väzník: vždy obrys a uzly výplne; vybratý pás pridá stredy úsekov (stred = nový lom); vybratý prút má v uzloch vlastné konce. Priečna väzba: väznice, uzly prútov na krokve a konce prúta. Pozdĺžna väzba: len výber.
-// Vlastník: tento súbor; zvonka typVModeli(model, x), vyplnX(x) → [prúty], zapisVypln(typ, prúty), DRUHY[typ] = {skupiny: [[druh, názov]…], druhDreva(drevo), uchopy(x, vyber) → [{kluc, s, z, nazov, volny? (aj výška), presah?, lom?, vrch?}],
+// Vlastník: tento súbor; zvonka typVModeli(model, x), bezVlastnych(model, x, [presah…]), vyplnX(x) → [prúty], zapisVypln(typ, prúty), DRUHY[typ] = {skupiny: [[druh, názov]…], druhDreva(drevo), uchopy(x, vyber) → [{kluc, s, z, nazov, volny? (aj výška), presah?, lom?, vrch?}],
 //   retaze(x, vyber) → [hore, dole], spodok(x), zmena(model, x, úchop, s, z, chytit) → true, ak sa dá, zmazUchop(model, x, úchop)}; vyber = {druh, prut, usek}; vyskaKusu(x, druh, usek) a zmenVyskuKusu(m, x, druh, usek, v) (jeden kus pásu), zmazDruh(x, druh) → zmena(m) | null, nastavStyk(prúty, x, i, koniec, co, v), jeNaVazbe(x, druh) → počet kusov druhu, vybrateKusy(x, D, vyber) → [drevo…], klucKusa(drevo), pevneUzly(x) → {h, d}.
 import {zoznamPrutov} from '../model/tvarVaznika.js';
 import {vyskaV} from '../model/pasy.js';
 import {presunUzol, koniecZBodu, koncePrutu, bodKonca, rovnakyKoniec, naUzol, naKraji} from '../model/pruty.js';
 import {dosadnutie} from '../model/krov.js';
-import {plus, skalar, odcitaj, dlzka} from '../model/rovina.js';
-import {POLOVICNE, predpona, noveCislo} from '../model/druhy.js';
+import {plus, skalar} from '../model/rovina.js';
+import {typyKusa, spoluS} from '../model/rovnakeKusy.js';
 import {dovolene} from '../model/delenie.js';
 import {vyplnKZlomu, bezDvojitych, MALO_ZLOMOV} from '../model/vyplnZlomov.js';
 import {STENA} from './stena.js';
@@ -15,13 +15,10 @@ import {klinUzla} from '../model/zarez.js';
 import {vezmiPas} from '../model/podhlad.js';
 
 // typ v modeli (predvolený typ sa doň zapíše pri prvej zmene)
-//   Námetky a nárožné jedného typu majú rôzne dĺžky: čo sa v reze upraví na jednom, platí pre kusy rovnaké ako on (dostanú vlastný typ), ostatné si nechajú svoj tvar (23. 12.)
-const dlzkaKusu = p => dlzka(odcitaj(p.b, p.a)), rovnakyKus = (p, q) => q.typ === p.typ && q.tid === p.tid && Math.abs(dlzkaKusu(q) - dlzkaKusu(p)) < 1 && (q.za == null ? -1 : q.za) === (p.za == null ? -1 : p.za);
-export function typVModeli(m, x) {
-  const p = m.prvky.find(q => q.id === x.p.id), tid = p && p.tid || x.typ.id; let t = m.typy.find(q => q.id === tid); if (!t) m.typy.push(t = JSON.parse(JSON.stringify(x.typ)));
-  const tieto = p && POLOVICNE.has(predpona(tid)) ? m.prvky.filter(q => q.a && rovnakyKus(p, q)) : null; if (tieto && tieto.length < m.prvky.filter(q => q.typ === p.typ && q.tid === tid).length) { m.typy.push(t = {...JSON.parse(JSON.stringify(t)), id: noveCislo(m.typy, predpona(tid))}); tieto.forEach(q => { q.tid = t.id; }); }
-  if (x.p.typ === 'vaznik') vezmiPas(t, x); return t;
-}
+//   Čo sa v reze upraví, platí pre kusy s rovnakou značkou; ostatné si nechajú svoj tvar (model/rovnakeKusy.js)
+export function typVModeli(m, x) { const [t] = typyKusa(m, x); if (x.p.typ === 'vaznik') vezmiPas(t, x); return t; }
+// vlastné presahy kusov (vaznik.js) zruší spoločná zmena všetkým, ktorých sa týka
+export const bezVlastnych = (m, x, K) => { const ids = new Set(spoluS(m, x)); for (const p of m.prvky) if (ids.has(p.id)) K.forEach(k => { delete p[k]; }); };
 // vybraté kusy väzby: jeden druh alebo jeho časť (prút, úsek pásu), alebo hociktoré kusy naraz – vyber.viac = ich kľúče (Shift + klik, riadok výpisu)
 export const klucKusa = d => d.i != null ? 'p' + d.i : d.meno + d.kus;
 export function vybrateKusy(x, D, v) { return x.dreva.filter(d => v.viac ? v.viac.includes(klucKusa(d)) : !!v.druh && D.druhDreva(d) === v.druh && (v.prut == null || v.prut === d.i) && (v.usek == null || v.usek === d.kus)); }
@@ -94,9 +91,9 @@ function bezZbytocnych(x, pas, L, vysky, novy) {
 const ZA = ['hzv', 'hzp'], vnutri = (x, pas, i) => pas === 'hp' && x.tvar.vnutorny[i];
 export const presahKonca = (x, pas, i) => { const z = vnutri(x, pas, i) ? x.typ[ZA[i]] : null, k = PASY[pas].kon[i]; return z != null ? z : x.p[k] != null ? x.p[k] : x.typ[k]; };
 // koniec pásu (presah od obrysu stien, null = podľa strechy). Hýbe sa len ten pás: dolný, ktorý šiel doteraz s horným, ostane, kde je; keď je horný znova pri okraji strechy a dolný tiež, idú zasa spolu
-//   platí pre celý typ – vlastný presah tohto kusu (vaznik.js) sa tým zruší
+//   platí pre všetky rovnaké kusy, ich vlastné presahy sa tým zrušia
 export function nastavPresah(m, x, pas, i, v) {
-  const t = typVModeli(m, x), p = m.prvky.find(q => q.id === x.p.id); if (p && pas === 'hp') delete p[PASY.hp.kon[i]];
+  const t = typVModeli(m, x); if (pas === 'hp') bezVlastnych(m, x, [PASY.hp.kon[i]]);
   if (vnutri(x, pas, i)) { const bol = t[ZA[i]] != null; delete t[ZA[i]]; if (v > 0) t[ZA[i]] = v; if (v > 0 || v == null && bol) return; }
   const k = PASY[pas].kon[i], kd = PASY.dp.kon[i], d = x.tvar.presah.d[i], okraj = i ? x.tvar.R[x.tvar.R.length - 1][0] - x.tvar.W.N[1] : x.tvar.W.N[0] - x.tvar.R[0][0];
   if (v == null) delete t[k]; else t[k] = v; if (pas !== 'hp') return;

@@ -488,6 +488,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-mini .dosah{stroke:transparent;stroke-width:9}
 .rz-mini .ciara{stroke:#CDB28A;stroke-opacity:.55;stroke-width:1.2}
 .rz-mini .vazba:hover .ciara{stroke-opacity:1}
+.rz-mini .spolu .ciara{stroke:#C75A6E;stroke-opacity:.8}
 .rz-mini .on .ciara{stroke:#C75A6E;stroke-opacity:1;stroke-width:2.6}
 .zp.v-reze > :not(canvas):not(.rz):not(.vk):not(.zpn):not(.zpn-tlm):not(.zp-chyba){display:none}      /* lišty a pomôcky pôdorysu sa v reze neukazujú (22. 12. používateľ) */
 .zl-seg.ziadny::before{display:none}

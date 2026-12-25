@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 11:23 – Väzník V4 mení len V4: čo má rovnakú značku, mení sa spolu, nič iné sa nepohne; Len tento dostane nové číslo
+- `app/model/rovnakeKusy.js` (nové) → jediné miesto, ktoré vie, čo sa mení spolu: kusy s rovnakou značkou (V4), zvyšok so spoločnými údajmi ostane, ako bol; časť kusov jednej značky dostane nové číslo
+- `app/model/cislovanie.js, dreva.js, plneVazby.js, kreslenieKrovu.js, pamatKrovu.js, ciapka.js, kontrolaVaznikov.js` → značka = obsah a tvar kusa, číslo nového kusa nikdy nevezme už nakreslené; .1 / .2 podľa ľavého a pravého úkosu (nie podľa poradia kreslenia); hlásenia menujú značku
+- `app/zakazka/pravyKrov.js, pravyKlasika.js, pravy.js, kreslenie.js, model3d.js` → panel „V4 · 6 ks“ s voľbou Všetky V4 / Len tento, čo sa zmení spolu, má obrys v 2D aj 3D; čísla v nástroji platia len pre nové kusy, „Rovnaký ako“ vezme hotový
+- `app/rez/bok.js, rez.js, info.js, druhy.js, pudorys.js`, `app/spolocne/styl.css` → to isté v reze väzníka
+- `CLAUDE.md, ZAMER.md` → pravidlo „mení sa len to, čo má rovnakú značku“; testy `rovnake-kusy, vazniky, appka`
+
 ## 2026-12-25 05:36 – Rez ukáže všetko, čo pretína: krokva nad väzníkom, nosný väzník a pomúrnica s uhlopriečkami, pod šikmou krokvou aj zvyšok po pás
 - `app/model/prierez.js` → jeden výpočet toho, čo cudzie ide rovinou prvku, pre rez aj výkres: krokva a pás nad väzníkom, nosný väzník, väznica, horný prah drevenej steny, výmena, stĺp; naprieč prerezané drevo má uhlopriečky, pod šikmým kusom je zvyšok po miesto, kde leží
 - `app/rez/kresba.js, prichytenie.js, rez.js`, `app/spolocne/styl.css` → prerezané drevo svetlé s krížom (už nie tmavohnedé), kríž aj na pomúrnici; dá sa ho chytiť a prút výplne sa chytí presne pod krokvu
@@ -640,9 +647,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/pravy.js`
 - `app/zakazka/scena.js`
-
-## 2026-12-21 11:35 – Úpravy stien: úchopy (konce + stred) s náhľadom skutočných stien pri ťahaní v 2D aj 3D, výrazný výber a zvýraznenie pod kurzorom, pravé tlačidlo ukončí úpravu; pravidlo 2D = 3D; kontrola syntaxe ako ES moduly
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/materialy.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/uchopy.js`
