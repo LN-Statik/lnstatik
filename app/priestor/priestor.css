@@ -1,5 +1,5 @@
 /* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj pás; farbu má len to, čo je zapnuté (príjemná bordová). */
-:root{color-scheme:dark;--plocha:#000;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#000;--text:#FFF;--ikona:#EDEDED;--znak:#D42A52;--zapnute:#A5133B;--zapnute2:#850B2C;--nazapnutom:#FFF}
+:root{color-scheme:dark;--plocha:#000;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#1E1E20;--text:#FFF;--ikona:#EDEDED;--znak:#D42A52;--zapnute:#A5133B;--zapnute2:#850B2C;--nazapnutom:#FFF}
 :root[data-vzhlad=svetly]{color-scheme:light;--plocha:#E6E6E6;--tvar:#F5F5F5;--text:#000;--ikona:#111;--znak:#A5133B}
 /* displej so širším rozsahom farieb (jeho monitor aj tablet): tá istá bordová naozaj sýta, inak vyzerá vybledlá */
 @media(color-gamut:p3){:root{--zapnute:color(display-p3 .66 .04 .2);--zapnute2:color(display-p3 .52 .02 .15);--znak:color(display-p3 .86 .1 .28)}:root[data-vzhlad=svetly]{--znak:color(display-p3 .62 .04 .19)}}
