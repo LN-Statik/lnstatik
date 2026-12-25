@@ -7,7 +7,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from '../zakazka/materialy.js';
 
 // dva vzhľady: odtiene, o koľko sú rohy okna tmavšie a o koľko je čiara siete svetlejšia (+) alebo tmavšia (−) ako zem
-const VZHLAD = {tmavy: {uHore: '#0A0A0A', uObzor: '#131313', uZem: '#2B2B2B', rohy: 0.5, siet: 0.045}, svetly: {uHore: '#F6F6F6', uObzor: '#F1F1F1', uZem: '#DADADA', rohy: 0.1, siet: -0.055}};
+const VZHLAD = {tmavy: {uHore: '#000000', uObzor: '#030303', uZem: '#1E1E1F', rohy: 0.6, siet: 0.055}, svetly: {uHore: '#F6F6F6', uObzor: '#F1F1F1', uZem: '#DADADA', rohy: 0.1, siet: -0.055}};
 const SVETLO = 30;      // m: ako ďaleko od stredu je zem najsvetlejšia; z väčšej diaľky rastie s pohľadom, aby z nej nikdy nebol fľak
 const HUSTO = [9, 34];      // px medzi čiarami: pod prvým ich nevidno, od druhého naplno
 
