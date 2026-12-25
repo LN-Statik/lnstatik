@@ -1,6 +1,6 @@
 // Kontrola pred každým nasadením: node tools/kontrola.mjs  (musí skončiť „KONTROLA: 0 chýb“)
 // Stráži hranice jadra prihlásenia a bezpečnostné zásady – aby nový kód nemohol potichu siahnuť tam, kam nemá.
-import {readFileSync, readdirSync, statSync} from 'fs'; import path from 'path'; import {execFileSync} from 'child_process'; import {sediPredcitanie} from './predcitanie.mjs';
+import {readFileSync, readdirSync, statSync} from 'fs'; import path from 'path'; import {execFileSync} from 'child_process'; import {sediPredcitanie, potrebuje} from './predcitanie.mjs';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const walk = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'node_modules' || n === 'vendor' ? [] : walk(p)) : /\.m?js$/.test(n) ? [p] : []; });
 const F = [...walk(path.join(ROOT, 'app')), ...walk(path.join(ROOT, 'api/src'))], rel = f => path.relative(ROOT, f);
@@ -21,8 +21,12 @@ for (const f of F) {
   // 5. žiadne ladiace zvyšky
   if (/console\.log\(|debugger;/.test(t) && r.startsWith('app/')) zle(f, 'ladiaci zvyšok (console.log / debugger)');
 }
-// 7. stará appka v test/ sa s novou nemieša: nová na ňu neodkazuje a zmrazená kópia sa nemení
-for (const f of [...F, path.join(ROOT, 'index.html')]) if (/['"`(]\.?\.?\/?test\//.test(readFileSync(f, 'utf8'))) zle(f, 'odkaz na starú appku v test/');
+// 7. test/ = nové prostredie bez prihlásenia (25. 12.): len vstupná stránka, ktorá nikam nič nepošle; jej kód nesiaha na prihlásenie, projekty ani server a appka na ňu neodkazuje
+{ const str = path.join(ROOT, 'test/index.html'), t = readFileSync(str, 'utf8');
+  if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';[^"]*connect-src 'none'/.test(t)) zle(str, 'chýba prísna CSP bez spojenia so serverom');
+  if (/<script(?![^>]*\bsrc=)/.test(t)) zle(str, 'vložený skript (len súbory)');
+  for (const f of potrebuje('app/priestor/priestor.js')) if (/^app\/(jadro|projekt|obrazovky)\//.test(f)) zle(str, 'nové prostredie bez prihlásenia siaha na ' + f);
+  for (const f of [...F, path.join(ROOT, 'index.html')]) if (/['"`(]\.?\.?\/?test\//.test(readFileSync(f, 'utf8'))) zle(f, 'appka odkazuje na skúšobnú stránku test/'); }
 // 6. stránka: prísna ochrana obsahu (CSP) musí ostať
 const ix = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';/.test(ix)) { chyb++; console.log('✗ index.html: chýba prísna CSP'); }
@@ -38,7 +42,7 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
     for (const m of t.matchAll(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g)) if (CUDZIE.test(m[0])) zle(f, 'názov iného programu v texte appky: ' + m[0].slice(0, 60)); } }
 // 10. kód schovaný za poznámkou (21. 12.: štyrikrát som poznámku vložil doprostred riadku a vypol tým zvyšok príkazu – napr. zmazanie nemazalo)
 //     poznámka na konci riadku, ktorá sama vyzerá ako príkaz (volanie + priradenie / return / bodka a na konci ; { alebo }) = chyba
-{ for (const f of F) { const r = rel(f); if (!/\.(m?js)$/.test(r) || r.startsWith('app/vendor/') || r.startsWith('test/')) continue;
+{ for (const f of F) { const r = rel(f); if (!/\.(m?js)$/.test(r) || r.startsWith('app/vendor/')) continue;
     readFileSync(f, 'utf8').split('\n').forEach((l, i) => { const m = l.match(/(?<![:"'\\/])\/\/(.*)$/); if (!m) return; const t = m[1];
       if (/[;{}]\s*$/.test(t) && /\w\(.*\)/.test(t) && /(=|return|\.\w)/.test(t)) zle(f, 'riadok ' + (i + 1) + ': za poznámkou je kód (nevykoná sa): ' + t.trim().slice(0, 60)); }); } }
 // 11. výpočet spojov je know-how, ktoré raz pôjde na server: volá ho len app/spoje/sluzba.js a sám nevie nič o obrazovke
@@ -48,7 +52,7 @@ if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vl
       if (c.startsWith(V) && !vnutri && r !== 'app/spoje/sluzba.js') zle(f, 'výpočet spojov sa volá len cez app/spoje/sluzba.js: ' + m[1]);
       if (vnutri && !c.startsWith(V) && !c.startsWith('app/model/') && c !== 'app/spoje/detaily.js' && c !== 'app/spoje/diely.js') zle(f, 'výpočet spojov siaha mimo modelu a knižnice: ' + m[1]); } } }
 // 12. mapa kódu sedí: každý súbor appky je v STRUKTURA.md a nič, čo už neexistuje, v nej neostalo
-{ const vsetko = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return n === 'node_modules' ? [] : statSync(p).isDirectory() ? vsetko(p) : [n]; }), su = new Set(['app', 'api', 'tools'].flatMap(d => vsetko(path.join(ROOT, d)))), cesta = path.join(ROOT, 'STRUKTURA.md'), mapa = readFileSync(cesta, 'utf8'), slova = new Set(mapa.match(/[\w-]+/g));
+{ const vsetko = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return n === 'node_modules' ? [] : statSync(p).isDirectory() ? vsetko(p) : [n]; }), su = new Set(['app', 'api', 'tools', 'test'].flatMap(d => vsetko(path.join(ROOT, d)))), cesta = path.join(ROOT, 'STRUKTURA.md'), mapa = readFileSync(cesta, 'utf8'), slova = new Set(mapa.match(/[\w-]+/g));
   for (const f of F) if (!slova.has(path.basename(f).replace(/\.m?js$/, ''))) zle(f, 'chýba v mape STRUKTURA.md'); for (const n of new Set(mapa.match(/[\w-]+(\.[\w-]+)*\.m?js\b/g))) if (!su.has(n)) zle(cesta, 'v mape je súbor, ktorý už nie je: ' + n); }
 // 13. prehliadač si pýta súbory prostredia všetky naraz (rýchle otvorenie)
 { const s = sediPredcitanie(); if (s !== true) { chyb++; console.log('✗', s); } }

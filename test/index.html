@@ -3,14 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LNholz</title>
-<meta name="theme-color" content="#1F2328">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/favicon.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>html,body{margin:0;background:#0B0B0D}</style>
-<!-- 12. 12. 2026: táto adresa je len Väzník (LNholz). Pôvodná appka Tectum je len v histórii gitu (zmazaná 19. 12.). -->
-<script>location.replace('vaznik/index.html' + location.search + location.hash);</script>
+<!-- Nové prostredie bez prihlásenia: stránka nesmie nikam nič poslať (connect-src 'none'); kód je v app/priestor/ -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>LNStatik</title>
+<meta name="theme-color" content="#101214">
+<link rel="icon" href="../icons/favicon.png">
+<link rel="stylesheet" href="../app/priestor/priestor.css">
+<!-- predcitanie: node tools/predcitanie.mjs -->
+<link rel="modulepreload" href="../app/priestor/priestor.js">
+<link rel="modulepreload" href="../app/priestor/zem.js">
+<link rel="modulepreload" href="../app/spolocne/plynule.js">
+<link rel="modulepreload" href="../app/vendor/RoomEnvironment.js">
+<link rel="modulepreload" href="../app/vendor/ciary/LineMaterial.js">
+<link rel="modulepreload" href="../app/vendor/ciary/LineSegments2.js">
+<link rel="modulepreload" href="../app/vendor/ciary/LineSegmentsGeometry.js">
+<link rel="modulepreload" href="../app/vendor/three.module.min.js">
+<link rel="modulepreload" href="../app/zakazka/ciary.js">
+<link rel="modulepreload" href="../app/zakazka/koliesko.js">
+<link rel="modulepreload" href="../app/zakazka/materialy.js">
+<link rel="modulepreload" href="../app/zakazka/medze.js">
+<link rel="modulepreload" href="../app/zakazka/okolie.js">
+<link rel="modulepreload" href="../app/zakazka/scena.js">
+<!-- /predcitanie -->
+<script type="module" src="../app/priestor/priestor.js"></script>
 </head>
-<body></body>
+<body>
+<main id="priestor" aria-label="3D modelový priestor"></main>
+<noscript>Appka potrebuje zapnutý JavaScript.</noscript>
+</body>
 </html>

@@ -1,0 +1,5 @@
+/* Čistý modelový priestor – vlastník: app/priestor/; farba je odtieň obzoru zo zem.js, aby otvorenie nepreblikol */
+html,body{height:100%;margin:0;overflow:hidden;background:#101214;color:#C9CED4;font:15px/1.5 system-ui,sans-serif}
+#priestor{position:fixed;inset:0;display:grid;place-items:center;touch-action:none}
+#priestor canvas{position:absolute;inset:0}
+#priestor p{max-width:30em;margin:24px;text-align:center;text-wrap:balance}

@@ -1,6 +1,14 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 14:59 – app.lnstatik.sk/test: stará appka zmazaná, namiesto nej čistý tmavý 3D priestor s veľmi jemnou sieťou a osou v 0, 0, 0, bez prihlásenia
+- `test/` → stará appka odtiaľ úplne preč (60 súborov, 3,3 MB; ostáva len vo vetve `stara-appka`); nová vstupná stránka bez prihlásenia, ktorá sa nevie spojiť so serverom; `sw.js` vypne service worker po starej appke
+- `app/priestor/priestor.js, zem.js, priestor.css` (nové) → prázdny priestor: tá istá scéna a ovládanie ako v appke, vlastná zem s veľmi jemnou sieťou 1 / 10 / 100 m; pridáva sa sem len to, čo povie
+- `app/zakazka/scena.js` → voliteľne iná zem a sklon pohľadu pri otvorení; ostrá appka kreslí bod po bode to isté ako predtým
+- `tools/predcitanie.mjs, kontrola.mjs` → zoznam súborov aj pre novú stránku; kontrola stráži, že nesiaha na prihlásenie, projekty ani server
+- `api/test/skusobna.mjs` → otvorenie ktorejkoľvek stránky (`stranka`) je spoločné; testy `priestor` (nový), `upravy`
+- `CLAUDE.md, ZAMER.md, DIZAJN.md, STRUKTURA.md` → nové prostredie sa skladá po jednej veci
+
 ## 2026-12-25 11:23 – Väzník V4 mení len V4: čo má rovnakú značku, mení sa spolu, nič iné sa nepohne; Len tento dostane nové číslo
 - `app/model/rovnakeKusy.js` (nové) → jediné miesto, ktoré vie, čo sa mení spolu: kusy s rovnakou značkou (V4), zvyšok so spoločnými údajmi ostane, ako bol; časť kusov jednej značky dostane nové číslo
 - `app/model/cislovanie.js, dreva.js, plneVazby.js, kreslenieKrovu.js, pamatKrovu.js, ciapka.js, kontrolaVaznikov.js` → značka = obsah a tvar kusa, číslo nového kusa nikdy nevezme už nakreslené; .1 / .2 podľa ľavého a pravého úkosu (nie podľa poradia kreslenia); hlásenia menujú značku
@@ -641,9 +649,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/model/upravy.js`
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/uchopy.js`
-
-## 2026-12-21 11:55 – Úchop v 3D sa ťahá vo výške úchopu (neodskočí); Os / ľavý / pravý líc pri nakreslenej stene stenu preloží (čiara ostane); Shift + koliesko prepína líc pri kreslení aj pri vybratých stenách
-- `app/model/upravy.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/pravy.js`
-- `app/zakazka/scena.js`

@@ -1,0 +1,40 @@
+// Zem modelového priestoru: tmavá plocha s veľmi jemnou sieťou, ktorá sa bez hrany stráca do tmy (25. 12. používateľ: „iba veľmi jemnú nerušivú sieť“). Žiadne tiene.
+//   Štvorec siete = 1 m. Z diaľky ostanú čiary po 10 m a po 100 m; ktoré by boli príliš husto, plynulo zmiznú (nič nebliká ani nebeží).
+//   Kreslí sa ako pozadie za všetkým: model nikdy nezakryje – ani základy pod zemou, ani pohľad zospodu.
+// Vlastník: tento súbor; zvonka zem() → objekt do scény (scena.js, voľba zem).
+import * as THREE from '../vendor/three.module.min.js';
+import {POMER} from '../zakazka/materialy.js';
+
+const ODTIENE = {uHore: '#0A0B0D', uObzor: '#101214', uZem: '#22262A'};
+const SVETLO = 30;      // m: ako ďaleko od stredu je zem najsvetlejšia; z väčšej diaľky rastie s pohľadom, aby z nej nikdy nebol fľak
+const SIET = 0.042;      // o koľko je čiara siete svetlejšia ako zem (0 – 1)
+const HUSTO = [9, 34];      // px medzi čiarami: pod prvým ich nevidno, od druhého naplno
+
+const VRCHOLY = `varying vec3 vBlizko, vDaleko;
+void main() {
+  mat4 I = inverse(projectionMatrix * viewMatrix); vec4 a = I * vec4(position.xy, -1., 1.), b = I * vec4(position.xy, 1., 1.);
+  vBlizko = a.xyz / a.w; vDaleko = b.xyz / b.w; gl_Position = vec4(position.xy, 0., 1.);
+}`;
+const BODY = `varying vec3 vBlizko, vDaleko; uniform vec3 uHore, uObzor, uZem; uniform float uSvetlo, uSiet, uBod; uniform vec2 uHusto;
+float zrno(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// p = miesto na zemi (m), bod = koľko m zeme je jeden bod obrazovky, k = krok siete (m); čiara je vždy hrubá jeden bod
+float siet(vec2 p, vec2 bod, float k) { vec2 b = bod / k, c = max(1. - abs(fract(p / k - .5) - .5) / b, 0.) * smoothstep(uHusto.x, uHusto.y, uBod / b); return max(c.x, c.y); }
+void main() {
+  vec3 d = normalize(vDaleko - vBlizko), c = mix(uObzor, uHore, smoothstep(0., .55, abs(d.z)));
+  float t = -vBlizko.z / d.z; vec2 p = vBlizko.xy + d.xy * t, bod = max(vec2(length(vec2(dFdx(p.x), dFdy(p.x))), length(vec2(dFdx(p.y), dFdy(p.y)))) * uBod, 1e-6);
+  if (t > 0. && t < 1e5) {
+    float r = length(p) / uSvetlo, jas = exp(-r * r) * smoothstep(0., .30, abs(d.z));
+    c = mix(uObzor, uZem, jas) + uSiet * jas * max(siet(p, bod, 1.), max(siet(p, bod, 10.), siet(p, bod, 100.)));
+  }
+  c += (zrno(gl_FragCoord.xy) + zrno(gl_FragCoord.yx + 7.) - 1.) / 255.;      // proti pásom v jemnom prechode
+  gl_FragColor = vec4(c, 1.);
+}`;
+
+export function zem() {
+  const u = {uSvetlo: {value: SVETLO}, uSiet: {value: SIET}, uBod: {value: POMER}, uHusto: {value: new THREE.Vector2(...HUSTO)}};
+  for (const [k, f] of Object.entries(ODTIENE)) u[k] = {value: new THREE.Color().setStyle(f, THREE.LinearSRGBColorSpace)};      // odtieň na obrazovke presne taký, aký je tu napísaný
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: VRCHOLY, fragmentShader: BODY}));
+  m.frustumCulled = false; m.renderOrder = -10;
+  m.onBeforeRender = (r, sc, k) => { u.uSvetlo.value = Math.max(SVETLO, k.isOrthographicCamera ? k.right - k.left : k.position.length()); m.material.uniformsNeedUpdate = true; };
+  return m;
+}

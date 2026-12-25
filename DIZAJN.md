@@ -29,6 +29,10 @@
 
 - Posuvník (zvislý): tenký 8 px, bez šípok, tmavý polopriesvitný, pod kurzorom svetlejší – jeden pre celú appku (styl.css).
 
+## Nové prostredie (25. 12., app.lnstatik.sk/test)
+- Prázdny tmavý priestor cez celé okno: hore takmer čierna, zem o málo svetlejšia a bez hrany sa stráca do tmy. Žiadny text, lišta ani tlačidlo, kým nepovie, čo kam dať.
+- Sieť „iba veľmi jemná, nerušivá“: 1 m, z diaľky 10 a 100 m; čiara je len o kúsok svetlejšia ako zem. V 0, 0, 0 je os (X červená, Y zelená, Z modrá), každé rameno 1 m. Odtiene a jemnosť siete sú hore v `app/priestor/zem.js`, stráži `priestor.test.mjs`.
+
 ## Ukážky v rozhovore
 - Ukážka je zo skutočných častí appky (ikony z `ikonyK.js`, farby a rozmery zo `styl.css`, 1 : 1 na snímke appky) – ukázať len to, čo sa presne tak spraví (22. 12.).
 - Rovnaké farby a rozmery ako appka (tmavé karty, tablety, segmenty), viac variant vedľa seba s krátkym popisom pod každou; pri geometrii (steny, rohy) skutočne vypočítaný tvar, nie od oka.

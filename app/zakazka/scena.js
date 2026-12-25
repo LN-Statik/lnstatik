@@ -3,7 +3,7 @@
 //   2D: pohľad zhora · ľavé ťahanie = výberové okno · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
-// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka, domov, zrus,
+// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box, {zem (objekt namiesto siete 1 m – priestor/zem.js), naklon (rad, pohľad pri otvorení)}) → {pohlad, mriezka, domov, zrus,
 //   vrstva (skupina pre model, m), kresli(), naKreslenie(f), naKlik(f), naStlacenie(f), naTahanie(f), naKoliesko(f), naPravyKlik(f), naDvojklikKolieska(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), luc(ev) → {o, d} (lúč pod kurzorom v mm), naObrazovku(v), premietac() (to isté pre veľa bodov), oko() → [x, y, z] (kamera 3D v mm), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
@@ -19,7 +19,10 @@ const FOV = 35, BLIZKO = 0.05, KLIK_PX = 4, RYCHLY_PX = 14, RYCHLY_MS = 250, DVO
 const SLNKO = new THREE.Vector3(-0.28, -0.85, 0.6);      // odkiaľ svieti: strany prvkov majú rôzny jas, tiene sa nekreslia (24. 12. používateľ: „tieto fľaky v 3D ma hnevajú… nechcem to“)
 const bezKarty = r => { const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return !globalThis.__bohato && /swiftshader|llvmpipe|software|basic render/i.test(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''); };      // __bohato = skúška vzhľadu v testovacom prehliadači
 
-export function scena(box) {
+// sieť 1 m je pozadie: nakreslí sa prvá a do hĺbky sa nezapíše, takže ju každé teleso prekryje – cez dosku ani cez základy nikdy nepresvitá (vlastné miešanie = medzi nepriesvitnými, tie sa kreslia skôr)
+function siet1m() { const s = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); s.rotation.x = Math.PI / 2; Object.assign(s.material, {blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, opacity: 0.22, depthWrite: false}); s.renderOrder = -1; return s; }
+
+export function scena(box, {zem = null, naklon = 0.62} = {}) {
   const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
   r.setPixelRatio(POMER); r.setClearColor(0x000000, 0); box.append(r.domElement);
   const sc = new THREE.Scene();
@@ -29,14 +32,12 @@ export function scena(box) {
   const slnko = new THREE.DirectionalLight(0xFFF1E0, 2.3); slnko.position.copy(SLNKO).multiplyScalar(100); sc.add(slnko);
   { const pm = new THREE.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.45; pm.dispose(); }
 
-  // sieť 1 m a osi v počiatku
-  const siet = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); siet.rotation.x = Math.PI / 2;
-  // sieť je pozadie: nakreslí sa prvá a do hĺbky sa nezapíše, takže ju každé teleso prekryje – cez dosku ani cez základy nikdy nepresvitá (vlastné miešanie = medzi nepriesvitnými, tie sa kreslia skôr)
-  Object.assign(siet.material, {blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, opacity: 0.22, depthWrite: false}); siet.renderOrder = -1; sc.add(siet);
+  // sieť a osi v počiatku (0, 0, 0)
+  const siet = zem || siet1m(); sc.add(siet);
   for (const [x, y, z, f] of [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]]) sc.add(useckyNaPloche([0, 0, 0.001, x, y, z + 0.001], farbaCiary({color: f})));
 
   // stav pohľadu: spoločný stred (cieľ); 3D = vzdialenosť a uhly, 2D = metre na pixel
-  const ZACIATOK = {vzd: 30, azim: -Math.PI * 0.62, elev: 0.62, mpp: 0.03};      // pohľad pri otvorení a „celý pohľad“ (kým nie je model, na ktorý sa dá zarovnať)
+  const ZACIATOK = {vzd: 30, azim: -Math.PI * 0.62, elev: naklon, mpp: 0.03};      // pohľad pri otvorení a „celý pohľad“ (kým nie je model, na ktorý sa dá zarovnať)
   const ciel = new THREE.Vector3(0, 0, 0), vrstva = new THREE.Group(); sc.add(vrstva);
   let pohlad = '3d', {vzd, azim, elev, mpp} = ZACIATOK, sirka = 1, vyska = 1;
   const k3 = new THREE.PerspectiveCamera(FOV, 1, BLIZKO, 2000); k3.up.set(0, 0, 1);

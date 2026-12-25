@@ -12,6 +12,8 @@ app/
     api.js                  spojenie so serverom, token relácie (len v tejto karte), volaj() pre ostatných
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
+  priestor/                 NOVÉ PROSTREDIE od nuly (25. 12., app.lnstatik.sk/test, bez prihlásenia): pridáva sa len to, čo používateľ povie
+    priestor.js             vstup: tá istá scéna ako v appke s vlastnou zemou · zem.js tmavá zem s veľmi jemnou sieťou 1 / 10 / 100 m · priestor.css štýl stránky
   vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
     vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
     upravyListu.js          úpravy na liste (posun, kópia, zrkadlenie, otočenie, predĺženie, odsadenie) – výpočty spoločné s plochou
@@ -249,14 +251,15 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/telesa.test.mjs      každé drevo je uzavreté teleso s presným objemom (kontrola-telies.mjs – aj po každom kroku diagnostiky) · vykres-prepnutie.test.mjs výkres bez čakania, 3D pohľad sa nepohne · prekrytie-listu.mjs čo sa na liste prekrýva
   test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stoji-na.test.mjs stena a stĺp bez dosky po základ (3D, výkaz, výkresy) · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
+  test/priestor.test.mjs    nové prostredie na /test: prázdne, bez prihlásenia a spojenia, sieť, os, ovládanie
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   mena.mjs                  nedefinované a nepoužité mená, importy, ktoré v cieli nie sú (0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
-  predcitanie.mjs           zoznamy súborov, ktoré si prehliadač vypýta naraz: prihlásenie v index.html, prostredie v app/predcitanie.js (po pridaní súboru spustiť znova) · textury.mjs nakreslí obrázky textúr
+  predcitanie.mjs           zoznamy súborov, ktoré si prehliadač vypýta naraz: prihlásenie v index.html, nové prostredie v test/index.html, prostredie v app/predcitanie.js (po pridaní súboru spustiť znova) · textury.mjs nakreslí obrázky textúr
   zmeny.mjs                 denník zmien ZMENY.md
-test/                       STARÁ appka zmrazená (app.lnstatik.sk/test) – kópia z vetvy stara-appka, s novou sa nemieša
+test/                       NOVÉ PROSTREDIE na app.lnstatik.sk/test (25. 12.): len vstupná stránka bez prihlásenia, kód je v app/priestor/ · sw.js vypne service worker po starej appke (jej kód je už len vo vetve stara-appka)
 server/                     STARÝ server (frozen) – drží databázu projektov a dennú zálohu; nová appka ho nevolá
 ```
 

@@ -1,6 +1,7 @@
 // Skúšobňa: celá obrazovka zákazky v prehliadači nad zadaným modelom – bez prihlásenia a bez servera (rýchla skúška kreslenia a snímky).
 //   Súbor projektu nahradí model v pamäti, ostatné je skutočná appka (lišty, panely, 2D aj 3D). Žiadne skutočné dáta zákaziek do repa.
-// Zvonka: skusobna({model, sirka, vyska, pohlad}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri(), pohladSteny(id) → {px(s, z), pohyb(s, z), klik(s, z), nastroj(k), text() (pravý panel – nastavenie), udaje() (ľavý panel)} – pohľad na drevenú stenu, s po stene od bodu a, z od jej spodku}; body v mm, z = výška v mm.
+// Zvonka: stranka({adresa, nahrady, sirka, vyska, pred}) → {p, chyby, ziadosti [adresy, ktoré si stránka vypýtala], pockaj, zavri()} – ktorákoľvek stránka repa ako na webe
+//   skusobna({model, sirka, vyska, pohlad}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri(), pohladSteny(id) → {px(s, z), pohyb(s, z), klik(s, z), nastroj(k), text() (pravý panel – nastavenie), udaje() (ľavý panel)} – pohľad na drevenú stenu, s po stene od bodu a, z od jej spodku}; body v mm, z = výška v mm.
 import http from 'http'; import {readFileSync, existsSync} from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
 const KOREN = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const TYP = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml'};
@@ -11,20 +12,25 @@ const ULOZISKO = 'export const otvor = async () => ({projekt: window.__projekt, 
 const zmrazeny = t => { const n = t.replace('r = spocitaj()', 'r = zmraz(spocitaj())'); if (n === t) throw new Error('skúšobňa: pamat.js sa zmenil'); return n + '\nfunction zmraz(o) { if (!o || typeof o !== "object" || Object.isFrozen(o)) return o; Object.freeze(o); (o instanceof Map ? [...o.values()] : Object.values(o)).forEach(zmraz); return o; }\n'; };
 const pristupny = t => { const n = t.replace('P = {S, Z, m3, K,', 'P = window.__P = {SC, S, Z, m3, K,'); if (n === t) throw new Error('skúšobňa: zakazka.js sa zmenila'); return n; };
 
-export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA', bohato = false} = {}) {
-  const web = http.createServer((q, s) => { const u = decodeURIComponent(q.url.split('?')[0]), typ = TYP[path.extname(u)] || 'application/octet-stream';
+// nahrady {adresa: text | (obsah súboru) → text} dá stránke namiesto súboru niečo iné; pred = čo sa v nej spustí skôr než jej vlastný kód
+export async function stranka({adresa = '/', nahrady = {}, sirka = 1400, vyska = 860, pred = null} = {}) {
+  const web = http.createServer((q, s) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html';
     if (u === '/favicon.ico') { s.writeHead(204); return s.end(); }
-    if (u === '/') { s.writeHead(200, {'Content-Type': 'text/html'}); return s.end(STRANA); }
-    if (u === '/app/projekt/ulozisko.js') { s.writeHead(200, {'Content-Type': typ}); return s.end(ULOZISKO); }
-    const f = path.join(KOREN, u); if (!f.startsWith(KOREN) || !existsSync(f)) { s.writeHead(404); return s.end(); }
-    s.writeHead(200, {'Content-Type': typ}); s.end(u === '/app/zakazka/zakazka.js' ? pristupny(readFileSync(f, 'utf8')) : u === '/app/model/pamat.js' ? zmrazeny(readFileSync(f, 'utf8')) : readFileSync(f)); });
+    const f = path.join(KOREN, u), N = nahrady[u]; if (typeof N !== 'string' && (!f.startsWith(KOREN) || !existsSync(f))) { s.writeHead(404); return s.end(); }
+    s.writeHead(200, {'Content-Type': TYP[path.extname(u)] || 'application/octet-stream'}); s.end(typeof N === 'string' ? N : N ? N(readFileSync(f, 'utf8')) : readFileSync(f)); });
   await new Promise(ok => web.listen(0, '127.0.0.1', ok));
   const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
-  const p = await br.newPage(), chyby = []; await p.setViewport({width: sirka, height: vyska}); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
+  const p = await br.newPage(), chyby = [], ziadosti = []; await p.setViewport({width: sirka, height: vyska}); p.on('request', q => ziadosti.push(q.url())); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
   const pockaj = ms => new Promise(r => setTimeout(r, ms)), zavri = async () => { await br.close(); web.close(); };
   await p.evaluateOnNewDocument(() => { const povodna = console.error; console.error = (...a) => povodna.call(console, ...a, ' ← ' + String(new Error().stack).split('\n').slice(2, 8).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← ')); });      // pri chybe v konzole aj miesto, odkiaľ prišla
-  if (bohato) await p.evaluateOnNewDocument(() => { globalThis.__bohato = true; });      // plný vzhľad 3D aj bez grafickej karty (pomalé – len na snímky)
-  await p.goto(`http://127.0.0.1:${web.address().port}/`);
+  if (pred) await p.evaluateOnNewDocument(pred);
+  await p.goto(`http://127.0.0.1:${web.address().port}${adresa}`);
+  return {p, chyby, ziadosti, pockaj, zavri};
+}
+
+// bohato = plný vzhľad 3D aj bez grafickej karty (pomalé – len na snímky)
+export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA', bohato = false} = {}) {
+  const {p, chyby, pockaj, zavri} = await stranka({sirka, vyska, pred: bohato ? () => { globalThis.__bohato = true; } : null, nahrady: {'/index.html': STRANA, '/app/projekt/ulozisko.js': ULOZISKO, '/app/zakazka/zakazka.js': pristupny, '/app/model/pamat.js': zmrazeny}});
   await p.evaluate(async (m, cislo, pohlad) => { sessionStorage.setItem('lns_pohlad', pohlad); const {novyProjekt, doplnModel} = await import('/app/projekt/model.js'), {zakazka} = await import('/app/zakazka/zakazka.js');
     const x = novyProjekt({cislo, nazov: 'Skúška'}); Object.assign(x.model, m); window.__projekt = doplnModel(x); zakazka(document.getElementById('appka'), {cislo, spravca: false, caka: 0, naOdhlasenie() {}}); }, model, cislo, pohlad).catch(async e => { await zavri(); throw e; });
   await p.waitForFunction(() => window.__P && document.querySelector('.rp'), {timeout: 15000}); await pockaj(300);
