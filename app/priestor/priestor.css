@@ -14,6 +14,12 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas-znak{height:var(--pas);display:grid;place-items:center;flex:none}
 .pas-znak path:nth-of-type(1){stroke:var(--ikona)}
 .pas-znak path:nth-of-type(2){stroke:var(--znak)}
+/* svetlé na čiernom vyzerá hrubšie ako čierne na bielom, preto je LN na čiernom o vlások tenšie (17:13 „na čiernom je to také tučko.. rob to narovnako“); posun drží hrany na celých bodoch */
+:root:not([data-vzhlad=svetly]) .pas-znak{--h:6;--p:1px}
+@media(min-resolution:1.5dppx){:root:not([data-vzhlad=svetly]) .pas-znak{--h:7;--p:.5px}}
+.pas-znak svg>path{stroke-width:var(--h,8)}
+.pas-znak path:nth-of-type(1){stroke-linecap:square;transform:translate(calc(-1*var(--p,0px)),var(--p,0px))}
+.pas-znak path:nth-of-type(2){transform:translate(var(--p,0px))}
 .pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
 .pas-medzera{flex:1}
 .pas button{position:relative;width:var(--pas);height:var(--pas);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
