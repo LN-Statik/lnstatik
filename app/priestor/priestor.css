@@ -1,5 +1,5 @@
 /* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj pás; farbu má len to, čo je zapnuté (príjemná bordová). */
-:root{color-scheme:dark;--plocha:#0B0B0C;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#B0163F;--zapnute:#A5133B;--zapnute2:#850B2C}
+:root{color-scheme:dark;--plocha:#0B0B0C;--pas:64px;--kus:48px;--okraj:calc((var(--pas) - var(--kus))/2);--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#B0163F;--zapnute:#A5133B;--zapnute2:#850B2C}
 :root[data-vzhlad=svetly]{color-scheme:light;--plocha:#EBEBEB;--tvar:#FFF;--text:#000;--ikona:#111;--znak:#A5133B}
 /* displej so širším rozsahom farieb (jeho monitor aj tablet): tá istá bordová naozaj sýta, inak vyzerá vybledlá */
 @media(color-gamut:p3){:root{--zapnute:color(display-p3 .66 .04 .2);--zapnute2:color(display-p3 .52 .02 .15);--znak:color(display-p3 .66 .05 .21)}:root[data-vzhlad=svetly]{--znak:color(display-p3 .62 .04 .19)}}
@@ -10,8 +10,8 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 #priestor canvas{position:absolute;inset:0}
 #priestor p{max-width:30em;margin:24px;text-align:center;text-wrap:balance;font-size:15px}
 
-.pas{position:fixed;inset:0 auto 0 0;width:var(--pas);display:flex;flex-direction:column;padding:var(--hore) 0 var(--dole);background:var(--tvar)}
-.pas-znak{height:var(--pas);display:grid;place-items:center;flex:none}
+.pas{position:fixed;inset:0 auto 0 0;width:var(--pas);display:flex;flex-direction:column;padding:var(--hore) 0 calc(var(--dole) + var(--okraj));background:var(--tvar)}
+.pas-znak{height:var(--pas);margin-bottom:var(--okraj);display:grid;place-items:center;flex:none}
 .pas-znak path:nth-of-type(1){stroke:var(--ikona)}
 .pas-znak path:nth-of-type(2){stroke:var(--znak)}
 /* svetlé na čiernom vyzerá hrubšie ako čierne na bielom, preto je LN na čiernom o vlások tenšie (17:13 „na čiernom je to také tučko.. rob to narovnako“); posun drží hrany na celých bodoch */
@@ -22,9 +22,9 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas-znak path:nth-of-type(2){transform:translate(var(--p,0px))}
 .pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
 .pas-medzera{flex:1}
-.pas-svetlo{position:absolute;left:0;width:var(--pas);height:var(--pas);transition:top .28s cubic-bezier(.3,.7,.2,1)}
-.pas-svetlo::before{content:"";position:absolute;inset:15px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
-.pas button{position:relative;width:var(--pas);height:var(--pas);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
+.pas-svetlo{position:absolute;left:0;width:var(--pas);height:var(--kus);transition:top .28s cubic-bezier(.3,.7,.2,1)}
+.pas-svetlo::before{content:"";position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
+.pas button{position:relative;width:var(--pas);height:var(--kus);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
 .pas button.nad,.pas button:focus-visible,.pas button[aria-current],.pas button[aria-pressed=true]{color:var(--text)}
 .pas button[aria-current]{color:var(--znak)}
 .pas-svetlo~button[aria-current]{color:#FFF}      /* biela len spolu s krúžkom: bez neho by ju na bielom páse nebolo vidno (tablet 25. 12. 17:19) */
@@ -32,14 +32,12 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas button svg{width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
 .pas button .ciara{fill:none;stroke-width:2.2}
 .pas [data-pas=obrazovka] .ciara{stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
-.pas .skrt .ciara{stroke-width:1.8}
-.pas .skrt .medzera{fill:none;stroke:var(--tvar);stroke-width:5}
-.pas button[aria-pressed=true] .skrt{display:none}
 .pas span{position:absolute;left:calc(100% + 18px);top:50%;transform:translateY(-50%);white-space:nowrap;color:var(--text);opacity:0;pointer-events:none;transition:opacity .12s}
 .pas button.nad span,.pas button:focus-visible span{opacity:1}
+.pas button[aria-pressed=false] svg{opacity:.4}      /* mriežka vypnutá */
 .pas button.tuk span{animation:pas-nazov 1.5s}
 @keyframes pas-nazov{8%,70%{opacity:1}}
-@media(max-height:580px){:root{--pas:52px}}
+@media(max-height:580px){:root{--pas:52px;--kus:44px}}
 @media(prefers-reduced-motion:reduce){.pas *{transition:none}}
 .pohlady{--n:0;position:fixed;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(8px + var(--dole));display:grid;grid-template-columns:repeat(3,72px);-webkit-user-select:none;user-select:none}
 .pohlady button{height:48px;padding:0;border:0;background:none;color:var(--ikona);opacity:.5;font:500 14px/1 Geist,system-ui,sans-serif;cursor:pointer;transition:opacity .15s}

@@ -23,8 +23,8 @@ for (const f of F) {
 }
 // 7. test/ = nové prostredie bez prihlásenia (25. 12.): len vstupná stránka, ktorá nikam nič nepošle; jej kód nesiaha na prihlásenie, projekty ani server a appka na ňu neodkazuje
 { const str = path.join(ROOT, 'test/index.html'), t = readFileSync(str, 'utf8');
-  if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';[^"]*connect-src 'none'/.test(t)) zle(str, 'chýba prísna CSP bez spojenia so serverom');
-  if (/<script(?![^>]*\bsrc=)/.test(t)) zle(str, 'vložený skript (len súbory)');
+  if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-[A-Za-z0-9+/=]{44}';[^"]*connect-src 'none'/.test(t)) zle(str, 'chýba prísna CSP bez spojenia so serverom');
+  if (/<script(?! type="importmap">)(?![^>]*\bsrc=)/.test(t)) zle(str, 'vložený skript (len súbory a mapa adries)');
   for (const f of potrebuje('app/priestor/priestor.js')) if (/^app\/(jadro|projekt|obrazovky)\//.test(f)) zle(str, 'nové prostredie bez prihlásenia siaha na ' + f);
   for (const f of [...F, path.join(ROOT, 'index.html')]) if (/['"`(]\.?\.?\/?test\//.test(readFileSync(f, 'utf8'))) zle(f, 'appka odkazuje na skúšobnú stránku test/'); }
 // 6. stránka: prísna ochrana obsahu (CSP) musí ostať

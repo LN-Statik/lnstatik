@@ -4,36 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Nové prostredie bez prihlásenia: stránka nesmie nikam nič poslať (connect-src 'none'); kód je v app/priestor/ -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-vRh0VHAgEgFZXmB2i6WajVgncaLrKmTnlRznZJX8a14='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>LNStatik</title>
 <meta name="theme-color" content="#18181A">
 <link rel="icon" href="../icons/favicon.png">
 <link rel="stylesheet" href="../vendor/fonts/fonts.css">
-<link rel="stylesheet" href="../app/priestor/priestor.css">
 <!-- predcitanie: node tools/predcitanie.mjs -->
-<link rel="modulepreload" href="../app/priestor/ikony.js">
-<link rel="modulepreload" href="../app/priestor/pas.js">
-<link rel="modulepreload" href="../app/priestor/pohlady.js">
-<link rel="modulepreload" href="../app/priestor/priestor.js">
-<link rel="modulepreload" href="../app/priestor/zem.js">
-<link rel="modulepreload" href="../app/spolocne/plynule.js">
-<link rel="modulepreload" href="../app/spolocne/ui.js">
-<link rel="modulepreload" href="../app/vendor/RoomEnvironment.js">
-<link rel="modulepreload" href="../app/vendor/ciary/LineMaterial.js">
-<link rel="modulepreload" href="../app/vendor/ciary/LineSegments2.js">
-<link rel="modulepreload" href="../app/vendor/ciary/LineSegmentsGeometry.js">
-<link rel="modulepreload" href="../app/vendor/three.module.min.js">
-<link rel="modulepreload" href="../app/zakazka/ciary.js">
-<link rel="modulepreload" href="../app/zakazka/koliesko.js">
-<link rel="modulepreload" href="../app/zakazka/materialy.js">
-<link rel="modulepreload" href="../app/zakazka/medze.js">
-<link rel="modulepreload" href="../app/zakazka/okolie.js">
-<link rel="modulepreload" href="../app/zakazka/prsty.js">
-<link rel="modulepreload" href="../app/zakazka/scena.js">
+<link rel="stylesheet" href="../app/priestor/priestor.css?v=b336488ffd">
+<script type="importmap">{"imports":{"../app/priestor/ikony.js":"../app/priestor/ikony.js?v=2dbb77c9c5","../app/priestor/pas.js":"../app/priestor/pas.js?v=6685b81b21","../app/priestor/pohlady.js":"../app/priestor/pohlady.js?v=f3ffd49eca","../app/priestor/priestor.js":"../app/priestor/priestor.js?v=35c2e4c868","../app/priestor/zem.js":"../app/priestor/zem.js?v=2a44107fcc","../app/spolocne/plynule.js":"../app/spolocne/plynule.js?v=d1ea3089d5","../app/spolocne/ui.js":"../app/spolocne/ui.js?v=9588b97b01","../app/vendor/RoomEnvironment.js":"../app/vendor/RoomEnvironment.js?v=625d0d8ac8","../app/vendor/ciary/LineMaterial.js":"../app/vendor/ciary/LineMaterial.js?v=cb7f217c73","../app/vendor/ciary/LineSegments2.js":"../app/vendor/ciary/LineSegments2.js?v=805dde3a37","../app/vendor/ciary/LineSegmentsGeometry.js":"../app/vendor/ciary/LineSegmentsGeometry.js?v=c78f83cff8","../app/vendor/three.module.min.js":"../app/vendor/three.module.min.js?v=08fd7545d1","../app/zakazka/ciary.js":"../app/zakazka/ciary.js?v=3e7cf3556b","../app/zakazka/koliesko.js":"../app/zakazka/koliesko.js?v=3b7d2a4e28","../app/zakazka/materialy.js":"../app/zakazka/materialy.js?v=946a9430a8","../app/zakazka/medze.js":"../app/zakazka/medze.js?v=5dace3c721","../app/zakazka/okolie.js":"../app/zakazka/okolie.js?v=91c0d515d5","../app/zakazka/prsty.js":"../app/zakazka/prsty.js?v=921de30172","../app/zakazka/scena.js":"../app/zakazka/scena.js?v=e565d517f9"}}</script>
+<link rel="modulepreload" href="../app/priestor/ikony.js?v=2dbb77c9c5">
+<link rel="modulepreload" href="../app/priestor/pas.js?v=6685b81b21">
+<link rel="modulepreload" href="../app/priestor/pohlady.js?v=f3ffd49eca">
+<link rel="modulepreload" href="../app/priestor/priestor.js?v=35c2e4c868">
+<link rel="modulepreload" href="../app/priestor/zem.js?v=2a44107fcc">
+<link rel="modulepreload" href="../app/spolocne/plynule.js?v=d1ea3089d5">
+<link rel="modulepreload" href="../app/spolocne/ui.js?v=9588b97b01">
+<link rel="modulepreload" href="../app/vendor/RoomEnvironment.js?v=625d0d8ac8">
+<link rel="modulepreload" href="../app/vendor/ciary/LineMaterial.js?v=cb7f217c73">
+<link rel="modulepreload" href="../app/vendor/ciary/LineSegments2.js?v=805dde3a37">
+<link rel="modulepreload" href="../app/vendor/ciary/LineSegmentsGeometry.js?v=c78f83cff8">
+<link rel="modulepreload" href="../app/vendor/three.module.min.js?v=08fd7545d1">
+<link rel="modulepreload" href="../app/zakazka/ciary.js?v=3e7cf3556b">
+<link rel="modulepreload" href="../app/zakazka/koliesko.js?v=3b7d2a4e28">
+<link rel="modulepreload" href="../app/zakazka/materialy.js?v=946a9430a8">
+<link rel="modulepreload" href="../app/zakazka/medze.js?v=5dace3c721">
+<link rel="modulepreload" href="../app/zakazka/okolie.js?v=91c0d515d5">
+<link rel="modulepreload" href="../app/zakazka/prsty.js?v=921de30172">
+<link rel="modulepreload" href="../app/zakazka/scena.js?v=e565d517f9">
+<script type="module" src="../app/priestor/priestor.js?v=35c2e4c868"></script>
 <!-- /predcitanie -->
-<script type="module" src="../app/priestor/priestor.js"></script>
 </head>
 <body>
 <main id="priestor" aria-label="3D modelový priestor"></main>
