@@ -1,5 +1,5 @@
 // Zem modelového priestoru: matná tmavá plocha s veľmi jemnou sieťou, ktorá sa stráca bez hrany (25. 12. používateľ: „iba veľmi jemnú nerušivú sieť“, „cieľ je vzhľad, čo boli na tých mobilných telefónoch“). Žiadne tiene.
-//   Odtiene sú podľa jeho obrázka vežiaka na čiernej („omnoho menej unavujú oči“): skoro čierna do studenej bridlicovej, jemné svetlo na obzore, rohy tmavé.
+//   Tmavá: hlboká čierna bez nádychu, mäkké svetlo v strede tam, kde bude model, do krajov sa stráca. Svetlá: to isté v bielej.
 //   Štvorec siete = 1 m. Z diaľky ostanú čiary po 10 m a po 100 m; ktoré by boli príliš husto, plynulo zmiznú (nič nebliká ani nebeží).
 //   Kreslí sa ako pozadie za všetkým: model nikdy nezakryje – ani základy pod zemou, ani pohľad zospodu.
 // Vlastník: tento súbor; zvonka zem() → {objekt (do scény – scena.js, voľba zem), siet(on) – čiary vidno / nevidno, svetlo zeme ostáva, vzhlad('tmavy' | 'svetly')}.
@@ -7,7 +7,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from '../zakazka/materialy.js';
 
 // dva vzhľady: odtiene, o koľko sú rohy okna tmavšie a o koľko je čiara siete svetlejšia (+) alebo tmavšia (−) ako zem
-const VZHLAD = {tmavy: {uHore: '#08080A', uObzor: '#282A2D', uZem: '#1B1D1F', rohy: 0.4, siet: 0.05}, svetly: {uHore: '#F6F6F6', uObzor: '#F1F1F1', uZem: '#DADADA', rohy: 0.1, siet: -0.055}};
+const VZHLAD = {tmavy: {uHore: '#0A0A0A', uObzor: '#131313', uZem: '#2B2B2B', rohy: 0.5, siet: 0.045}, svetly: {uHore: '#F6F6F6', uObzor: '#F1F1F1', uZem: '#DADADA', rohy: 0.1, siet: -0.055}};
 const SVETLO = 30;      // m: ako ďaleko od stredu je zem najsvetlejšia; z väčšej diaľky rastie s pohľadom, aby z nej nikdy nebol fľak
 const HUSTO = [9, 34];      // px medzi čiarami: pod prvým ich nevidno, od druhého naplno
 

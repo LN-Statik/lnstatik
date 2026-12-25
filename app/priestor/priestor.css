@@ -1,5 +1,5 @@
 /* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj pás; farbu má len to, čo je zapnuté (príjemná bordová). */
-:root{color-scheme:dark;--plocha:#151618;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#242629;--text:#ECEDEE;--ikona:#CDCFD2;--znak:#C4566C;--zapnute:#9A3048;--zapnute2:#7C2338;--nazapnutom:#ECEDEE}
+:root{color-scheme:dark;--plocha:#131313;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#0E0E0E;--text:#ECEDEE;--ikona:#CDCFD2;--znak:#C4566C;--zapnute:#9A3048;--zapnute2:#7C2338;--nazapnutom:#ECEDEE}
 :root[data-vzhlad=svetly]{color-scheme:light;--plocha:#E6E6E6;--tvar:#F5F5F5;--text:#000;--ikona:#232426;--znak:#8E2A40}
 *{box-sizing:border-box}
 html{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}      /* na tablete sa hýbe len priestor, nikdy nie stránka */

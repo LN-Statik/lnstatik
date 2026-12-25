@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 16:16 – nové prostredie: hlbšia čierna so svetlom v strede, pás najtmavší
+- `app/priestor/zem.js, priestor.css`, `test/index.html`, `DIZAJN.md` → tmavý vzhľad: hlboká čierna bez nádychu, mäkké svetlo v strede; svetlý bez zmeny
+
 ## 2026-12-25 16:12 – nové prostredie: kontrast – pokojná plocha, ostré ikony, čistá čierna a neutrálna biela
 - `app/priestor/zem.js, priestor.css, priestor.js` → odtiene oboch vzhľadov, ikony takmer biele na tmavom a takmer čierne na svetlom, viditeľnejšia sieť v tmavom
 - `DIZAJN.md` → kontrast
@@ -646,8 +649,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/model/upravy.js`
 - `app/zakazka/scena.js`
 - `app/zakazka/spravca.js`
-
-## 2026-12-21 12:28 – Rohy L stien: pokos (obe steny po uhlopriečku lícov); šikmá hrana len pri vybratej stene, inak spoločný obrys; zvislá hrana v spoločnom rohu len raz
-- `app/model/obrys.js`
-- `app/model/steny.js`
-- `app/zakazka/model3d.js`
