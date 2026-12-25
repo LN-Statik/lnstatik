@@ -1,14 +1,14 @@
-// Zem modelového priestoru: matná sivá plocha s veľmi jemnou sieťou, ktorá sa stráca bez hrany (25. 12. používateľ: „iba veľmi jemnú nerušivú sieť“, „cieľ je vzhľad, čo boli na tých mobilných telefónoch“). Žiadne tiene.
-//   Odtiene sú zmerané na tých telefónoch: neutrálna sivá bez farby (obrazovka #383838, stôl #363636), svetlo v strede, rohy o niečo tmavšie.
+// Zem modelového priestoru: matná tmavá plocha s veľmi jemnou sieťou, ktorá sa stráca bez hrany (25. 12. používateľ: „iba veľmi jemnú nerušivú sieť“, „cieľ je vzhľad, čo boli na tých mobilných telefónoch“). Žiadne tiene.
+//   Odtiene sú podľa jeho obrázka vežiaka na čiernej („omnoho menej unavujú oči“): skoro čierna do studenej bridlicovej, jemné svetlo na obzore, rohy tmavé.
 //   Štvorec siete = 1 m. Z diaľky ostanú čiary po 10 m a po 100 m; ktoré by boli príliš husto, plynulo zmiznú (nič nebliká ani nebeží).
 //   Kreslí sa ako pozadie za všetkým: model nikdy nezakryje – ani základy pod zemou, ani pohľad zospodu.
-// Vlastník: tento súbor; zvonka zem() → {objekt (do scény – scena.js, voľba zem), siet(on) – čiary vidno / nevidno, svetlo zeme ostáva}.
+// Vlastník: tento súbor; zvonka zem() → {objekt (do scény – scena.js, voľba zem), siet(on) – čiary vidno / nevidno, svetlo zeme ostáva, vzhlad('tmavy' | 'svetly')}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from '../zakazka/materialy.js';
 
-const ODTIENE = {uHore: '#2C2C2C', uObzor: '#323232', uZem: '#3B3B3B'}, ROHY = 0.24;      // rohy okna sú o toľko tmavšie – svetlo je v strede ako na fotke
+// dva vzhľady: odtiene, o koľko sú rohy okna tmavšie a o koľko je čiara siete svetlejšia (+) alebo tmavšia (−) ako zem
+const VZHLAD = {tmavy: {uHore: '#08080A', uObzor: '#2B2D30', uZem: '#191A1C', rohy: 0.46, siet: 0.032}, svetly: {uHore: '#F4F4F5', uObzor: '#ECECED', uZem: '#D5D6D8', rohy: 0.1, siet: -0.05}};
 const SVETLO = 30;      // m: ako ďaleko od stredu je zem najsvetlejšia; z väčšej diaľky rastie s pohľadom, aby z nej nikdy nebol fľak
-const SIET = 0.034;      // o koľko je čiara siete svetlejšia ako zem (0 – 1)
 const HUSTO = [9, 34];      // px medzi čiarami: pod prvým ich nevidno, od druhého naplno
 
 const VRCHOLY = `varying vec3 vBlizko, vDaleko;
@@ -33,10 +33,12 @@ void main() {
 }`;
 
 export function zem() {
-  const u = {uSvetlo: {value: SVETLO}, uSiet: {value: SIET}, uBod: {value: POMER}, uHusto: {value: new THREE.Vector2(...HUSTO)}, uOkno: {value: new THREE.Vector2()}, uRohy: {value: ROHY}};
-  for (const [k, f] of Object.entries(ODTIENE)) u[k] = {value: new THREE.Color().setStyle(f, THREE.LinearSRGBColorSpace)};      // odtieň na obrazovke presne taký, aký je tu napísaný
+  const u = {uSvetlo: {value: SVETLO}, uSiet: {value: 0}, uBod: {value: POMER}, uHusto: {value: new THREE.Vector2(...HUSTO)}, uOkno: {value: new THREE.Vector2()}, uRohy: {value: 0}};
+  let V, on = true; const siet = o => { on = o; u.uSiet.value = on ? V.siet : 0; };
+  function vzhlad(k) { V = VZHLAD[k]; for (const f of ['uHore', 'uObzor', 'uZem']) u[f].value = new THREE.Color().setStyle(V[f], THREE.LinearSRGBColorSpace); u.uRohy.value = V.rohy; siet(on); }      // odtieň na obrazovke presne taký, aký je tu napísaný
+  for (const f of ['uHore', 'uObzor', 'uZem']) u[f] = {value: null}; vzhlad('tmavy');
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: VRCHOLY, fragmentShader: BODY}));
   m.frustumCulled = false; m.renderOrder = -10;
   m.onBeforeRender = (r, sc, k) => { r.getDrawingBufferSize(u.uOkno.value); u.uSvetlo.value = Math.max(SVETLO, k.isOrthographicCamera ? k.right - k.left : k.position.length()); m.material.uniformsNeedUpdate = true; };
-  return {objekt: m, siet(on) { u.uSiet.value = on ? SIET : 0; }};
+  return {objekt: m, siet, vzhlad};
 }

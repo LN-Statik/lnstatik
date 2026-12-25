@@ -5,7 +5,10 @@ import {scena} from '../zakazka/scena.js';
 import {zem} from './zem.js';
 import {pas} from './pas.js';
 
-const plocha = document.getElementById('priestor'), NAKLON = 0.38, OSI = [0xFF2D46, 0x22D967, 0x2A7DFF].map(color => ({color, px: 2, toneMapped: false}));      // rad: nižší pohľad pri otvorení, aby bolo vidno, ako sa zem stráca do diaľky
-try { const Z = zem(), S = scena(plocha, {zem: Z.objekt, naklon: NAKLON, dotyk: true, osi: OSI}); S.naDvojklikKolieska(() => S.domov(null)); document.body.append(pas({naSiet: on => { Z.siet(on); S.kresli(); }})); }
+const PAMAT = 'lns_vzhlad', plocha = document.getElementById('priestor'), NAKLON = 0.38, OSI = [0xB8485C, 0x5E9F72, 0x4C7FB8].map(color => ({color, px: 2, toneMapped: false}));      // rad: nižší pohľad pri otvorení, aby bolo vidno, ako sa zem stráca do diaľky
+try { const Z = zem(), S = scena(plocha, {zem: Z.objekt, naklon: NAKLON, dotyk: true, osi: OSI}); S.naDvojklikKolieska(() => S.domov(null)); 
+  let vzhlad = 'tmavy'; try { if (sessionStorage.getItem(PAMAT) === 'svetly') vzhlad = 'svetly'; } catch (e) { /* pamäť prehliadača je vypnutá */ }
+  const nastav = k => { vzhlad = k; document.documentElement.dataset.vzhlad = k; Z.vzhlad(k); S.kresli(); }; nastav(vzhlad);
+  document.body.append(pas({naSiet: on => { Z.siet(on); S.kresli(); }, naVzhlad() { nastav(vzhlad === 'tmavy' ? 'svetly' : 'tmavy'); try { sessionStorage.setItem(PAMAT, vzhlad); } catch (e) { /* nezapamätá sa */ } }})); }
 catch (e) { const p = document.createElement('p'); p.textContent = 'Tento počítač nevie zobraziť 3D plochu. Skús zapnúť hardvérové zrýchlenie v nastaveniach prehliadača.'; plocha.append(p); throw e; }
 document.addEventListener('gesturestart', ev => ev.preventDefault());      // tablet: dva prsty hýbu priestorom, nezväčšujú stránku
