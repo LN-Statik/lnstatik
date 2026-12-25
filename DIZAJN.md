@@ -40,6 +40,7 @@
 - Sieť „iba veľmi jemná, nerušivá“: 1 m, z diaľky 10 a 100 m. V 0, 0, 0 je os, každé rameno 1 m. Hodnoty sú hore v `app/priestor/zem.js`.
 - **Ľavý pás** 64 px, od vrchu po spodok. Poradie ikon podľa jeho obrázka: znak LN, domov, oznámenia, prehľad, správy, dole celá obrazovka, tmavý / svetlý vzhľad, nastavenia a oko (z toho obrázka sa berie len to, kde čo je – „farby odtiaľ nezober“). Ikony sú plné, z dvoch kusov s rovnakou medzerou (strecha nad domom, srdce pod zvonom). Zapnutá je biela na bordovom kruhu, kruh sa pri prepnutí presunie; názov sa ukáže vedľa pásu pod kurzorom, po ťuknutí na chvíľu.
 - **Myš, prst aj pero:** „chcem si to skúšať aj na tablete.. aby sa dala používať aj applepen a aj posuny rukou, čo otočenia, nech sú korektné“. Každá nová vec musí ísť všetkými tromi: políčko aspoň 44 px, nič nesmie byť dostupné len prejdením kurzora. Jeden prst otáča, dva posúvajú, približujú a krútia, dvojité ťuknutie vráti pohľad.
+- **Ostrosť** (16:15 „na počítači je to veľmi neostré“): jeho monitor má 1 bod = 1 px, preto rovné hrany ikon ležia na celých bodoch; novú ikonu pozrieť aj pri mierke 100 %. Na iPade kreslí v celej obrazovke systém vlastný krížik vľavo hore, vtedy sa tam znak LN skryje.
 - Ďalšie veci pribudnú, až keď povie, čo kam dať.
 
 ## Ukážky v rozhovore

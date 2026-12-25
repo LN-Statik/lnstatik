@@ -18,7 +18,8 @@ export function pas({naSiet, naVzhlad}) {
   const oko = tlacidlo('oko', 'Sieť', () => { const on = oko.getAttribute('aria-pressed') !== 'true'; oko.setAttribute('aria-pressed', on); naSiet(on); }); oko.setAttribute('aria-pressed', 'true');
   // celá obrazovka: tlačidlo je len tam, kde ju prehliadač dovolí (webkit… = tablet)
   const d = document, e = d.documentElement, je = () => !!(d.fullscreenElement || d.webkitFullscreenElement), cela = (d.fullscreenEnabled || d.webkitFullscreenEnabled) && tlacidlo('obrazovka', 'Celá obrazovka', () => { const p = je() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p) p.catch(() => {}); });
-  if (cela) for (const t of ['fullscreenchange', 'webkitfullscreenchange']) d.addEventListener(t, () => cela.setAttribute('aria-pressed', je()));
+  if (cela) for (const t of ['fullscreenchange', 'webkitfullscreenchange']) d.addEventListener(t, () => { cela.setAttribute('aria-pressed', je()); prvok.toggleAttribute('data-tablet-krizik', je() && 'ongesturestart' in window && navigator.maxTouchPoints > 1); });
   vyber('domov');
-  return h('nav', {trieda: 'pas', 'aria-label': 'Ľavý pás'}, svetlo, h('div', {trieda: 'pas-znak'}, logo(16)), HORE.map(([k]) => T[k]), h('i', {trieda: 'pas-medzera'}), cela, tlacidlo('vzhlad', 'Tmavý / svetlý', naVzhlad), DOLE.map(([k]) => T[k]), oko);
+  const prvok = h('nav', {trieda: 'pas', 'aria-label': 'Ľavý pás'}, svetlo, h('div', {trieda: 'pas-znak'}, logo(20)), HORE.map(([k]) => T[k]), h('i', {trieda: 'pas-medzera'}), cela, tlacidlo('vzhlad', 'Tmavý / svetlý', naVzhlad), DOLE.map(([k]) => T[k]), oko);
+  return prvok;
 }

@@ -12,13 +12,15 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas-znak{height:var(--pas);display:grid;place-items:center;flex:none}
 .pas-znak path:nth-of-type(1){stroke:var(--ikona)}
 .pas-znak path:nth-of-type(2){stroke:var(--znak)}
+.pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
 .pas-medzera{flex:1}
 .pas button{position:relative;width:var(--pas);height:var(--pas);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
 .pas button.nad,.pas button:focus-visible,.pas button[aria-current],.pas button[aria-pressed=true]{color:var(--text)}
 .pas button[aria-current]{color:var(--nazapnutom)}
 .pas button:focus-visible{outline:2px solid var(--ikona);outline-offset:-8px;border-radius:16px}
-.pas button svg{width:24px;height:24px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1.1;stroke-linejoin:round;stroke-linecap:round}
-.pas button .ciara{fill:none;stroke-width:2.7}
+.pas button svg{width:24px;height:24px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.pas button .ciara{fill:none;stroke-width:2.6}
+.pas [data-pas=obrazovka] .ciara{stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
 .pas .skrt .ciara{stroke-width:1.9}
 .pas .skrt .medzera{fill:none;stroke:var(--tvar);stroke-width:5.2}
 .pas button[aria-pressed=true] .skrt{display:none}
