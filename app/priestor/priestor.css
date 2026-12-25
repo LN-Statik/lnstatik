@@ -1,6 +1,6 @@
-/* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj pás; farbu má len to, čo je zapnuté (príjemná bordová). */
-:root{color-scheme:dark;--plocha:#0B0B0C;--pas:64px;--kus:48px;--okraj:calc((var(--pas) - var(--kus))/2);--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#B0163F;--zapnute:#A5133B;--zapnute2:#850B2C}
-:root[data-vzhlad=svetly]{color-scheme:light;--plocha:#EBEBEB;--tvar:#FFF;--text:#000;--ikona:#111;--znak:#A5133B}
+/* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj lišty; farbu má len to, čo je zapnuté (príjemná bordová). */
+:root{color-scheme:dark;--plocha:#0B0B0C;--pas:48px;--kus:48px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#B0163F;--zapnute:#A5133B;--zapnute2:#850B2C;--sklo:rgba(32,32,35,.72);--slabo:rgba(38,38,42,.26);--husto:rgba(28,28,31,.94);--popis:#B4B4B9;--tlm:#929297;--ciarka:rgba(255,255,255,.2);--dotyk:rgba(255,255,255,.07);--vys:#2B2B2F}
+:root[data-vzhlad=svetly]{color-scheme:light;--plocha:#EBEBEB;--tvar:#FFF;--text:#000;--ikona:#111;--znak:#A5133B;--sklo:rgba(255,255,255,.76);--slabo:rgba(255,255,255,.3);--husto:rgba(255,255,255,.96);--popis:#4C4C50;--tlm:#6C6C71;--ciarka:rgba(0,0,0,.2);--dotyk:rgba(0,0,0,.05);--vys:#E2E2E4}
 /* displej so širším rozsahom farieb (jeho monitor aj tablet): tá istá bordová naozaj sýta, inak vyzerá vybledlá */
 @media(color-gamut:p3){:root{--zapnute:color(display-p3 .66 .04 .2);--zapnute2:color(display-p3 .52 .02 .15);--znak:color(display-p3 .66 .05 .21)}:root[data-vzhlad=svetly]{--znak:color(display-p3 .62 .04 .19)}}
 *{box-sizing:border-box}
@@ -10,8 +10,27 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 #priestor canvas{position:absolute;inset:0}
 #priestor p{max-width:30em;margin:24px;text-align:center;text-wrap:balance;font-size:15px}
 
-.pas{position:fixed;inset:0 auto 0 0;width:var(--pas);display:flex;flex-direction:column;padding:var(--hore) 0 calc(var(--dole) + var(--okraj));background:var(--tvar)}
-.pas-znak{height:var(--pas);margin-bottom:var(--okraj);display:grid;place-items:center;flex:none}
+button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+input{-webkit-user-select:text;user-select:text;border:0;color:var(--text);font:inherit}
+@media(pointer:coarse){input{font-size:16px!important}}      /* menšie písmo by tablet pri písaní zväčšil aj s celou stránkou */
+input::placeholder{color:var(--tlm);font-size:13px}
+button:focus-visible,input:focus-visible,.kol:focus-visible{outline:2px solid var(--ikona);outline-offset:-2px;border-radius:9px}
+[hidden]{display:none!important}
+.sklo{position:fixed;border-radius:14px;background:var(--sklo);-webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3)}
+.zn{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2}.zn .p{fill:currentColor;stroke:none}
+.ni{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.5}
+
+/* ── horná lišta */
+.pas{position:fixed;inset:0 0 auto 0;height:calc(var(--pas) + var(--hore));display:flex;align-items:flex-end;padding:0 6px 0 12px;background:var(--tvar);z-index:4}
+.pas>button{position:relative;width:var(--kus);height:var(--pas);flex:none;display:grid;place-items:center;color:var(--ikona)}
+.pas>button svg{position:relative;width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.pas .ciara{fill:none;stroke-width:2.2}
+.pas [data-pas=obrazovka] .ciara{stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
+.pas>button[aria-current]{color:#FFF}
+.pas>button[aria-current]::before{content:"";position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
+.pas>button[aria-pressed=false] svg{opacity:.4}      /* mriežka vypnutá */
+.pas [data-pas=domov]{display:none}
+.pas-znak{width:48px;height:var(--pas);margin-right:14px;display:grid;place-items:center;flex:none}
 .pas-znak path:nth-of-type(1){stroke:var(--ikona)}
 .pas-znak path:nth-of-type(2){stroke:var(--znak)}
 /* svetlé na čiernom vyzerá hrubšie ako čierne na bielom, preto je LN na čiernom o vlások tenšie (17:13 „na čiernom je to také tučko.. rob to narovnako“); posun drží hrany na celých bodoch */
@@ -22,29 +41,90 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas-znak path:nth-of-type(2){transform:translate(var(--p,0px))}
 .pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
 .pas-medzera{flex:1}
-.pas-svetlo{position:absolute;left:0;width:var(--pas);height:var(--kus);transition:top .28s cubic-bezier(.3,.7,.2,1)}
-.pas-svetlo::before{content:"";position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
-.pas button{position:relative;width:var(--pas);height:var(--kus);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
-.pas button.nad,.pas button:focus-visible,.pas button[aria-current],.pas button[aria-pressed=true]{color:var(--text)}
-.pas button[aria-current]{color:var(--znak)}
-.pas-svetlo~button[aria-current]{color:#FFF}      /* biela len spolu s krúžkom: bez neho by ju na bielom páse nebolo vidno (tablet 25. 12. 17:19) */
-.pas button:focus-visible{outline:2px solid var(--ikona);outline-offset:-8px;border-radius:16px}
-.pas button svg{width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
-.pas button .ciara{fill:none;stroke-width:2.2}
-.pas [data-pas=obrazovka] .ciara{stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
-.pas span{position:absolute;left:calc(100% + 18px);top:50%;transform:translateY(-50%);white-space:nowrap;color:var(--text);opacity:0;pointer-events:none;transition:opacity .12s}
-.pas button.nad span,.pas button:focus-visible span{opacity:1}
-.pas button[aria-pressed=false] svg{opacity:.4}      /* mriežka vypnutá */
-.pas button.tuk span{animation:pas-nazov 1.5s}
-@keyframes pas-nazov{8%,70%{opacity:1}}
-@media(max-height:580px){:root{--pas:52px;--kus:44px}}
-@media(prefers-reduced-motion:reduce){.pas *{transition:none}}
-.pohlady{--n:0;position:fixed;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(8px + var(--dole));display:grid;grid-template-columns:repeat(3,72px);-webkit-user-select:none;user-select:none}
-.pohlady button{height:48px;padding:0;border:0;background:none;color:var(--ikona);opacity:.5;font:500 14px/1 Geist,system-ui,sans-serif;cursor:pointer;transition:opacity .15s}
-.pohlady button:hover{opacity:.8}
-.pohlady button[aria-current]{opacity:1;font-weight:650}
-.pohlady button:focus-visible{outline:2px solid var(--znak);outline-offset:-6px;border-radius:10px}
-.pohlady i{position:absolute;left:24px;top:4px;width:24px;height:2px;background:var(--znak);transform:translateX(calc(var(--n) * 72px));transition:transform .28s cubic-bezier(.3,.7,.2,1)}
-.list{position:fixed;inset:0 0 0 var(--pas);display:grid;place-items:center;background:var(--plocha)}
-.list[hidden]{display:none}
-.list::before{content:"";width:min(76vw,calc((100vh - 140px)*1.414));aspect-ratio:1.414;background:#FFF}
+.nazvy{display:flex;align-items:center;margin-left:14px;flex:none}
+.nazvy button{position:relative;height:var(--pas);padding:0 clamp(8px,.72vw,14px);white-space:nowrap;color:var(--popis)}
+.nazvy button:hover,.nazvy button[aria-current]{color:var(--text)}
+.nazvy button[aria-current]::after{content:"";position:absolute;left:calc(50% - 11px);bottom:7px;width:22px;height:2px;background:var(--znak)}
+.nazvy hr{width:1px;height:20px;margin:0 clamp(4px,.5vw,10px);border:0;background:var(--ciarka)}
+.prikaz{position:relative;flex:0 1 236px;min-width:130px;margin:0 10px 8px}
+.prikaz>.zn{position:absolute;left:10px;top:7px;width:18px;height:18px;color:var(--tlm);stroke-width:1.8;pointer-events:none}
+.prikaz input{width:100%;height:32px;padding:0 14px 0 34px;border-radius:16px;background:var(--plocha)}
+.prikaz input:focus-visible{outline:1px solid var(--ciarka);outline-offset:0;border-radius:16px}
+.navrhy{position:absolute;right:0;top:44px;width:272px;padding:6px;background:var(--husto)}
+.navrhy button,.nas{display:flex;align-items:center;gap:12px;width:100%;height:38px;padding:0 12px;border-radius:9px;white-space:nowrap;color:var(--popis)}
+.navrhy button:hover,.navrhy .prvy,.nas:hover{background:var(--dotyk);color:var(--text)}
+.navrhy p{margin:10px 12px;color:var(--tlm)}
+
+/* ── kruh a stĺpec nástrojov */
+.kruh{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + var(--dole));width:176px;height:176px;pointer-events:none;z-index:4}
+.kruh>svg{display:block;width:176px;height:176px;overflow:visible}
+.kruh g[data-cast]{pointer-events:auto;cursor:pointer;outline:0;color:var(--popis)}
+.kruh .v{fill:var(--tvar);transition:fill .15s}
+.kruh .o{fill:none;stroke:var(--znak);stroke-width:2;visibility:hidden}
+.kruh text{font:500 11.5px Geist,system-ui,sans-serif;text-anchor:middle;fill:currentColor}
+.kruh g:hover>.v,.kruh g:focus-visible>.v,.kruh g[aria-expanded=true]>.v{fill:var(--vys)}
+.kruh g[aria-expanded=true]{color:var(--text)}.kruh g[aria-expanded=true] text{font-weight:650}.kruh g[aria-expanded=true]>.o{visibility:visible}
+.stred{pointer-events:auto;position:absolute;left:58px;top:58px;width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--tvar);color:var(--ikona)}
+.stred:focus-visible{border-radius:50%}.stred .zn{width:20px;height:20px}
+.stred.kresli{background:linear-gradient(var(--zapnute),var(--zapnute2));color:#FFF}
+.stlpec{left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(196px + var(--dole));width:160px;padding:6px;background:var(--husto);max-height:calc(100vh - 252px);max-height:calc(100dvh - 252px - var(--hore) - var(--dole));overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
+.stlpec>div+div{margin-top:5px;border-top:1px solid var(--ciarka);padding-top:5px}
+.nas{padding:0 0 0 12px}.nas[aria-current]{color:var(--text);font-weight:650}.nas[aria-current] .ni{color:var(--znak)}
+
+/* ── spodná lišta */
+.listy{position:fixed;left:calc(200px + env(safe-area-inset-left,0px));right:calc(218px + env(safe-area-inset-right,0px));bottom:calc(12px + var(--dole));z-index:3}
+.volby{position:relative;height:48px;display:flex;align-items:center;gap:14px;padding:0 10px 0 8px;overflow:hidden;border-radius:16px;background:var(--slabo);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.volby>div{position:relative;flex:none;min-height:44px;display:grid;place-items:center}
+.volby>.vk{flex:1;min-width:150px}.vk b{white-space:nowrap;font-size:14px;font-weight:650}.vp{width:60px}.volby>.pom{width:160px;display:flex}
+.vd:first-child{padding-left:12px}.vd b{font-size:14px;font-weight:650;white-space:nowrap}.volby>.vd:has(b){display:flex;gap:18px}.rada{color:var(--popis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vyb{position:relative;height:44px;display:flex;align-items:center;padding:0 28px;font-weight:650;white-space:nowrap}
+.vyb span{display:grid;justify-items:center}.vyb i{grid-area:1/1;font-style:normal}.vyb i[aria-hidden]{visibility:hidden}
+.vyb .zn{position:absolute;right:7px;top:calc(50% - 8px);width:16px;height:16px;color:var(--popis);transition:transform .15s}.vyb[aria-expanded=true] .zn{transform:rotate(180deg)}
+.vm.dalej::after{content:"";position:absolute;right:-7px;top:15px;width:1px;height:18px;background:var(--ciarka)}
+.sk{grid-area:1/1;justify-self:start;display:flex}.sk[aria-hidden]{visibility:hidden}
+.sk button{position:relative;height:44px;padding:0 9px;white-space:nowrap;opacity:.5;transition:opacity .15s}
+.sk button[data-t]::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:650}
+.sk button:hover{opacity:.85}.sk button[aria-current]{opacity:1;font-weight:650}
+.sk button[aria-current]::before{content:"";position:absolute;left:calc(50% - 10px);bottom:3px;width:20px;height:2px;background:var(--znak)}
+.sk .obr{width:34px;padding:0;display:grid;place-items:center}.obr svg{width:26px;height:20px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.obr .srafa{stroke-width:.9}.obr .p{fill:currentColor;stroke:none}
+.zoz{position:absolute;bottom:54px;padding:6px;transform:translateX(-50%);display:grid;background:var(--husto);max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
+.zoz button{position:relative;height:40px;padding:0 22px;border-radius:9px;white-space:nowrap;color:var(--popis)}.zoz button:hover{background:var(--dotyk);color:var(--text)}
+.zoz button[aria-current]{color:var(--text);font-weight:650}.zoz button[aria-current]::after{content:"";position:absolute;left:calc(50% - 10px);bottom:5px;width:20px;height:2px;background:var(--znak)}
+.kol{--z:0px;position:relative;width:100%;height:44px;overflow:hidden;cursor:grab;touch-action:none;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.kol.pevne{-webkit-mask:none;mask:none;cursor:pointer}.kol.tah{cursor:grabbing}
+.kol>div{position:absolute;left:50%;top:0;height:44px;display:flex;transition:transform .22s cubic-bezier(.3,.7,.2,1)}.kol.tah>div{transition:none}
+.kol span{position:relative;flex:none;height:44px;display:grid;place-items:center;padding-bottom:12px;color:var(--popis);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kol span.on{color:var(--text);font-weight:650;font-size:14px}
+.kol span::after{content:"";position:absolute;left:0;right:0;bottom:5px;height:6px;background:repeating-linear-gradient(90deg,var(--ciarka) 0 1px,transparent 1px 20%)}
+.kol::after{content:"";position:absolute;left:calc(50% - 1px);bottom:2px;width:2px;height:12px;background:var(--znak);transform:translateX(var(--z))}.kol.plyn::after{transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+.kol input{position:absolute;left:50%;top:1px;height:28px;border-radius:8px;background:var(--tvar);font-weight:650;text-align:center;z-index:1}
+.drz{width:60px;height:44px;display:grid;place-items:center}.drz svg{width:55px;height:40px;display:block}
+.drz .t{fill:var(--dotyk)}.drz .c{fill:none;stroke:var(--tlm);stroke-width:1.5}.drz .on{fill:none;stroke:var(--znak);stroke-width:2.5}.drz circle{fill:var(--tlm)}.drz .zap{fill:var(--znak)}.drz .kl{fill:transparent;cursor:pointer}
+.pom button{width:40px;height:44px;display:grid;place-items:center;opacity:.32}.pom button[aria-pressed=true]{opacity:1}
+
+/* ── pravý okraj a panely: všetky rovnako veľké, v strede výšky ako ikony */
+:root{--pv:min(440px,calc(100vh - 256px))}
+.kraj{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));top:calc(50% - 188px);top:round(down,calc(50% - 188px),1px);display:grid;z-index:3}
+.kraj button{width:44px;height:44px;display:grid;place-items:center;opacity:.5}.kraj .zn{width:19px;height:19px}
+.kraj button:hover{opacity:.8}.kraj button:disabled{opacity:.22;cursor:default}.kraj button[aria-pressed=true]{opacity:1;color:var(--znak)}
+.kraj hr{height:12px;border:0;margin:0}
+.panel{width:272px;height:var(--pv);top:calc(50% - var(--pv)/2);top:round(down,min(calc(50% - var(--pv)/2),calc(100% - 200px - var(--pv))),1px);padding:4px 8px 10px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;z-index:3}
+.panel.vlavo{left:calc(12px + env(safe-area-inset-left,0px))}.panel.vpravo{right:calc(64px + env(safe-area-inset-right,0px))}
+.panel h2{height:44px;margin:0;padding:0 10px;display:flex;align-items:center;font-size:13px;font-weight:650}.panel p{margin:8px 10px;color:var(--tlm)}
+.panel .riadok{width:100%;height:38px;padding:0 10px;border-radius:9px;text-align:left}.panel .riadok:hover{background:var(--dotyk)}
+.panel input{width:100%;height:36px;margin-bottom:4px;padding:0 10px;border-radius:9px;background:var(--dotyk)}
+.pozn{display:flex;align-items:center;min-height:44px;padding:6px 0 6px 10px;gap:6px}.pozn span{flex:1;overflow-wrap:anywhere}.pozn button{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--tlm)}.pozn .zn{width:14px;height:14px}
+
+/* ── pohľady a report */
+.pohlady{--n:0;position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(12px + var(--dole));display:grid;grid-template-columns:repeat(3,62px);z-index:3}
+.pohlady button{height:48px;opacity:.5;transition:opacity .15s}.pohlady button:hover{opacity:.8}.pohlady button[aria-current]{opacity:1;font-weight:650}
+.pohlady i{position:absolute;left:20px;top:4px;width:22px;height:2px;background:var(--znak);transform:translateX(calc(var(--n)*62px));transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+.list{position:fixed;inset:calc(var(--pas) + var(--hore)) 0 0 0;display:grid;place-items:center;background:var(--plocha)}
+.list::before{content:"";height:min(62%,520px);margin-top:-110px;aspect-ratio:1.414;background:#FFF}
+
+/* ── menšie okno: názvy idú pod domček, spodná lišta má dva riadky; tablet nastojato: pohľady sú nad ňou */
+@media(max-width:1380px){.nazvy{display:none}.pas [data-pas=domov]{display:grid}}
+@media(max-width:1420px){.volby{height:92px;flex-wrap:wrap;align-content:center;row-gap:0}.volby>.vd{flex:1 0 calc(100% - 220px);justify-items:start}.volby>.vk{flex:1 0 200px}.volby>div:empty{display:none}.zoz{bottom:98px}.pohlady{bottom:calc(34px + var(--dole))}}
+@media(max-width:1300px){.volby{padding:0 8px 0 10px;gap:10px;row-gap:0}.volby>.pom{width:148px}.pom button{width:37px}.sk button{padding:0 7px}}
+@media(max-width:900px){.vyb{padding:0 22px}.listy{left:196px;right:8px}.pohlady{bottom:calc(110px + var(--dole))}.volby>.vk{min-width:110px}.volby{gap:6px;padding:0 6px;row-gap:0}.volby>.pom{width:116px}.pom button{width:29px}.sk button{padding:0 3.5px;font-size:12px}.sk .obr{width:21px}.obr svg{width:20px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

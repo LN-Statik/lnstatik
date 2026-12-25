@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Nové prostredie bez prihlásenia: stránka nesmie nikam nič poslať (connect-src 'none'); kód je v app/priestor/ -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-flxoxXH6OqOfquJky53yJCbL+saA0gwtWEVf77PrEdc='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-kl33+PPA5CGC3IBWM5JMY9KV48YN2+rMDtBHW62TQfQ='; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>LNStatik</title>
@@ -12,12 +12,19 @@
 <link rel="icon" href="../icons/favicon.png">
 <link rel="stylesheet" href="../vendor/fonts/fonts.css">
 <!-- predcitanie: node tools/predcitanie.mjs -->
-<link rel="stylesheet" href="../app/priestor/priestor.css?v=b336488ffd">
-<script type="importmap">{"imports":{"../app/priestor/ikony.js":"../app/priestor/ikony.js?v=414529946b","../app/priestor/pas.js":"../app/priestor/pas.js?v=6685b81b21","../app/priestor/pohlady.js":"../app/priestor/pohlady.js?v=f3ffd49eca","../app/priestor/priestor.js":"../app/priestor/priestor.js?v=35c2e4c868","../app/priestor/zem.js":"../app/priestor/zem.js?v=2a44107fcc","../app/spolocne/plynule.js":"../app/spolocne/plynule.js?v=d1ea3089d5","../app/spolocne/ui.js":"../app/spolocne/ui.js?v=9588b97b01","../app/vendor/RoomEnvironment.js":"../app/vendor/RoomEnvironment.js?v=625d0d8ac8","../app/vendor/ciary/LineMaterial.js":"../app/vendor/ciary/LineMaterial.js?v=cb7f217c73","../app/vendor/ciary/LineSegments2.js":"../app/vendor/ciary/LineSegments2.js?v=805dde3a37","../app/vendor/ciary/LineSegmentsGeometry.js":"../app/vendor/ciary/LineSegmentsGeometry.js?v=c78f83cff8","../app/vendor/three.module.min.js":"../app/vendor/three.module.min.js?v=08fd7545d1","../app/zakazka/ciary.js":"../app/zakazka/ciary.js?v=3e7cf3556b","../app/zakazka/koliesko.js":"../app/zakazka/koliesko.js?v=3b7d2a4e28","../app/zakazka/materialy.js":"../app/zakazka/materialy.js?v=946a9430a8","../app/zakazka/medze.js":"../app/zakazka/medze.js?v=5dace3c721","../app/zakazka/okolie.js":"../app/zakazka/okolie.js?v=91c0d515d5","../app/zakazka/prsty.js":"../app/zakazka/prsty.js?v=921de30172","../app/zakazka/scena.js":"../app/zakazka/scena.js?v=e565d517f9"}}</script>
-<link rel="modulepreload" href="../app/priestor/ikony.js?v=414529946b">
-<link rel="modulepreload" href="../app/priestor/pas.js?v=6685b81b21">
-<link rel="modulepreload" href="../app/priestor/pohlady.js?v=f3ffd49eca">
-<link rel="modulepreload" href="../app/priestor/priestor.js?v=35c2e4c868">
+<link rel="stylesheet" href="../app/priestor/priestor.css?v=d063e5f9d2">
+<script type="importmap">{"imports":{"../app/priestor/horna.js":"../app/priestor/horna.js?v=943fef3e85","../app/priestor/ikony.js":"../app/priestor/ikony.js?v=88cc836f97","../app/priestor/koliesko.js":"../app/priestor/koliesko.js?v=76c591d24b","../app/priestor/kruh.js":"../app/priestor/kruh.js?v=a0bcefc08e","../app/priestor/lista.js":"../app/priestor/lista.js?v=5501b1d9e8","../app/priestor/nastroje.js":"../app/priestor/nastroje.js?v=e5b25cc4f2","../app/priestor/obrazky.js":"../app/priestor/obrazky.js?v=de8d34405a","../app/priestor/panely.js":"../app/priestor/panely.js?v=ac0f255d10","../app/priestor/pohlady.js":"../app/priestor/pohlady.js?v=041babab97","../app/priestor/priestor.js":"../app/priestor/priestor.js?v=b1f022499b","../app/priestor/volba.js":"../app/priestor/volba.js?v=e571453f50","../app/priestor/zem.js":"../app/priestor/zem.js?v=2a44107fcc","../app/spolocne/plynule.js":"../app/spolocne/plynule.js?v=d1ea3089d5","../app/spolocne/ui.js":"../app/spolocne/ui.js?v=9588b97b01","../app/vendor/RoomEnvironment.js":"../app/vendor/RoomEnvironment.js?v=625d0d8ac8","../app/vendor/ciary/LineMaterial.js":"../app/vendor/ciary/LineMaterial.js?v=cb7f217c73","../app/vendor/ciary/LineSegments2.js":"../app/vendor/ciary/LineSegments2.js?v=805dde3a37","../app/vendor/ciary/LineSegmentsGeometry.js":"../app/vendor/ciary/LineSegmentsGeometry.js?v=c78f83cff8","../app/vendor/three.module.min.js":"../app/vendor/three.module.min.js?v=08fd7545d1","../app/zakazka/ciary.js":"../app/zakazka/ciary.js?v=3e7cf3556b","../app/zakazka/koliesko.js":"../app/zakazka/koliesko.js?v=3b7d2a4e28","../app/zakazka/materialy.js":"../app/zakazka/materialy.js?v=946a9430a8","../app/zakazka/medze.js":"../app/zakazka/medze.js?v=5dace3c721","../app/zakazka/okolie.js":"../app/zakazka/okolie.js?v=91c0d515d5","../app/zakazka/prsty.js":"../app/zakazka/prsty.js?v=921de30172","../app/zakazka/scena.js":"../app/zakazka/scena.js?v=e565d517f9"}}</script>
+<link rel="modulepreload" href="../app/priestor/horna.js?v=943fef3e85">
+<link rel="modulepreload" href="../app/priestor/ikony.js?v=88cc836f97">
+<link rel="modulepreload" href="../app/priestor/koliesko.js?v=76c591d24b">
+<link rel="modulepreload" href="../app/priestor/kruh.js?v=a0bcefc08e">
+<link rel="modulepreload" href="../app/priestor/lista.js?v=5501b1d9e8">
+<link rel="modulepreload" href="../app/priestor/nastroje.js?v=e5b25cc4f2">
+<link rel="modulepreload" href="../app/priestor/obrazky.js?v=de8d34405a">
+<link rel="modulepreload" href="../app/priestor/panely.js?v=ac0f255d10">
+<link rel="modulepreload" href="../app/priestor/pohlady.js?v=041babab97">
+<link rel="modulepreload" href="../app/priestor/priestor.js?v=b1f022499b">
+<link rel="modulepreload" href="../app/priestor/volba.js?v=e571453f50">
 <link rel="modulepreload" href="../app/priestor/zem.js?v=2a44107fcc">
 <link rel="modulepreload" href="../app/spolocne/plynule.js?v=d1ea3089d5">
 <link rel="modulepreload" href="../app/spolocne/ui.js?v=9588b97b01">
@@ -33,7 +40,7 @@
 <link rel="modulepreload" href="../app/zakazka/okolie.js?v=91c0d515d5">
 <link rel="modulepreload" href="../app/zakazka/prsty.js?v=921de30172">
 <link rel="modulepreload" href="../app/zakazka/scena.js?v=e565d517f9">
-<script type="module" src="../app/priestor/priestor.js?v=35c2e4c868"></script>
+<script type="module" src="../app/priestor/priestor.js?v=b1f022499b"></script>
 <!-- /predcitanie -->
 </head>
 <body>

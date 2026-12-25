@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 19:57 – Nové prostredie (test): horná lišta s názvami a príkazom, kruh s nástrojmi vľavo dole, lišta nástroja vedľa 3D, pravý okraj a panely, Report namiesto Výkres
+- app/priestor/: nové volba, nastroje, horna, kruh, lista, koliesko, panely, obrazky; zmenené priestor, pohlady, ikony, priestor.css; zrušený pas. Dotýka sa len /test, ostrej appky nie.
+
 ## 2026-12-25 17:43 – Nové prostredie: ikona mriežky E – bodky pri pohľade zboku
 - app/priestor/ikony.js, test/index.html; ostrej appky sa netýka
 
@@ -624,10 +627,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/pravy.js`
 - `app/zakazka/uchopy.js`
 - `app/zakazka/uchopyStrechy.js`
-
-## 2026-12-21 17:18 – Kontrola prenikania telies (teleso v telese = chyba): červené hrany + dôvod v pravom paneli; telesá modelu z jedného vlastníka (kolizie.js)
-- `app/model/kolizie.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/materialy.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/pravy.js`
