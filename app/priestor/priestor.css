@@ -1,8 +1,8 @@
 /* Nové prostredie – vlastník: app/priestor/. Matná tmavá bez obrysov: priestor (odtiene v zem.js) aj pás; farbu má len to, čo je zapnuté (príjemná bordová). */
-:root{color-scheme:dark;--plocha:#0B0B0C;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#D42A52;}
+:root{color-scheme:dark;--plocha:#0B0B0C;--pas:64px;--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#B0163F;--zapnute:#A5133B;--zapnute2:#850B2C}
 :root[data-vzhlad=svetly]{color-scheme:light;--plocha:#EBEBEB;--tvar:#FFF;--text:#000;--ikona:#111;--znak:#A5133B}
 /* displej so širším rozsahom farieb (jeho monitor aj tablet): tá istá bordová naozaj sýta, inak vyzerá vybledlá */
-@media(color-gamut:p3){:root{--znak:color(display-p3 .86 .1 .28)}:root[data-vzhlad=svetly]{--znak:color(display-p3 .62 .04 .19)}}
+@media(color-gamut:p3){:root{--zapnute:color(display-p3 .66 .04 .2);--zapnute2:color(display-p3 .52 .02 .15);--znak:color(display-p3 .66 .05 .21)}:root[data-vzhlad=svetly]{--znak:color(display-p3 .62 .04 .19)}}
 *{box-sizing:border-box}
 html{touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}      /* na tablete sa hýbe len priestor, nikdy nie stránka */
 html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:var(--plocha);color:var(--text);font:500 13px/1.4 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -22,9 +22,12 @@ html,body{height:100%;margin:0;overflow:hidden;-webkit-user-select:none;user-sel
 .pas-znak path:nth-of-type(2){transform:translate(var(--p,0px))}
 .pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
 .pas-medzera{flex:1}
+.pas-svetlo{position:absolute;left:0;width:var(--pas);height:var(--pas);transition:top .28s cubic-bezier(.3,.7,.2,1)}
+.pas-svetlo::before{content:"";position:absolute;inset:15px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
 .pas button{position:relative;width:var(--pas);height:var(--pas);flex:none;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--ikona);font:inherit;cursor:pointer;transition:color .15s}
 .pas button.nad,.pas button:focus-visible,.pas button[aria-current],.pas button[aria-pressed=true]{color:var(--text)}
 .pas button[aria-current]{color:var(--znak)}
+.pas-svetlo~button[aria-current]{color:#FFF}      /* biela len spolu s krúžkom: bez neho by ju na bielom páse nebolo vidno (tablet 25. 12. 17:19) */
 .pas button:focus-visible{outline:2px solid var(--ikona);outline-offset:-8px;border-radius:16px}
 .pas button svg{width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
 .pas button .ciara{fill:none;stroke-width:2.2}

@@ -9,7 +9,7 @@ import {POMER} from '../zakazka/materialy.js';
 
 // dva vzhľady: odtiene (osi sú hlboké sýte farby – rubínová, smaragdová, zafírová; na svetlej tmavšie), o koľko sú rohy okna tmavšie a ako veľmi vidno bodky (0 – 1)
 const VZHLAD = {
-  tmavy: {uHore: '#050505', uObzor: '#0B0B0C', uZem: '#151516', uBodka: '#FFFFFF', uOsX: '#D5164A', uOsY: '#0FA577', uOsZ: '#3A63F5', rohy: 0.3, siet: 0.2},
+  tmavy: {uHore: '#050505', uObzor: '#0B0B0C', uZem: '#151516', uBodka: '#FFFFFF', uOsX: '#B81743', uOsY: '#0FA577', uOsZ: '#3A63F5', rohy: 0.3, siet: 0.2},
   svetly: {uHore: '#F0F0F0', uObzor: '#EEEEEE', uZem: '#E9E9E9', uBodka: '#000000', uOsX: '#A5133B', uOsY: '#0A7D5A', uOsZ: '#1E44C8', rohy: 0.04, siet: 0.24}};
 const FARBY = ['uHore', 'uObzor', 'uZem', 'uBodka', 'uOsX', 'uOsY', 'uOsZ'], DLZKA = 46;      // px: dĺžka čiarok v 0, 0, 0
 const SVETLO = 30;      // m: ako ďaleko od stredu je zem najsvetlejšia; z väčšej diaľky rastie s pohľadom, aby z nej nikdy nebol fľak
