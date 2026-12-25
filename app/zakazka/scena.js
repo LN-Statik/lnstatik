@@ -3,7 +3,7 @@
 //   2D: pohľad zhora · ľavé ťahanie = výberové okno · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 // Vzhľad ako v starej appke: tmavé pozadie (kreslí ho stránka), jemná sieť 1 m, osi X / Y / Z v počiatku.
-// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box, {zem (objekt namiesto siete 1 m – priestor/zem.js), naklon (rad, pohľad pri otvorení)}) → {pohlad, mriezka, domov, zrus,
+// Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box, {zem (objekt namiesto siete 1 m – priestor/zem.js), naklon (rad, pohľad pri otvorení), dotyk (pohľad prstami na tablete – prsty.js), osi (vzhľad osí X, Y, Z – ciary.js)}) → {pohlad, mriezka, domov, zrus,
 //   vrstva (skupina pre model, m), kresli(), naKreslenie(f), naKlik(f), naStlacenie(f), naTahanie(f), naKoliesko(f), naPravyKlik(f), naDvojklikKolieska(f), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), luc(ev) → {o, d} (lúč pod kurzorom v mm), naObrazovku(v), premietac() (to isté pre veľa bodov), oko() → [x, y, z] (kamera 3D v mm), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
@@ -12,6 +12,7 @@ import {druhKolieska, ctrlDrzany} from './koliesko.js';
 import {hlbkyVOkoli} from './okolie.js';
 import {OKRAJ, ODDIALENIE, drz, medzeModelu} from './medze.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
+import {prsty} from './prsty.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 
 const FOV = 35, BLIZKO = 0.05, KLIK_PX = 4, RYCHLY_PX = 14, RYCHLY_MS = 250, DVOJKLIK_MS = 400, NAJVIAC_MS = 45;      // stlačenie a pustenie do 4 px = klik (nástroj); ďalej až otáčanie / posun – klik nič nepootočí. Pri rýchlej práci sa myš počas kliku pohne viac: do 14 px a 0,25 s je to stále klik, a to v mieste stlačenia. Dva kliky kolieskom do 0,4 s = dvojklik
@@ -22,7 +23,7 @@ const bezKarty = r => { const g = r.getContext(), e = g.getExtension('WEBGL_debu
 // sieť 1 m je pozadie: nakreslí sa prvá a do hĺbky sa nezapíše, takže ju každé teleso prekryje – cez dosku ani cez základy nikdy nepresvitá (vlastné miešanie = medzi nepriesvitnými, tie sa kreslia skôr)
 function siet1m() { const s = new THREE.GridHelper(60, 60, 0x3C4046, 0x2C2F34); s.rotation.x = Math.PI / 2; Object.assign(s.material, {blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, opacity: 0.22, depthWrite: false}); s.renderOrder = -1; return s; }
 
-export function scena(box, {zem = null, naklon = 0.62} = {}) {
+export function scena(box, {zem = null, naklon = 0.62, dotyk = false, osi = [{color: 0xE0605A}, {color: 0x7BC86C}, {color: 0x5B9BFF}]} = {}) {
   const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
   r.setPixelRatio(POMER); r.setClearColor(0x000000, 0); box.append(r.domElement);
   const sc = new THREE.Scene();
@@ -34,7 +35,7 @@ export function scena(box, {zem = null, naklon = 0.62} = {}) {
 
   // sieť a osi v počiatku (0, 0, 0)
   const siet = zem || siet1m(); sc.add(siet);
-  for (const [x, y, z, f] of [[1, 0, 0, 0xE0605A], [0, 1, 0, 0x7BC86C], [0, 0, 1, 0x5B9BFF]]) sc.add(useckyNaPloche([0, 0, 0.001, x, y, z + 0.001], farbaCiary({color: f})));
+  osi.forEach((o, i) => sc.add(useckyNaPloche([0, 0, 0.001, +(i === 0), +(i === 1), +(i === 2) + 0.001], farbaCiary(o))));
 
   // stav pohľadu: spoločný stred (cieľ); 3D = vzdialenosť a uhly, 2D = metre na pixel
   const ZACIATOK = {vzd: 30, azim: -Math.PI * 0.62, elev: naklon, mpp: 0.03};      // pohľad pri otvorení a „celý pohľad“ (kým nie je model, na ktorý sa dá zarovnať)
@@ -76,19 +77,19 @@ export function scena(box, {zem = null, naklon = 0.62} = {}) {
 
   // ovládanie myšou
   let tah = null, stlacenie = () => null, tahanie = () => {}, dvojklikKolieska = () => {}, stredne = 0, kolieskoVolby = () => false, sk = 0, klik = () => {}, pravyKlik = () => {}, pohyb = () => {}, okno = () => {};
-  const el = r.domElement;
+  const el = r.domElement, prst = ev => dotyk && ev.pointerType === 'touch';      // prsty majú vlastné pohyby (prsty.js), pero a myš idú tadiaľto
   el.addEventListener('contextmenu', ev => ev.preventDefault());
   // dvojklik kolieskom = celý pohľad (21. 12. používateľ); stredné tlačidlo prehliadač inak nepoužije (posúvanie stránky)
   // klik, ktorý platí už stlačením, môže otvoriť políčko – prehliadač mu nesmie zobrať kurzor
   el.addEventListener('mousedown', ev => { if (ev.button === 1 || (tah && tah.rezim === 'hned')) ev.preventDefault(); });
-  el.addEventListener('pointerdown', ev => { if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {zmysel: Math.cos(elev) < 0 ? -1 : 1, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0 && !(ev.ctrlKey || ev.metaKey), okno: ev.button === 0 && (pohlad === '2d' || ev.ctrlKey || ev.metaKey), stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button, hlbka: hlbkaPod(ev), ev, cas: performance.now(), rezim: ev.button === 0 ? stlacenie(ev) : null}; if (tah.rezim === 'hned') klik(ev); });      // 2D: pravé = len klik
+  el.addEventListener('pointerdown', ev => { if (prst(ev)) return; if (ev.button === 1) { const t = performance.now(); if (t - stredne < DVOJKLIK_MS) { stredne = 0; dvojklikKolieska(); } else stredne = t; } el.setPointerCapture(ev.pointerId); tah = {zmysel: Math.cos(elev) < 0 ? -1 : 1, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, otacaj: pohlad === '3d' && ev.button === 0 && !(ev.ctrlKey || ev.metaKey), okno: ev.button === 0 && (pohlad === '2d' || ev.ctrlKey || ev.metaKey), stoji: pohlad === '2d' && ev.button === 2, tlacidlo: ev.button, hlbka: hlbkaPod(ev), ev, cas: performance.now(), rezim: ev.button === 0 ? stlacenie(ev) : null}; if (tah.rezim === 'hned') klik(ev); });      // 2D: pravé = len klik
   el.addEventListener('pointermove', ev => {
-    if (!tah || tah.rezim === 'hned') { pohyb(ev); return; } if (!tah.zacal) { const d = Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0); if (d <= KLIK_PX || (tah.tlacidlo !== 1 && d <= RYCHLY_PX && performance.now() - tah.cas < RYCHLY_MS)) return; tah.zacal = true; if (tah.rezim === 'tahaj') tahanie('zaciatok', tah.ev); }
+    if (prst(ev)) return; if (!tah || tah.rezim === 'hned') { pohyb(ev); return; } if (!tah.zacal) { const d = Math.hypot(ev.clientX - tah.x0, ev.clientY - tah.y0); if (d <= KLIK_PX || (tah.tlacidlo !== 1 && d <= RYCHLY_PX && performance.now() - tah.cas < RYCHLY_MS)) return; tah.zacal = true; if (tah.rezim === 'tahaj') tahanie('zaciatok', tah.ev); }
     if (tah.rezim === 'tahaj') { pohyb(ev); return; }
     const dx = ev.clientX - tah.x, dy = ev.clientY - tah.y; tah.x = ev.clientX; tah.y = ev.clientY;
     const r0 = el.getBoundingClientRect(), obd = () => [tah.x0 - r0.left, tah.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top];
     if (tah.okno) { okno('pohyb', obd(), ev); return; } if (tah.stoji) return;
-    if (tah.otacaj) { if (!tah.os) tah.os = osOtacania({clientX: tah.x0, clientY: tah.y0}); azim -= dx * 0.006 * tah.zmysel; elev += dy * 0.006; drzOs(tah.os); kresli(); }
+    if (tah.otacaj) { if (!tah.os) tah.os = osOtacania({clientX: tah.x0, clientY: tah.y0}); otoc(tah, dx, dy); }
     else posun(dx, dy, tah.hlbka);
   });
   // medze modelu sa pri ťahaní nemenia – stačí ich zistiť občas
@@ -98,7 +99,9 @@ export function scena(box, {zem = null, naklon = 0.62} = {}) {
   const osi3 = () => { const o = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; nastavKameru(); k3.matrixWorld.extractBasis(...o); return o; };
   const VIDNO = 1.35;      // roh modelu tesne za okrajom obrazu sa ešte ráta – pri otáčaní celého domu sa stred nemení
   function osOtacania(ev) { const m = medze(); nastavKameru(); const cely = m.rohy.every(q => { const p = q.clone().project(k3); return Math.abs(p.x) <= VIDNO && Math.abs(p.y) <= VIDNO && p.z < 1; });
-    const P = cely ? m.stred.clone() : m.box.clampPoint(bodPriblizenia(ev), new THREE.Vector3()), d = ciel.clone().sub(P); return {P, d: osi3().map(o => d.dot(o))}; }
+    return osOkolo(cely ? m.stred.clone() : m.box.clampPoint(bodPriblizenia(ev), new THREE.Vector3())); }
+  function otoc({os, zmysel}, dx, dy) { azim -= dx * 0.006 * zmysel; elev += dy * 0.006; drzOs(os); kresli(); }
+  const osOkolo = P => { const d = ciel.clone().sub(P); return {P, d: osi3().map(o => d.dot(o))}; };
   function drzOs({P, d}) { const o = osi3(); ciel.copy(P); o.forEach((v, i) => ciel.addScaledVector(v, d[i])); }
   // stred pohľadu späť do hĺbky modelu (obraz sa nezmení) – aby prepnutie na 2D a posun prstami neskočili ďaleko
   function ukotvi() { if (pohlad !== '3d') return; const [, , z] = osi3(), H = medze().rohy.map(q => k3.position.clone().sub(q).dot(z)), h = Math.min(Math.max(vzd, 0.3, Math.min(...H)), Math.max(0.3, ...H)); ciel.addScaledVector(z, vzd - h); vzd = h; }
@@ -139,11 +142,20 @@ export function scena(box, {zem = null, naklon = 0.62} = {}) {
     } else { const n = drz(mpp, mpp * f, 0.0005, Math.min(2, najdalej() * 2 * Math.tan(FOV * Math.PI / 360) / vyska)), x = p ? p.x + (ciel.x - p.x) * n / mpp : ciel.x, y = p ? p.y + (ciel.y - p.y) * n / mpp : ciel.y; mpp = n; posun2(x, y); }
     kresli();
   }
+  const naObrazovku = v => { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; };      // px v plátne
+  // dva prsty: bod B, ktorý bol medzi nimi, je po priblížení, otočení aj posune znova presne medzi nimi (x, y); jeden prst otáča, v 2D posúva
+  if (dotyk) prsty(el, {
+    zacni: (x, y) => ({os: pohlad === '3d' ? osOtacania({clientX: x, clientY: y}) : null, zmysel: Math.cos(elev) < 0 ? -1 : 1}), otoc: (O, dx, dy) => { if (O.os) otoc(O, dx, dy); else posun(dx, dy); },
+    chyt(x, y) { PL.zastav(); return bodPriblizenia({clientX: x, clientY: y}); }, klik: ev => klik(ev), dvojtuk: () => dvojklikKolieska(),
+    drz(B, x, y, f, u) {
+      priblizenie(B, f); if (u && pohlad === '3d') { const os = osOkolo(B); azim += Math.sin(elev) < 0 ? -u : u; drzOs(os); }      // zospodu sa krúti opačne
+      const {left, top} = el.getBoundingClientRect(), [a, b] = naObrazovku(B); posun(x - left - a, y - top - b, pohlad === '3d' ? Math.max(0.3, B.clone().sub(k3.position).dot(k3.getWorldDirection(new THREE.Vector3()))) : vzd);
+    }});
   // koliesko myši: plynulé priblíženie (spolocne/plynule.js); bod sa určí pri prvom zárezu, pri pohnutí myši a na polceste k nemu znova
   let dobeh = null;
   const PL = plynule(f => { if (dobeh) priblizenie(pohlad === '3d' ? dobeh.p : podKurzorom(dobeh.ev), f); }, () => { dobeh = null; });
   function kolieskoPlynulo(ev, logf) { if (!dobeh || Math.hypot(ev.clientX - dobeh.ev.clientX, ev.clientY - dobeh.ev.clientY) > 3 || (dobeh.p && k3.position.distanceTo(dobeh.p) < dobeh.d / 2)) { const p = bodPriblizenia(ev); dobeh = {ev, p, d: p ? k3.position.distanceTo(p) : 0}; } PL.pridaj(logf); }
-  const pusti = ev => { if (!tah) return; if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId); const T = tah, pustene = ev.type === 'pointerup'; tah = null; if (T.rezim === 'hned') return;
+  const pusti = ev => { if (!tah || prst(ev)) return; if (el.hasPointerCapture(ev.pointerId)) el.releasePointerCapture(ev.pointerId); const T = tah, pustene = ev.type === 'pointerup'; tah = null; if (T.rezim === 'hned') return;
     if (T.rezim === 'tahaj' && T.zacal) return tahanie(pustene ? 'koniec' : 'zrus', ev);
     if (T.okno && T.zacal) { const r0 = el.getBoundingClientRect(); okno(pustene ? 'koniec' : 'zrus', [T.x0 - r0.left, T.y0 - r0.top, ev.clientX - r0.left, ev.clientY - r0.top], ev); }
     if (pustene && !T.zacal) { if (T.tlacidlo === 0) klik(T.ev); else if (T.tlacidlo === 2) pravyKlik(T.ev); } };      // pravé bez posunu = pravý klik (posun pravým ostáva)
@@ -179,7 +191,7 @@ export function scena(box, {zem = null, naklon = 0.62} = {}) {
     naTahanie(f) { tahanie = f; },
     naKlik(f) { klik = f; }, naKoliesko(f) { kolieskoVolby = f; },      // f('shift' | 'ctrl', 0) → true = koliesko s klávesou patrí kresleniu, f(…, ±1) = krok
     naPravyKlik(f) { pravyKlik = f; }, naDvojklikKolieska(f) { dvojklikKolieska = f; }, naPohyb(f) { pohyb = f; }, naOkno(f) { okno = f; },      // okno(stav 'pohyb' | 'koniec' | 'zrus', [x0, y0, x1, y1] px v plátne, ev)
-    naObrazovku(v) { nastavKameru(); const p = v.clone().project(pohlad === '3d' ? k3 : k2); return [(p.x + 1) / 2 * sirka, (1 - p.y) / 2 * vyska]; },      // px v plátne
+    naObrazovku,
     premietac() { nastavKameru(); const k = pohlad === '3d' ? k3 : k2, e = new THREE.Matrix4().multiplyMatrices(k.projectionMatrix, k.matrixWorldInverse).elements;      // f(x, y, z v mm) → [px, px, hĺbka v m] – na veľa bodov naraz
       return (x, y, z) => { x *= 0.001; y *= 0.001; z *= 0.001; const w = e[3] * x + e[7] * y + e[11] * z + e[15]; return [((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) / 2 * sirka, (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / w) / 2 * vyska, w]; }; },
     oko() { nastavKameru(); return k3.position.toArray().map(v => v * 1000); },

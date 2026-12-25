@@ -30,8 +30,13 @@
 - Posuvník (zvislý): tenký 8 px, bez šípok, tmavý polopriesvitný, pod kurzorom svetlejší – jeden pre celú appku (styl.css).
 
 ## Nové prostredie (25. 12., app.lnstatik.sk/test)
-- Prázdny tmavý priestor cez celé okno: hore takmer čierna, zem o málo svetlejšia a bez hrany sa stráca do tmy. Žiadny text, lišta ani tlačidlo, kým nepovie, čo kam dať.
-- Sieť „iba veľmi jemná, nerušivá“: 1 m, z diaľky 10 a 100 m; čiara je len o kúsok svetlejšia ako zem. V 0, 0, 0 je os (X červená, Y zelená, Z modrá), každé rameno 1 m. Odtiene a jemnosť siete sú hore v `app/priestor/zem.js`, stráži `priestor.test.mjs`.
+- **Cieľ: „vzhľad, čo boli na tých mobilných telefónoch“** (poslal tri obrázky matného tmavého telefónu: „obrazovka takmer splýva s telefónom.. dáva to taký dobrý pocit a wau efekt“). Čím to je, zmerané: podložka a obrazovka majú takmer tú istú neutrálnu sivú (`#363636` a `#383838`, inde `#313131` a `#2D2D2D`), bez rámu a kariet; znaky sú plné a biele, ležia priamo na ploche; farebné je len 0,2 – 5 % obrazu a je to vždy jedna vec; písmo je buď veľké, alebo drobné; veľa prázdna.
+- **Plocho:** „zakrivenie okraju je kvôli telefónu.. ty to tam nemusíš dávať“ – pás ani panely nemajú zakrivený okraj, tieň ani obrys, len vlastný odtieň sivej.
+- **Farby sýte:** „dávaj pekné sýte farby“. Kde farba je, tam je plná a čistá, nikdy zaprášená: zapnuté = rubínová `#EE1C50` → `#C4083E` (sýta podoba vínovej z loga), osi X `#FF2D46`, Y `#22D967`, Z `#2A7DFF`. Bežný stav farbu nemá: ikony `#A9A9A9`, pod kurzorom a zapnuté biele.
+- Priestor cez celé okno: hore `#323232`, zem `#3B3B3B`, rohy o niečo tmavšie. Sieť „iba veľmi jemná, nerušivá“: 1 m, z diaľky 10 a 100 m. V 0, 0, 0 je os, každé rameno 1 m. Hodnoty sú hore v `app/priestor/zem.js`.
+- **Ľavý pás** 64 px, `#383838`, od vrchu po spodok. Poradie ikon podľa jeho obrázka: znak LN, domov, oznámenia, prehľad, správy, dole nastavenia a oko (z toho obrázka sa berie len to, kde čo je – „farby odtiaľ nezober“). Ikony sú plné, z dvoch kusov s rovnakou medzerou (strecha nad domom, srdce pod zvonom). Zapnutá je biela na rubínovom kruhu, kruh sa pri prepnutí presunie; názov sa ukáže vedľa pásu pod kurzorom, po ťuknutí na chvíľu.
+- **Myš, prst aj pero:** „chcem si to skúšať aj na tablete.. aby sa dala používať aj applepen a aj posuny rukou, čo otočenia, nech sú korektné“. Každá nová vec musí ísť všetkými tromi: políčko aspoň 44 px, nič nesmie byť dostupné len prejdením kurzora. Jeden prst otáča, dva posúvajú, približujú a krútia, dvojité ťuknutie vráti pohľad.
+- Ďalšie veci pribudnú, až keď povie, čo kam dať.
 
 ## Ukážky v rozhovore
 - Ukážka je zo skutočných častí appky (ikony z `ikonyK.js`, farby a rozmery zo `styl.css`, 1 : 1 na snímke appky) – ukázať len to, čo sa presne tak spraví (22. 12.).

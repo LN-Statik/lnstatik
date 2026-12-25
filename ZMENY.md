@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 15:56 – nové prostredie: ľavý pás s ikonami, matná sivá ako na telefónoch so sýtou farbou, ovládanie prstami a perom na tablete
+- `app/priestor/pas.js, ikony.js` (nové) → ľavý pás 64 px: znak, domov, oznámenia, prehľad, správy, dole nastavenia a oko (skryje a ukáže sieť); ostatné sa zatiaľ len prepínajú; plné ikony jednej sady
+- `app/priestor/zem.js, priestor.js, priestor.css`, `test/index.html` → neutrálna matná sivá zmeraná na jeho obrázkoch telefónov, bez tieňov a zakrivení; sýta farba len na zapnutej ikone a na osiach
+- `app/zakazka/prsty.js` (nové), `scena.js` → pohľad prstami: jeden otáča, dva posúvajú, približujú a krútia, dvojité ťuknutie = celý pohľad; pero ako ľavé tlačidlo myši, dlaň sa pri ňom neráta; zapína sa voľbou, ostrá appka ju nemá a kreslí bod po bode to isté
+- `CLAUDE.md, DIZAJN.md, RIADENIE.md, STRUKTURA.md`; test `priestor` (pás, farby, prsty, pero)
+
 ## 2026-12-25 14:59 – app.lnstatik.sk/test: stará appka zmazaná, namiesto nej čistý tmavý 3D priestor s veľmi jemnou sieťou a osou v 0, 0, 0, bez prihlásenia
 - `test/` → stará appka odtiaľ úplne preč (60 súborov, 3,3 MB; ostáva len vo vetve `stara-appka`); nová vstupná stránka bez prihlásenia, ktorá sa nevie spojiť so serverom; `sw.js` vypne service worker po starej appke
 - `app/priestor/priestor.js, zem.js, priestor.css` (nové) → prázdny priestor: tá istá scéna a ovládanie ako v appke, vlastná zem s veľmi jemnou sieťou 1 / 10 / 100 m; pridáva sa sem len to, čo povie
@@ -644,8 +650,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/materialy.js`
 - `app/zakazka/scena.js`
-
-## 2026-12-21 12:06 – Úchopy na čiare steny (os / ľavý / pravý líc): konce = rohy líca, stred = stred líca; napísané číslo = dĺžka líca
-- `app/model/upravy.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/uchopy.js`

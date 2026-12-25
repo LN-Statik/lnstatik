@@ -13,7 +13,7 @@ app/
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
   priestor/                 NOVÉ PROSTREDIE od nuly (25. 12., app.lnstatik.sk/test, bez prihlásenia): pridáva sa len to, čo používateľ povie
-    priestor.js             vstup: tá istá scéna ako v appke s vlastnou zemou · zem.js tmavá zem s veľmi jemnou sieťou 1 / 10 / 100 m · priestor.css štýl stránky
+    priestor.js             vstup: tá istá scéna ako v appke s vlastnou zemou · zem.js matná sivá zem s veľmi jemnou sieťou 1 / 10 / 100 m · pas.js ľavý pás s ikonami · ikony.js plné ikony tejto sady · priestor.css štýl stránky
   vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
     vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
     upravyListu.js          úpravy na liste (posun, kópia, zrkadlenie, otočenie, predĺženie, odsadenie) – výpočty spoločné s plochou
@@ -81,6 +81,7 @@ app/
     nastroje.js             zoznam nástrojov: Stavba podľa úrovne (Základy, podlažie, Strecha), Kresba, Úpravy – pre dolnú lištu aj príkazové pole
     prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
+    prsty.js                pohľad prstami na tablete: jeden otáča, dva posúvajú, približujú a krútia; pero = ľavé tlačidlo myši, dlaň sa neráta (zapína voľba dotyk v scena.js, zatiaľ len nové prostredie)
     scena.js                pracovná plocha – jedna scéna (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
@@ -251,7 +252,7 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/telesa.test.mjs      každé drevo je uzavreté teleso s presným objemom (kontrola-telies.mjs – aj po každom kroku diagnostiky) · vykres-prepnutie.test.mjs výkres bez čakania, 3D pohľad sa nepohne · prekrytie-listu.mjs čo sa na liste prekrýva
   test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stoji-na.test.mjs stena a stĺp bez dosky po základ (3D, výkaz, výkresy) · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
-  test/priestor.test.mjs    nové prostredie na /test: prázdne, bez prihlásenia a spojenia, sieť, os, ovládanie
+  test/priestor.test.mjs    nové prostredie na /test: bez prihlásenia a spojenia, sieť, os, ľavý pás, ovládanie myšou, prstami a perom
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
