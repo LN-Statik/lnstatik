@@ -1,13 +1,13 @@
 // Podklad väzby (väzníka aj klasického krovu): čo je na čiare v pôdoryse nad ňou (strecha) a pod ňou (steny, pomúrnice).
 // Vlastník: tento súbor; zvonka VODOROVNE, rozsah, rozsahPasu, obrysNaCiare, usekyStrechy, naCiare, poOkraj, podCiarou(P, u, od, po, opory, k?) → steny a nosníky pod väzbou celé (aj časť za jej koncom a aj tie, na ktorých neleží – do kresby rezu), podklady(prvky, podlazia) → {strechaNad(pdId, P, u, od, po) → {pd, z, r, plochy} | undefined, opory(pdId, všetky?) → [{B, z (vrch), zs (vrch steny), pom, drevena?, nosnik? (id), zd? (jeho spodok), mat?}] (steny, pomúrnice, nosníky; všetky = aj nosníky nižšie ako koruna stien), pd(id)}.
-import {odcitaj, jednotkovy, kolmy, plus, skalar, orez, vObryse} from './rovina.js';
+import {odcitaj, jednotkovy, kolmy, plus, skalar, orez, vObryse, vektorovy} from './rovina.js';
 import {plochyStrechy, presahHrany} from './strecha.js';
 import {telesaStien} from './steny.js';
 import {telesaPom} from './pomurnica.js';
 import {vyskyNosnika} from './nosnik.js';
 import {jeDrevena} from './typSteny.js';
 
-const PRI_DOME = 600;      // mm: koniec väzby najviac toľko od obrysu domu je pri ňom (hrúbka obvodovej steny s rezervou)
+const PRI_DOME = 600, NAPRIEC = 0.1;      // mm: koniec väzby najviac toľko od obrysu domu je pri ňom (hrúbka obvodovej steny s rezervou); sínus uhla, pod ktorým podpera ide už pozdĺž väzby
 export const EPS = 0.5, VODOROVNE = 1e-3;      // sklon rezu strechou, ktorý je ešte vodorovný: pootočený dom má rohy na celé mm, takže väzník pod valbou s ňou nie je presne rovnobežný
 // ── priamka a mnohouholník: rozsah s, kde čiara P + s·u (od0 ≤ s ≤ po0) leží v B (aj nevypuklý – od prvého po posledný bod), alebo null
 export function rozsah(P, u, od0, po0, B) {
@@ -38,8 +38,8 @@ export function usekyStrechy(P, u, od0, po0, plochy, kde = null) {
   }
   kusy.sort((A, B) => B[B.length - 1][1] - B[0][0] - A[A.length - 1][1] + A[0][0]); return kde != null && kusy.find(K => K[0][0] <= kde + EPS && K[K.length - 1][1] >= kde - EPS) || kusy[0] || null;
 }
-// podpora na čiare väzby (k > 0: pod pásom širokým 2·k): s0…s1 = miesto uloženia, w0…w1 = stena pod ním; null = čiara cez ňu nejde
-export function naCiare(P, u, od, po, o, k = 0) { const kde = B => k ? rozsahPasu(P, u, k, od, po, B) : rozsah(P, u, od, po, B), r = kde(o.B); if (!r || r[1] - r[0] <= 1) return null; const w = kde(o.stena) || r; return {s0: r[0], s1: r[1], w0: w[0], w1: w[1], z: o.z, zs: o.zs, pom: o.pom, id: o.id, ...(o.nosnik ? {nosnik: o.nosnik, zd: o.zd, mat: o.mat} : {})}; }
+// podpora na čiare väzby (k > 0: pod pásom širokým 2·k): s0…s1 = miesto uloženia, w0…w1 = stena pod ním, napriec = podpera ide krížom, nie pozdĺž väzby; null = čiara cez ňu nejde
+export function naCiare(P, u, od, po, o, k = 0) { const kde = B => k ? rozsahPasu(P, u, k, od, po, B) : rozsah(P, u, od, po, B), r = kde(o.B); if (!r || r[1] - r[0] <= 1) return null; const w = kde(o.stena) || r; return {s0: r[0], s1: r[1], w0: w[0], w1: w[1], z: o.z, zs: o.zs, pom: o.pom, id: o.id, ...(o.nosnik ? {nosnik: o.nosnik, zd: o.zd, mat: o.mat} : {}), napriec: !o.u || Math.abs(vektorovy(u, o.u)) > NAPRIEC}; }
 export const podCiarou = (P, u, od, po, opory, k = 0) => opory.map(o => naCiare(P, u, od - PRI_DOME, po + PRI_DOME, o, k)).filter(Boolean);
 // strecha nad väzbou P…L predĺžená až po jej okraj: čiara sa predĺži, ak je jej koniec pri obryse domu alebo za ním (hlbšie vnútri domu väzba naozaj končí – 24. 12. skutočný dom: väzník nakreslený po vnútornú stenu sa natiahol o 2,8 m) a strecha za ňou končí najviac o presah (inak pokračuje iná časť strechy); mimo toho ostane koniec, kde je nakreslený; kde ako pri úsekoch; uprav = kde sa pri kúte skončí väzník (kutPresahu.js)
 export function poOkraj(P, u, L, nad, kde = null, uprav = U => U) {
@@ -49,10 +49,10 @@ export function poOkraj(P, u, L, nad, kde = null, uprav = U => U) {
 }
 
 export function podklady(prvky, podlazia) {
-  const pd = id => podlazia.find(x => x.id === id) || podlazia[0], steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny);
-  const O = steny.flatMap(w => { const zs = pd(w.pd).z + w.v, K = telesaPom(w, T.get(w.id).pom), id = pd(w.pd).id; return K.length ? K.map(k => ({pd: id, B: k.B, z: zs + k.v, zs, pom: true, id: k.id, stena: T.get(w.id).stena})) : [{pd: id, B: T.get(w.id).stena, stena: T.get(w.id).stena, z: zs, zs, ...(jeDrevena(w) ? {drevena: true} : {})}]; });      // drevená stena: krov leží rovno na vrchu rámu (krokva sa doň smie zarezať ako na pomúrnici)
+  const pd = id => podlazia.find(x => x.id === id) || podlazia[0], smer = p => jednotkovy(odcitaj(p.b, p.a)), steny = prvky.filter(p => p.typ === 'stena'), T = telesaStien(steny);
+  const O = steny.flatMap(w => { const zs = pd(w.pd).z + w.v, K = telesaPom(w, T.get(w.id).pom), id = pd(w.pd).id; return K.length ? K.map(k => ({pd: id, B: k.B, z: zs + k.v, zs, pom: true, id: k.id, stena: T.get(w.id).stena, u: smer(w)})) : [{pd: id, B: T.get(w.id).stena, stena: T.get(w.id).stena, z: zs, zs, ...(jeDrevena(w) ? {drevena: true} : {})}]; });      // drevená stena: krov leží rovno na vrchu rámu (krokva sa doň smie zarezať ako na pomúrnici)
   // nosník je podperou ako stena bez pomúrnice; nižší ako koruna stien nesie len krokvy (väzník by sa podľa neho uložil)
-  const N = prvky.filter(p => p.typ === 'nosnik').map(p => { const P = pd(p.pd), [zd, z] = vyskyNosnika(p, P), u = jednotkovy(odcitaj(p.b, p.a)), k = p.s[0] / 2, B = [[p.a, -k], [p.b, -k], [p.b, k], [p.a, k]].map(([q, v]) => plus(q, kolmy(u), v)); return {pd: P.id, B, stena: B, z, zs: z, zd, nosnik: p.id, mat: p.mat, nizko: z < P.z + P.h - 1}; });
+  const N = prvky.filter(p => p.typ === 'nosnik').map(p => { const P = pd(p.pd), [zd, z] = vyskyNosnika(p, P), u = smer(p), k = p.s[0] / 2, B = [[p.a, -k], [p.b, -k], [p.b, k], [p.a, k]].map(([q, v]) => plus(q, kolmy(u), v)); return {pd: P.id, B, stena: B, u, z, zs: z, zd, nosnik: p.id, mat: p.mat, nizko: z < P.z + P.h - 1}; });
   let S = null; const strechy = () => S || (S = prvky.filter(p => p.typ === 'strecha').map(r => { const z = pd(r.pd).z + pd(r.pd).h, R = plochyStrechy(r, z + (r.dz || 0)); return {pd: pd(r.pd).id, z, r, plochy: R.plochy, obrys: R.obrys}; }).filter(x => x.plochy));      // počítajú sa, až keď ich niekto potrebuje (podpery samy nie)
   // strecha: najprv na podlaží prvku, inak najnižšia nad ním; steny z podlažia tej strechy
   const strechaNad = (id, P, u, od, po) => { const moje = pd(id).id; return strechy().filter(x => x.plochy.some(f => { const r = rozsah(P, u, od, po, f.body); return r && r[1] - r[0] > EPS; })).sort((a, b) => (b.pd === moje) - (a.pd === moje) || a.z - b.z)[0]; };

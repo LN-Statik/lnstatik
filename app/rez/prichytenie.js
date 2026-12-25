@@ -6,12 +6,17 @@ import {chyt, prienik} from '../zakazka/prichytenie.js';
 import {bodPriKurzore, stopa, smerZamku} from '../zakazka/vodiace.js';
 import {znackyUkosov} from '../model/znackyUkosov.js';
 import {osiDreva} from './osi.js';
+import {vyskaV} from '../model/pasy.js';
 import {mm} from './kresba.js';
 
-const PX = 10, VOD_PX = 8, POLE = 600, MIESTO = 100, VSETKO = {koncove: true, stredy: true, priesecnik: true, kolmo: true, hrany: true};      // POLE = mm: v kratšom poli sa stred nechytá; MIESTO = mm: kraj pásov, medzi ktorými je menej, prút nemá
+const PX = 10, VOD_PX = 8, POLE = 600, MIESTO = 100, NA_PASE = 30, VSETKO = {koncove: true, stredy: true, priesecnik: true, kolmo: true, hrany: true};      // POLE = mm: v kratšom poli sa stred nechytá; MIESTO = mm: kraj pásov, medzi ktorými je menej, prút nemá; NA_PASE = mm: kus, ktorého spodok je od vrchu pásu najviac toľko, na ňom leží
 const stred = (A, B) => [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
 // začiatok úkosu = kde končí kratší bok kusa (24. 12. používateľ: „neviem sa chytiť konca úkosu“): [[s, [bod hore, bod dolu], pás]…]
 const ukosy = x => x.dreva.flatMap(d => znackyUkosov(d).filter(q => q.hrana).map(q => [q.hrana[0][0], q.hrana, d.meno]));
+
+const prerezane = x => (x.ine || []).filter(q => q.rez && !q.vedla);
+// stredy cudzích kusov, ktoré ležia na hornom páse (nie nižšie ani vyššie)
+const krokvyNaPase = x => prerezane(x).flatMap(q => { const S = q.B.map(P => P[0]), s = (Math.min(...S) + Math.max(...S)) / 2, dno = Math.min(...(q.pod || q.B).map(P => P[1])), H = x.tvar.H; return q.kriz && s > H[0][0] && s < H[H.length - 1][0] && Math.abs(dno - vyskaV(H, s)) < NA_PASE ? [s] : []; });
 
 export function cieleRezu(x) {
   const t = x.tvar, body = [], hrany = [], zvisle = [], vodiaci = P => { if (!zvisle.some(q => Math.abs(q[0] - P[0]) < 1)) zvisle.push(P); }, bod = (P, d, por = d === 'stredy' ? 2 : 1) => body.push([P[0], P[1], 0, d, por]);
@@ -21,21 +26,22 @@ export function cieleRezu(x) {
   for (const [, B] of ukosy(x)) for (const P of B) { bod(P, 'koncove', 0); vodiaci(P); }
   const zac = hrany.length; for (const d of x.dreva) d.B.forEach((P, i) => { const Q = d.B[(i + 1) % d.B.length]; if (Math.hypot(Q[0] - P[0], Q[1] - P[1]) > 1) usecka(P, Q); });
   for (const o of t.stenyPod) { const w0 = o.w0 == null ? o.s0 : o.w0, w1 = o.w1 == null ? o.s1 : o.w1; usecka([o.s0, o.z], [o.s1, o.z]); usecka([w0, o.zs], [w1, o.zs]); [[o.s0, o.z], [o.s1, o.z], [(o.s0 + o.s1) / 2, o.z], [w0, o.zs], [w1, o.zs]].forEach(vodiaci); if (o.z > o.zs) for (const w of [w0, w1]) bod([w, o.z], 'priesecnik'); }      // kraj steny vo výške vrchu pomúrnice (22. 12. používateľ)
+  for (const q of prerezane(x)) q.B.forEach((P, i) => { usecka(P, q.B[(i + 1) % q.B.length]); vodiaci(P); });      // krokva nad pásom, nosný väzník, väznica… (24. 12. používateľ: „všade, kde sa to dá využiť, to chcem mať“)
   for (const O of osi) for (const H of hrany.slice(zac)) { const X = prienik([...O, 0], H); if (X) bod(X, 'priesecnik'); }      // os prúta × hrana pásu
   return {body, hrany, kruhy: [], zvisle};
 }
 
 // diagonála a prút: len body, na ktorých záleží (22. 12. používateľ: „nech sa neviem prichytávať na 1000 bodoch… na pomúrnici, vo vrchole a takýchto dôležitých“) – všetko na vnútorných hranách pásov / krokiev:
-//   uzly, vrchol a lomy, kraje pásov (krajnému prútu ide uzlom vonkajšia hrana – pruty.js), nad stredom pomúrnic (väzník), pod väznicou a stredy polí medzi koncami, lomami a podperami (nie medzi uzlami – pribúdali by a mizli s každým prútom); zvislica z nich na druhý pás; mimo bodov ide koniec po hrane pásu, medzi pásmi voľne alebo na os iného dreva
+//   uzly, miesto pod krokvou, ktorá na hornom páse leží (25. 12. používateľ: „z krokvy ide zaťaženie do väzníka“), vrchol a lomy, kraje pásov (krajnému prútu ide uzlom vonkajšia hrana – pruty.js), nad stredom pomúrnic (väzník), pod väznicou a stredy polí medzi koncami, lomami a podperami (nie medzi uzlami – pribúdali by a mizli s každým prútom); zvislica z nich na druhý pás; mimo bodov ide koniec po hrane pásu, medzi pásmi voľne alebo na os iného dreva
 //   stred medzi dvoma susednými uzlami (23. 12. používateľ: „medzi dvoma prvkami by som mohol vedieť nájsť stred“) – chytí sa ako posledný, takže dôležitejším bodom neprekáža; začiatok úkosu pásu · mimo = uzly v ruke [{k, s}…]: stred sa hľadá medzi ich susedmi · rovno = rovnomerné miesta (model/rovnomerne.js), keď sú zapnuté · vRuke = koncová zvislica, ktorá sa práve ťahá
 export function cieleDiagonaly(x, {mimo = [], rovno = null, vRuke = null} = {}) {
   const t = x.tvar, W = t.W, body = [], hrany = [], zvisle = [];
   // koncová zvislica stojí na páse: prút môže začať až v rohu pri nej (22. 12. používateľ: „neviem sa zachytiť o hranu reziva, len o koniec“)
   let [od, po] = [W.S0, W.S1]; for (const d of x.dreva) if (d.meno === 'zv' && d !== vRuke) { const s = d.B.map(p => p[0]), a = Math.min(...s), b = Math.max(...s); if (a + b < od + po) od = Math.max(od, b); else po = Math.min(po, a); }
   for (const [k, C] of Object.entries(t.vnutro)) {
-    const f = W.na[k], vnutri = L => L.filter(s => s > od && s < po), S = [od, ...vnutri(C.map(p => p[0])), po], uzly = vnutri(t.uzly[k[0]].filter(q => q.k === k).map(q => q.s)), opory = vnutri(k === 'dv' ? t.opory.map(o => (o.s0 + o.s1) / 2) : (t.vaznice || []).map(v => v.s)), bez = (L, M) => L.filter((s, i) => ![...M, ...L.slice(0, i)].some(q => Math.abs(q - s) <= 1)), UK = ukosy(x).filter(([s, , pas]) => pas[0] === k[0] && s >= od - 1 && s <= po + 1).map(([s]) => s);
+    const f = W.na[k], vnutri = L => L.filter(s => s > od && s < po), S = [od, ...vnutri(C.map(p => p[0])), po], uzly = vnutri(t.uzly[k[0]].filter(q => q.k === k).map(q => q.s)), opory = vnutri(k === 'dv' ? t.opory.map(o => (o.s0 + o.s1) / 2) : (t.vaznice || []).map(v => v.s)), krokvy = k === 'dv' ? [] : vnutri(krokvyNaPase(x)), bez = (L, M) => L.filter((s, i) => ![...M, ...L.slice(0, i)].some(q => Math.abs(q - s) <= 1)), UK = ukosy(x).filter(([s, , pas]) => pas[0] === k[0] && s >= od - 1 && s <= po + 1).map(([s]) => s);
     for (let i = 1; i < S.length; i++) if (S[i] - S[i - 1] > 1) hrany.push([[S[i - 1], f(S[i - 1] + 1e-6)], [S[i], f(S[i] - 1e-6)], 0]);
-    const U = bez(uzly, []), H = bez([...S.slice(1, -1), ...[od, po].filter((s, i) => s !== [W.S0, W.S1][i] || W.na.hs && W.na.dv && W.na.hs(s) - W.na.dv(s) > MIESTO), ...UK], U), O = bez(opory, [...U, ...H]); for (const [L, por] of [[U, 0], [H, 1], [O, 2]]) L.forEach(s => { body.push([s, f(s), 0, 'koncove', por, UK.some(u => Math.abs(u - s) <= 1) ? 'začiatok úkosu' : null]); zvisle.push([s, f(s), null, por]); });
+    const U = bez(uzly, []), H = bez([...S.slice(1, -1), ...[od, po].filter((s, i) => s !== [W.S0, W.S1][i] || W.na.hs && W.na.dv && W.na.hs(s) - W.na.dv(s) > MIESTO), ...UK], U), O = bez([...opory, ...krokvy], [...U, ...H]); for (const [L, por] of [[U, 0], [H, 1], [O, 2]]) L.forEach(s => { body.push([s, f(s), 0, 'koncove', por, UK.some(u => Math.abs(u - s) <= 1) ? 'začiatok úkosu' : null]); zvisle.push([s, f(s), null, por]); });
     const M = [od, ...uzly.filter(s => !mimo.some(q => q.k === k && Math.abs(q.s - s) <= 1)), po].sort((a, b) => a - b); M.forEach((s, i) => { if (i && s - M[i - 1] > POLE / 2) { const m = (s + M[i - 1]) / 2; body.push([m, f(m), 0, 'stredy', 4, 'stred medzi uzlami']); } });
     for (const q of rovno && rovno[k[0]] || []) body.push([q.s, f(q.s), 0, 'stredy', 2, q.n + ' × ' + mm(q.d)]);
     [...S, ...opory].sort((a, b) => a - b).forEach((s, i, A) => { if (i && s - A[i - 1] > POLE) { const m = (s + A[i - 1]) / 2; body.push([m, f(m), 0, 'stredy', 3]); } });

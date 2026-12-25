@@ -6,11 +6,11 @@
 import {kotySteny} from '../kotySteny.js';
 import {stuzenieVPohlade} from './stuzenieListu.js';
 import {rozsah} from '../podklad.js';
-import {telesoDreva} from '../telesoDreva.js';
+import {kusVRovine} from '../prierez.js';
 import {obrys} from '../obrys.js';
 import {deleniePasov} from '../delenie.js';
-import {odcitaj, skalar, vektorovy, plus, plocha} from '../rovina.js';
-import {obalBodov, spoj, vypuklyObal} from './tvary.js';
+import {odcitaj, skalar, vektorovy, plus, jednotkovy} from '../rovina.js';
+import {obalBodov, spoj} from './tvary.js';
 import {zberBodov, menaKusov} from './body.js';
 import {podlaPolohy, idOtvoru} from '../otvory.js';
 import {nazovOtvoru} from '../znackaOtvoru.js';
@@ -20,14 +20,7 @@ import {znackyUkosov} from '../znackyUkosov.js';
 export const OKRAJ = 100;      // mm: voľný okraj výrezu
 const DALEKO = 1e5, OKOLO = 1000, KUS_STENY = 500;      // mm: steny a podpery sa hľadajú do 1 m za koncom prvku; pod uložením sa ukáže 0,5 m steny; čo je pod prvkom hlbšie (základová doska pod väzníkom), ho nenesie
 
-// cudzie drevo na pohľade: teleso ako v 3D, na(bod) → [vodorovne, zvislo, vzdialenosť od oka], [h0, h1] = líca prvku (h0 bližšie k oku) → {V: obrys, rez, h} | null (do prvku nezasahuje)
-const VIDNO = 0.5, PLOSKA = 25, ROVNOBEZNE = 0.05;      // mm: menej ako toto do prvku len dosadá; mm²: menšia plôška sa nekreslí; sínus uhla, pod ktorým je drevo s prvkom rovnobežné
-function cudzie(d, na, [h0, h1], od, po) {
-  const D = d.ram ? d.doska : d; if (D) { const S = D.B.map(q => q[0]), R = [Math.min(...S), Math.max(...S)].flatMap(s => [D.k0, D.k1].map(k => na([...plus(plus(D.P, D.u, s), D.n, k), 0]))), H = R.map(q => q[2]); if (Math.max(...H) <= h0 + VIDNO || Math.min(...H) >= h1 - VIDNO || R.every(q => q[0] < od) || R.every(q => q[0] > po)) return null; }
-  const F = telesoDreva(d).steny.map(q => q.V.map(na)), H = F.flat().map(q => q[2]), a = Math.min(...H), b = Math.max(...H); if (!F.length || b <= h0 + VIDNO || a >= h1 - VIDNO) return null; const cez = a <= h0 + VIDNO && b >= h1 - VIDNO, os = (h0 + h1) / 2;
-  const v = h => F.flatMap(B => B.flatMap((p, i) => { const q = B[(i + 1) % B.length]; return (p[2] < h) === (q[2] < h) ? [] : [[p[0] + (q[0] - p[0]) * (h - p[2]) / (q[2] - p[2]), p[1] + (q[1] - p[1]) * (h - p[2]) / (q[2] - p[2])]]; }));      // kde steny telesa pretínajú rovinu
-  const V = vypuklyObal(cez ? v(os) : [...F.flat().filter(q => q[2] >= h0 && q[2] <= h1), ...v(h0), ...v(h1)]); if (V.length < 3 || Math.abs(plocha(V)) < PLOSKA || V.some(q => q[0] < od || q[0] > po)) return null; const rez = cez || a < h0 - VIDNO; return {V, rez, h: rez ? h0 - 1 : a};
-}
+const ROVNOBEZNE = 0.05, NAPRIEC = 0.1;      // sínus uhla, pod ktorým je drevo s prvkom rovnobežné; pod ktorým ide pomúrnica už pozdĺž prvku (rez po dĺžke uhlopriečky nemá)
 // kóty drevenej steny v rovine pohľadu
 function retazeListu(x, zr) { const K = kotySteny(x), na = L => zr(L.map(s => [s, 0])).map(q => q[0]).sort((a, b) => a - b), t = x.tvar; return {S: na(t.S), V: [t.z0, t.vrch], hore: [na(K.lica), na(K.osi)], dole: [na(K.kratke), na(K.otvory)], bok: [...K.vysky.slice(1, -1), ...K.rozpery].sort((a, b) => a - b)}; }
 // okná a dvere drevenej steny: za rámom podfarbené pole (nič, čo by sa dalo pomýliť s drevom), navrchu názov s rozmerom
@@ -49,16 +42,17 @@ export function pohladPrvku(Z, {prvok, obrat = false}) {
     // rovina prvku telesom naozaj ide; keď ide presne po hrane, len vtedy, keď je murivo aj z druhej strany (šikmá škára v rohu dvoch stien)
     const steny = [], R0 = hranoly.filter(k => Z.pd(k.w.pd) === Z.pd(x.p.pd) && k.w.id !== x.p.id).flatMap(k0 => (k0.casti || [k0]).map(k => { const r = rozsah(P, u, od, po, k.B); if (!r || r[1] - r[0] <= 1) return null; const Y = k.B.map(q => skalar(odcitaj(q, P), n)); return {k0, k, r, bok: Math.min(...Y) >= 0 ? 1 : Math.max(...Y) <= 0 ? -1 : 0}; }).filter(Boolean)), spolu = (a, b) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > 1;
     for (const {k0, k, r, bok} of R0) { if (bok && !R0.some(q => q.bok === -bok && spolu(q.r, r) && spolu([q.k.z0, q.k.z1], [k.z0, k.z1]))) continue; const V = zr([[r[0], k.z0], [r[1], k.z0], [r[1], k.z1], [r[0], k.z1]]);
-      if (k0.druh === 'stena') { steny.push(V); podpera(V); body.pridaj('stena', k0.id, V); } else kus(k0.druh, k0.id, (k0.druh === 'pom' ? 'pom' : 'teleso') + 'Rez', V, {hl: 0, vzadu: true}); podpera(V); }
+      if (k0.druh === 'stena') { steny.push(V); podpera(V); body.pridaj('stena', k0.id, V); } else kus(k0.druh, k0.id, (k0.druh === 'pom' ? 'pom' : 'teleso') + 'Rez', V, {hl: 0, vzadu: true, kriz: k0.druh === 'pom' && Math.abs(vektorovy(u, jednotkovy(odcitaj(k0.w.b, k0.w.a)))) > NAPRIEC}); podpera(V); }
     if (steny.length) kusy.unshift({druh: 'stena', id: 'steny', tr: 'stenaRez', vypln: steny, hrany: obrys(steny).flatMap(o => o.hrany), o: obalBodov(steny.flat()), hl: 0, vzadu: true});      // steny, ktoré sa dotýkajú, sú v reze jedno murivo
     // drevá: vlastné v rovine prvku celé, cudzie ako v 3D; vzadu skôr, vpredu neskôr (h = vzdialenosť od oka)
     const zn = obrat ? -1 : 1, na = q => { const e = odcitaj(q, P); return [zn * skalar(e, u), q[2], zn * skalar(e, n)]; }, lic = [Infinity, -Infinity], cudzi = [], ukosy = [];
     for (const y of krov) { if (!y.dreva || y.p.typ === 'stuz' || Z.pd(y.p.pd) !== Z.pd(x.p.pd)) continue; const N = menaKusov(y.dreva); for (const [i, d0] of y.dreva.entries()) { if (y !== x) { if (Math.abs(vektorovy((d0.doska || d0).u || y.u, u)) > ROVNOBEZNE) cudzi.push([y, d0, N[i]]); continue; }
       const d = d0.ram ? d0.doska : d0; if (!d) continue; const e = odcitaj(d.P, P); if (Math.abs(vektorovy(d.u, u)) >= 1e-3) { if (!d0.ram) cudzi.push([y, d0, N[i]]); continue; }
       const smer = Math.sign(skalar(d.u, u)), o = skalar(e, u), [h1, h2] = [d.k0, d.k1].map(k => zn * (skalar(e, n) + smer * k)); lic[0] = Math.min(lic[0], h1, h2); lic[1] = Math.max(lic[1], h1, h2); kus(x.druh, x.p.id, 'drevoHl', zr(d.B.map(([s, z]) => [o + smer * s, z])), {hl: Math.min(h1, h2) + (h1 + h2) * 1e-4 - navrchuVKrizeni(d, i, h1 < h2) * 1e-6, vlastne: true, kus: N[i]}); const naList = L => L.map(U => zr(U.map(([s, z]) => [o + smer * s, z]))); for (const q of znackyUkosov(d, h1 > h2)) ukosy.push({druh: x.druh, id: x.p.id, tr: 'ukos', vypln: null, hrany: naList([q.hrana].filter(Boolean)), ciarky: naList(q.ciarky), o: null}); } }
-    for (const [y, d, meno] of cudzi) { const q = cudzie(d, na, lic, obrat ? -po : od, obrat ? -od : po); if (!q) continue; kus(y.druh, y.p.id, q.rez ? 'drevoRez' : 'drevo', q.V, {hl: q.h, kriz: q.rez, kus: meno}); if (y !== x && q.rez) podpera(q.V); }
-    kusy.sort((a, b) => !!b.vzadu - !!a.vzadu || b.hl - a.hl); if (x.p.typ === 'stena') { const O = otvorySteny(x, zr); kusy.unshift(...O.vzadu); kusy.push(...O.navrchu); }
-    kusy.push(...ukosy); kusy.push(...stuzenieVPohlade(x, krov.filter(y => y.p.typ === 'stuz' && y.dreva.length && Z.pd(y.p.pd) === Z.pd(x.p.pd)), zr)); if (x.p.typ === 'vaznik') { const H = deleniePasov(x, Z.m.rezivo).flatMap(q => q.spoje).map(q => zr([q.A, q.B])); if (H.length) kusy.push({druh: x.druh, id: x.p.id, tr: 'spoj', vypln: null, hrany: H, o: null}); }
+    const [c0, c1] = obrat ? [-po, -od] : [od, po], O = kusy.filter(k => k.vlastne).flatMap(k => k.vypln); for (const [y, d, meno] of cudzi) { const q = kusVRovine(d, na, lic, O, [c0, c1]); if (!q || q.B.some(b => b[0] < c0 || b[0] > c1)) continue; kus(y.druh, y.p.id, q.rez ? 'drevoRez' : 'drevo', q.B, {hl: q.h, kriz: q.kriz, kus: meno}); if (y !== x && q.rez) podpera(q.B);
+      if (q.pod) kusy.push({druh: y.druh, id: y.p.id, tr: 'podRezom', vypln: null, hrany: [[...q.pod, q.pod[0]]], o: null, hl: lic[1]}); }      // zvyšok šikmého kusa pod rezom po miesto, kde leží – len čiarou
+    kusy.push(...ukosy.map(q => ({...q, hl: lic[0] - 0.5}))); kusy.sort((a, b) => !!b.vzadu - !!a.vzadu || b.hl - a.hl); if (x.p.typ === 'stena') { const O = otvorySteny(x, zr); kusy.unshift(...O.vzadu); kusy.push(...O.navrchu); }      // úkosy na vlastnom dreve, prerezané cudzie navrchu
+    kusy.push(...stuzenieVPohlade(x, krov.filter(y => y.p.typ === 'stuz' && y.dreva.length && Z.pd(y.p.pd) === Z.pd(x.p.pd)), zr)); if (x.p.typ === 'vaznik') { const H = deleniePasov(x, Z.m.rezivo).flatMap(q => q.spoje).map(q => zr([q.A, q.B])); if (H.length) kusy.push({druh: x.druh, id: x.p.id, tr: 'spoj', vypln: null, hrany: H, o: null}); }
     for (const s of strechy.filter(s => Z.pd(s.p.pd) === Z.pd(x.p.pd))) { const H = s.plochy.map(f => { const r = rozsah(P, u, -DALEKO, DALEKO, f.body), z = t => { const q = plus(P, u, t); return f.rov[0] * q[0] + f.rov[1] * q[1] + f.rov[2]; }; return r && r[1] - r[0] > 1 && r[0] < po && r[1] > od ? zr([[r[0], z(r[0])], [r[1], z(r[1])]]) : null; }).filter(Boolean);
       if (H.length) { kusy.push({druh: 'strecha', id: s.p.id, tr: 'strecha', vypln: null, hrany: H, o: null}); body.pridaj('strecha', s.p.id, H.flat(), {H: H.map((_, i) => [2 * i, 2 * i + 1])}); } }
     const uzly = x.tvar.uzly && x.tvar.uzly.h ? [...x.tvar.uzly.h, ...x.tvar.uzly.d].map(q => [q.s, q.z]) : []; if (uzly.length) body.pridaj(x.druh, x.p.id, zr(uzly), {H: [], kus: 'uzly'});

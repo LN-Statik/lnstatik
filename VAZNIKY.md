@@ -81,5 +81,10 @@ Pravidlá tvaru väzníka v appke a z čoho sú. Čísla sú počty kusov z výr
 - **Horný pás za podperou:** niektoré väzníky majú dolný pás len po nosný a horný ide o 170 – 625 mm ďalej (013, 018, 019, 025, 039). Appka to sama nerobí; v reze sa horný pás potiahne za svoj koniec.
 - Úpravy strechy po nakreslení krovu (922 skúšok na týchto strechách): chybu malo predtým 44 % úprav, teraz 14 %. Zvyšok sú najmä krokvy, ktoré po posune nedosahujú po nový okraj, a krátke výklenky.
 
+## Čo vidno v reze (25. 12. používateľ, jeho náčrt)
+- **Krokva a pás nad väzníkom**, nosný väzník na konci námetku a nárožného, väznica, pomúrnica a horný prah drevenej steny sú prerezané drevo s uhlopriečkami. Kreslí sa ich skutočný prierez – šikmo prechádzajúci kus je v reze širší a skosený.
+- **Zvyšok pod rezom:** šikmá krokva leží na hrane pásu, nie v jeho strede. V strede hrúbky je preto vyššie o polovicu hrúbky × sklon (45 mm a 25° = 10 mm) a pod prierezom je tmavší kúsok až po pás. Kde kus na páse naozaj neleží, ostane medzera – hneď vidno chybu.
+- **Prút výplne** sa chytí presne pod stred krokvy, ktorá na páse leží – odtiaľ ide zaťaženie do väzníka.
+
 ## Čo je OVERIŤ
 Výplň je tvar, nie posudok – prierezy, styčníkové dosky a potrebu stuženia určí až statika.

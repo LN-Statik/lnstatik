@@ -11,7 +11,7 @@ import {vrstvy} from '../../app/model/druhy.js';
 import {vykazReziva} from '../../app/model/vykaz.js';
 import {vyskaV} from '../../app/model/pasy.js';
 import {plocha} from '../../app/model/rovina.js'; import {telesoDreva, objem} from '../../app/model/telesoDreva.js';
-import {DRUHY} from '../../app/rez/druhy.js'; import {cieleRezu} from '../../app/rez/prichytenie.js'; import {vPoradi} from '../../app/rez/pudorys.js';
+import {DRUHY} from '../../app/rez/druhy.js'; import {cieleRezu, cieleDiagonaly} from '../../app/rez/prichytenie.js'; import {vPoradi} from '../../app/rez/pudorys.js'; import {prierezy, uhlopriecky} from '../../app/model/prierez.js';
 import {podorysDosky} from '../../app/model/podorysDreva.js';
 import {kratkePomurnice, predlzPom} from '../../app/model/predlzPom.js';
 import {valbovyKoniec} from './valby.mjs';
@@ -191,6 +191,15 @@ const TL = (X, Y, x, y) => [[0, 0], [X, 0], [X, y], [x, y], [x, Y], [0, Y]], TT 
 { // nárožný, ktorý po nosný nesiaha, to povie presne (predtým písal, že cezeň prechádza)
   const m = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)]); kresli(m, 'V', [3000, 0], [3000, 8000]); const [pn] = kresli(m, 'PN', [0, 0], [2977.5, 2977.5]), p = m.prvky.find(q => q.id === pn), K = b => { p.b = b; delete p.rb; return kontrolaVaznikov(m, tvary(m), telesa(m)).filter(q => q.ids.includes(pn)); };
   const A = K([2977.5, 2977.5]), B = K([2400, 2400]); chk('nárožný na nosnom je bez pripomienky', !A.length, A); chk('nárožný pred nosným: o koľko nesiaha', B.length === 1 && / končí 81[67] pred nosným väzníkom\.$/.test(B[0].text) && (B[0].oprava || {}).n === 'Ukončiť na nosnom', B); B[0].oprava.fn(m); chk('tlačidlo ho ukončí na nosnom', Math.abs(p.b[0] - 2977.5) < 1 || Math.abs(m.prvky.find(q => q.id === pn).b[0] - 2977.5) < 1, m.prvky.find(q => q.id === pn).b);
+}
+{ // čo rez pretína, je nakreslené (25. 12. používateľ: „krokva prechádza nad väzník… takéto veci tam chcem vidieť“): v námetku nosný, na ktorom visí, v nosnom pásy, ktoré naň ležia; pod šikmým aj zvyšok po miesto, kde leží
+  const m = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)]); const [v] = kresli(m, 'V', [3000, 0], [3000, 8000]), [v2] = kresli(m, 'V', [4000, 0], [4000, 8000]), [pn] = kresli(m, 'PN', [0, 0], [2977.5, 2977.5]), [n] = kresli(m, 'N', [0, 3300], [2977.5, 3300]); m.prvky.push({id: 'sl1', typ: 'stlp', pd: 'p1', hl: 'h1', a: [3000, 6000], s: [140, 140], u: 0, v: 2000});
+  const V = tvary(m), x = id => V.find(q => q.p.id === id), ine = id => prierezy(V, x(id)), S = L => L.flatMap(q => q.B.map(b => Math.round(b[0]))), dno = B => Math.min(...B.map(q => q[1])), N = ine(n), P = ine(pn).filter(q => q.id === v), G = ine(v);
+  chk('rez námetku: nosný hneď za koncom, s uhlopriečkami', N.length >= 2 && N.every(q => q.id === v && q.rez && q.kriz && !q.pod) && Math.min(...S(N)) === 2978 && Math.max(...S(N)) === 3023, [N.map(q => q.id), S(N)]); chk('rez nárožného: nosný prerezaný šikmo', P.length >= 2 && Math.abs(Math.max(...S(P)) - Math.min(...S(P)) - 63.6) < 1.5, S(P));
+  const g = G.find(q => q.id === n), kde = g && S([g]), pas = vyskaV(x(v).tvar.H, 3300); chk('rez nosného: horný pás námetku nad jeho pásom, široký 45', g && g.kriz && G.filter(q => q.id === n).length === 1 && Math.min(...kde) === 3278 && Math.max(...kde) === 3323, G.map(q => [q.id, S([q])])); chk('pod rezom vidno zvyšok po miesto, kde leží', g && g.pod && Math.abs(dno(g.B) - dno(g.pod) - 22 * Math.tan(Math.PI / 6)) < 0.5 && Math.abs(dno(g.pod) - pas) < 1.5, g && [dno(g.B), g.pod && dno(g.pod), pas]);
+  const sl = G.find(q => q.id === 'sl1'); chk('stĺp v rovine rezu je rezaný po dĺžke – bez uhlopriečok', sl && sl.rez && !sl.kriz && !sl.pod, sl); chk('rovnobežný väzník na reze nie je', !G.some(q => q.id === v2) && !ine(v2).some(q => q.id === v)); chk('čo je celé pod podlahou, na reze nie je', !prierezy(V, x(v), 1e5).length);
+  const y = {...x(v), ine: G}, D = cieleDiagonaly(y).body.map(q => q[0]), C = cieleRezu(y).body; chk('prút sa chytí presne pod krokvou', D.some(s => Math.abs(s - 3300) < 0.5), D); chk('chytiť sa dajú aj rohy prerezaného kusa', g.B.every(P => C.some(q => Math.abs(q[0] - P[0]) < 0.1 && Math.abs(q[1] - P[1]) < 0.1)));
+  chk('uhlopriečky: štvoruholník z rohu do rohu, zrezaný roh medzi krajnými', JSON.stringify(uhlopriecky([[0, 0], [4, 0], [4, 9], [0, 9]])) === '[[[0,0],[4,9]],[[4,0],[0,9]]]' && uhlopriecky([[0, 0], [4, 0], [4, 8], [3, 9], [0, 9]]).flat().length === 4 && !uhlopriecky([[0, 0], [1, 0], [0, 1]]).length);
 }
 { // šípky v reze: poradie väzníkov je pevné, z každého sa dá prejsť na všetky (predtým sa triedilo podľa smeru otvoreného väzníka a šípka skákala medzi dvoma)
   const m = dom(obd(12000, 8000), [sk(30), sk(30), sk(30), sk(30)]); for (const x of [3000, 9000, 5000, 7000]) kresli(m, 'V', [x, 0], [x, 8000]); kresli(m, 'PN', [0, 0], [3000, 3000]); kresli(m, 'PN', [12000, 0], [9000, 3000]); kresli(m, 'N', [1500, 0], [1500, 1500]); kresli(m, 'N', [0, 1500], [1500, 1500]);

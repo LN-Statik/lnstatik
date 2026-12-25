@@ -10,10 +10,10 @@ import {stopa, zamokKlaves, smerZamku} from '../zakazka/vodiace.js';
 import {klucBodu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera, vyrezPohladu, posunObsah, zmenVyrez} from '../model/vykresy/pohlad.js';
 import {cielePohladu, prichyt} from '../model/vykresy/miesto.js';
-import {rohyTextu, naUsecke} from '../model/vykresy/tvary.js';
+import {rohyTextu} from '../model/vykresy/tvary.js';
 import {vnutri} from '../model/vykresy/zakryvanie.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
-import {vObryse} from '../model/rovina.js';
+import {vObryse, naUsecke} from '../model/rovina.js';
 
 const DOSAH = 6, UCHOP = 8, POHYB = 4, CHYT = 7, KRAJ = 5;      // px: zásah kresby, úchopu, začiatok ťahania, prichytenie; najmenší výrez v mm papiera
 const mm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');

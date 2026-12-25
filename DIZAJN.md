@@ -5,6 +5,13 @@
 2. Kód podľa ukážky **presne** – rozloženie, texty, poradie, šírky. Nič navyše (žiadny stĺpec „mm“, žiadne vysvetlivky), nič nevynechať.
 3. Po zmene **snímka vedľa ukážky** a meranie (pravé okraje hodnôt zarovnané, šírka hodnôt 128 px) – test to stráži (`panel … ako schválená ukážka`).
 
+## Smer vzhľadu (25. 12. používateľ poslal tri obrázky: „ide o to, aký pocit to dáva.. ako keby tá obrazovka mala 3D efekt.. veľmi čistý a jemný.. neni to len také, že tam je panel s okrajom, ale dáva to veľmi pekný tvar“)
+- **Tvar robí svetlo, nie okraj.** Každá vrstva je o kúsok svetlejšia ako tá pod ňou, hore jemne nasvietená, pod ňou mäkký široký tieň. Panel tmavší ako plocha vyzerá ako diera s okrajom.
+- **Pole na písanie je zatlačené dnu, tlačidlo vystupuje** – hneď vidno, čo sa nastavuje.
+- **Farba má jeden význam:** vínová = čo je práve zapnuté. Bežný stav (vidno, odomknuté) farbu nemá; zvýrazní sa skôr to, čo je skryté alebo zamknuté.
+- **Jednotný dizajn** (25. 12. používateľ: „hlavne nech je to jednotný dizajn .. nie že toto vyzerá takto potom hento zase inak“): všetky obrazovky – plocha, rez, výkresy, okná, správca, prihlásenie – sa skladajú z jednej sady dielov (doska, pásik, riadok, pole, tlačidlo, prepínač, ponuka). Súpis pred prerobením: 78 rôznych podkladov, 20 zaoblení, 29 tieňov.
+- Návrhy A (mäkká) a B (technická) dostal 25. 12.; kým nevyberie, v appke sa vzhľad nemení.
+
 ## Panel (karta) – rozmery a farby
 - Karta: pozadie `#16181B`, zaoblenie 14 px, odsadenie 12–16 px, písmo 12 px, sivý text `#8A96A3`.
 - Nadpis: názov 13–14 px, hrubšie (650), biely `#F2F4F6` + **značka** prvku (S1, C1) v malom sivom štítku.

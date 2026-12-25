@@ -4,8 +4,10 @@ import {s} from '../spolocne/ui.js';
 import {drevaModelu} from '../model/dreva.js';
 import {POMURNICE} from '../projekt/model.js';
 import {orez, plocha} from '../model/rovina.js';
+import {uhlopriecky} from '../model/prierez.js';
 import {oporaPod, vyskaOdkvapu, odPomurnice, typPod, novaStrecha} from '../model/odkvap.js';
 
+const KRIZ_OD = 5;      // px: nižšia pomúrnica je bez uhlopriečok
 const KLASIKA = POMURNICE.find(p => p[0] === 'klasika')[2], D = 12000, mm = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString('sk-SK');
 
 export function obrazokOdkvapu(m, r, {sirka, vyska, kota}) {
@@ -19,7 +21,7 @@ export function obrazokOdkvapu(m, r, {sirka, vyska, kota}) {
   const doSteny = d => { const Q = orez(orez(orez(d.B, -1, 0, 1), 1, 0, -t + 1), 0, 1, 1); return Q.length > 2 && Math.abs(plocha(Q)) > 1; };      // drevo v stene = červené, ako v modeli
   const text = (xx, y, t2, a = {}) => { const e = s('text', {x: xx, y, ...a}); e.textContent = t2; return e; }, vy = Y(v), vs = Y(0);
   return s('svg', {viewBox: `0 0 ${sirka} ${vyska}`, class: kota ? 'rp-odkvap' : 'rp-odkvap-m', 'aria-hidden': 'true'},
-    s('rect', {x: X(0), y: vs, width: t * k, height: vyska, class: 'stena'}), o.v ? s('rect', {x: X(t / 2 - o.s / 2), y: Y(o.v), width: o.s * k, height: o.v * k, class: 'pom'}) : null,
+    s('rect', {x: X(0), y: vs, width: t * k, height: vyska, class: 'stena'}), o.v ? s('rect', {x: X(t / 2 - o.s / 2), y: Y(o.v), width: o.s * k, height: o.v * k, class: 'pom'}) : null, o.v * k > KRIZ_OD ? s('path', {d: uhlopriecky([[t / 2 - o.s / 2, 0], [t / 2 + o.s / 2, 0], [t / 2 + o.s / 2, o.v], [t / 2 - o.s / 2, o.v]]).map(U => `M${U.map(b).join('L')}`).join(''), class: 'pom-kriz'}) : null,
     ...(x.dreva || []).filter(d => d.meno !== 'di' && d.B.some(q => q[0] < 3000)).map(d => s('polygon', {points: d.B.map(b).join(' '), class: 'drevo' + (doSteny(d) ? ' zle' : '')})),
     s('path', {d: `M${b([-presah, v])}L${b([4000, v + (4000 + presah) * tgu])}`, class: 'rovina'}),
     ...(kota ? [s('path', {d: `M8 ${Y(zb)}H${X(zb ? t / 2 - o.s / 2 : 0)}`, class: 'uroven stenova'}), s('path', {d: `M8 ${vy}H${X(-presah)}`, class: 'uroven'}), text(8, Math.abs(vy - Y(zb)) < 16 ? Math.max(vy, Y(zb)) + 13 : Y(zb) + (v0 > 0 ? 13 : -5), zb ? 'pomúrnica' : 'vrch steny'), text(8, vy + (v0 >= 0 || Math.abs(vy - Y(zb)) < 16 ? -6 : 14), mm(v0), {class: 'hlavne'})] : []));

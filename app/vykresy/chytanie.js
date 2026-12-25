@@ -4,14 +4,14 @@
 // Vlastník: tento súbor; zvonka chytanie(A) → {bod(R, px, py, {a, zamok, bez, body, stopa}) → {q, znak, vod}, hrana(px, py) → [P, Q] v mm papiera | null (najbližšia hrana pod kurzorom), poloha(R, kota, px, py, bez) → {q, znak, vod}, naPx(R, q)}; a = predošlý bod, body = rozkreslené body, stopa = zapamätané chytené body, bez = id ťahaného prvku (pri polohe kóty zoznam id jej reťaze), q = bod roviny R, znak a vod = značka a vodiace čiary [[bod, bod]…] pri kurzore.
 import {osKoty} from '../model/kresbaTvary.js';
 import {uroven} from '../model/koty.js';
-import {odcitaj, plus, priesecnik} from '../model/rovina.js';
+import {odcitaj, plus, priesecnik, naUsecke} from '../model/rovina.js';
 import {bodPriKurzore, stopa as novaStopa, DOSAH} from '../zakazka/vodiace.js';
 import {PREDVOLENE} from '../model/vykresy/udaje.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
 import {cieleBodov, kVrcholu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera} from '../model/vykresy/pohlad.js';
 import {ramListu} from '../model/vykresy/peciatka.js';
-import {obdlznik, naUsecke} from '../model/vykresy/tvary.js';
+import {obdlznik} from '../model/vykresy/tvary.js';
 
 const NAJVIAC = 40;      // najviac hrán pri kurzore, ktorých priesečníky sa hľadajú
 export function chytanie(A) {

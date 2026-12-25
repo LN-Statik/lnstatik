@@ -3,8 +3,8 @@
 //   keď sa prvok prerobil (iný počet kusov alebo vrcholov), bod platí, len ak na tom mieste stále je – inak sa kóta označí
 // Vlastník: tento súbor (čistý výpočet); zvonka zberBodov() → {L: [{druh, id, kus, V, H, skryty}], pridaj(druh, id, V, {H, kus, skryty})} (skryty = na pohľade ho nevidno, len drží kóty), menaKusov(drevá) → [meno], obvod(V), cieleBodov(G, v) → {body, hrany, kruhy} pre chyt (zakazka/prichytenie.js), kVrcholu(ciele, bod), klucBodu(G, bod) → kľúč | null, podlaModelu(G, p) → {p: kóta na súčasných bodoch, stratena}.
 import {vyrovnaj} from '../koty.js';
-import {odcitaj, priesecnik} from '../rovina.js';
-import {obalBodov, naUsecke} from './tvary.js';
+import {odcitaj, priesecnik, naUsecke} from '../rovina.js';
+import {obalBodov} from './tvary.js';
 
 const DOTYK = 1, BLIZKO = 2, SIKMO = 0.05;      // mm; hrany skoro rovnakého smeru priesečník neurčia (sínus uhla)
 export const obvod = V => V.map((_, i) => [i, (i + 1) % V.length]);

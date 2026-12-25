@@ -302,7 +302,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-stena{fill:rgba(200,220,240,.1);stroke:#667480}
 .rz-pom{fill:#A1A19F;stroke:#6A6862}
 .rz-prut{fill:#CDB28A;stroke:#5C4527;stroke-width:1}
-.rz-hlbka{fill:#8C6A42}
+.rz-prerez{fill:#E4CFA6;stroke-width:1.4}
 .rz-prut.rucna{stroke:#4468B4;stroke-width:1.6}      /* ručne pridaný alebo posunutý kus */
 .rz-otvor{fill:rgba(140,190,232,.2)}      /* otvor = podfarbená plocha bez čiar, aby sa nedal pomýliť s drevom (23. 12. používateľ) */
 .rz-otvor-n{fill:#A9C7E2;font-size:12px;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}
@@ -335,8 +335,10 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rz-vypis.bez button{grid-template-columns:44px 1fr 54px}
 .rz-vypis .rz-vypis-n,.rz-vypis.bez .rz-vypis-n{grid-template-columns:1fr auto;margin-top:6px;color:#8F99A6;font-weight:600}
 .rz-vypis .rz-vypis-n:first-child{margin-top:0}
-.rz-nosnik,.rz-ine{fill:#8C6A42;stroke:#5C4526}.rz-nosnik.ocel,.rz-ine.ocel{fill:#5E6F84;stroke:#3D4A5A}.rz-nosnik.beton,.rz-ine.beton{fill:#6E7173;stroke:#4A4D4F}
-.rz-ine{pointer-events:none}.rz-ine.tehla{fill:rgba(154,99,81,.45);stroke:#9A6351}.rz-ine.sklo{fill:rgba(95,147,204,.45);stroke:#86B2E3}.rz-ine.vedla{fill:none;stroke:#5C4527}
+/* čo rez pretína: prerezané drevo svetlejšie s hrubším obrysom a uhlopriečkami, zvyšok pod rezom a drevo za ním tmavšie */
+.rz-ine{fill:#E4CFA6;stroke:#5C4527;stroke-width:1.4;pointer-events:none}.rz-ine.ocel{fill:#5E6F84;stroke:#3D4A5A}.rz-ine.beton{fill:#6E7173;stroke:#4A4D4F}.rz-ine.vzadu,.rz-ine.podrezom{fill:#A58B60;stroke-width:1}
+.rz-kriz{fill:none;stroke:#5C4527;stroke-width:1;pointer-events:none}.rz-kriz.pom{stroke:#55534D}
+.rz-ine.tehla{fill:rgba(154,99,81,.45);stroke:#9A6351}.rz-ine.sklo{fill:rgba(95,147,204,.45);stroke:#86B2E3}.rz-ine.vedla{fill:none;stroke:#5C4527}
 .rz-vpredu{fill:#DCC29B}
 .rz-obr.taha{cursor:none}
 .rz-obr:not(.kresli) .rz-vyber:not(.on):hover{fill:#DCC49E}      /* vybraté ostane vybraté aj pod kurzorom (22. 12. používateľ) */
@@ -507,7 +509,7 @@ input::placeholder{color:#6E737B;font-weight:400}
 .rp-ulozenia svg{display:block;width:100%}
 .rp-odkvap{display:block;width:100%;margin:2px 0 6px;border-radius:10px;background:#0F1012}
 .rp-odkvap .stena,.rp-odkvap-m .stena{fill:#3A4450;stroke:#667480}
-.rp-odkvap .pom,.rp-odkvap-m .pom{fill:#A1A19F}
+.rp-odkvap .pom,.rp-odkvap-m .pom{fill:#A1A19F}.pom-kriz{fill:none;stroke:#55534D;stroke-width:1}
 .rp-odkvap .drevo,.rp-odkvap-m .drevo{fill:#CDB28A;stroke:#5C4527;stroke-width:.8}
 .rp-odkvap .drevo.zle{stroke:#E5484D;stroke-width:1.6}
 .rp-odkvap .rovina,.rp-odkvap-m .rovina{fill:none;stroke:#737C87;stroke-width:1.4}

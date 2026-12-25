@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 05:36 – Rez ukáže všetko, čo pretína: krokva nad väzníkom, nosný väzník a pomúrnica s uhlopriečkami, pod šikmou krokvou aj zvyšok po pás
+- `app/model/prierez.js` → jeden výpočet toho, čo cudzie ide rovinou prvku, pre rez aj výkres: krokva a pás nad väzníkom, nosný väzník, väznica, horný prah drevenej steny, výmena, stĺp; naprieč prerezané drevo má uhlopriečky, pod šikmým kusom je zvyšok po miesto, kde leží
+- `app/rez/kresba.js, prichytenie.js, rez.js`, `app/spolocne/styl.css` → prerezané drevo svetlé s krížom (už nie tmavohnedé), kríž aj na pomúrnici; dá sa ho chytiť a prút výplne sa chytí presne pod krokvu
+- `app/model/vykresy/prvok.js, styl.js`, `app/zakazka/obrazokOdkvapu.js`, `app/model/podklad.js` → to isté na výkrese a v obrázku odkvapu; pomúrnica pozdĺž väzby kríž nemá
+- `app/model/rovina.js` → vypuklý obal a vzdialenosť od úsečky (presunuté z výkresov)
+- `DIZAJN.md` → smer vzhľadu 25. 12.; testy `vazniky, rez-uzly`
+
 ## 2026-12-24 22:01 – šípky v reze prejdú všetky väzníky, nárožný povie, o koľko nesiaha po nosný
 - `app/rez/pudorys.js` → šípky ‹ › v reze prejdú všetky väzníky v pevnom poradí (strecha, smer, vedľa seba); predtým sa triedilo podľa otvoreného a šípka skákala medzi dvoma
 - `app/model/kontrolaVaznikov.js` → nárožný, ktorý po nosný nesiaha, povie o koľko („končí 829 pred nosným väzníkom“)
@@ -639,9 +646,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/materialy.js`
 - `app/zakazka/model3d.js`
 - `app/zakazka/uchopy.js`
-
-## 2026-12-21 10:35 – Správca: Otvoriť = len projekty .lns; nová karta Import – zo zákazky vytvorí .lns (do priečinka .lns alebo do priečinka zákazky) a otvorí ho
-- `app/projekt/ulozisko.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/otvorit.js` → dotýka sa: app/jadro/obrazovka.js, app/obrazovky/nastavenia.js, app/spolocne/okno.js, app/spolocne/styl.css, app/zakazka/spravca.js
-- `app/zakazka/spravca.js`

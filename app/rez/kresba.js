@@ -5,10 +5,12 @@ import {s} from '../spolocne/ui.js';
 import {osiDreva} from './osi.js';
 import {predpona, POLOVICNE} from '../model/druhy.js';
 import {prienikyVnutri} from '../model/kolizie.js';
+import {uhlopriecky} from '../model/prierez.js';
 import {bodyKot, uchopKoty, uchopSklonu} from './kotaPis.js';
 import {znackyUkosov, KROK} from '../model/znackyUkosov.js';
 
 export const KOTY = {hore: 450, dole: 550, celkova: 900};      // vzdialenosť kót od väzby (mm)
+const KRIZ_OD = 5;      // px: menší prierez dreva je bez uhlopriečok
 export const mm = v => (Math.round(v) || 0).toLocaleString('sk-SK'), cisloTextom = (nastroj, t) => nastroj && nastroj.cislo ? nastroj.cislo(t) : t + ' mm';      // cisloTextom = napísané číslo pri kurzore (nástroj môže mať vlastný význam)
 export const text = (t, a) => { const e = s('text', a); e.textContent = t; return e; };
 
@@ -28,17 +30,19 @@ export const kotaZ = (V, a, b, x, min = 34, vpravo = false) => { const xt = x + 
 export function kresliRez(x, V, D, {vyber, oznacene, filter, os, miesta, model: m}) {
   const t = x.tvar, {X, Y, k} = V, [S0, S1] = t.S, bod = q => X(q[0]).toFixed(1) + ',' + Y(q[1]).toFixed(1), vrch = t.vrch || Math.max(...t.H.map(p => p[1])), pd = m.podlazia.find(p => p.id === x.p.pd) || m.podlazia[0], out = [];
   const sp = t.uloz === 'sp' && t.opory.some(o => o.z > o.zs), steny = t.opory.filter(o => !o.nosnik), zS = sp ? t.z0 : steny.length ? Math.max(...steny.map(o => o.zs)) : pd.z + pd.h; out.push(siet(V, S0, zS));
+  // prerezané drevo má uhlopriečky; drobný prierez nie – splynul by
+  const kriz = (B, trieda = '') => { const o = [0, 1].map(i => { const H = B.map(q => q[i]); return (Math.max(...H) - Math.min(...H)) * k; }); return Math.min(...o) < KRIZ_OD ? null : s('path', {d: uhlopriecky(B).map(U => `M${U.map(bod).join('L')}`).join(''), class: 'rz-kriz' + trieda}); }, obd = (s0, s1, z0, z1) => [[s0, z0], [s1, z0], [s1, z1], [s0, z1]], plocha = (B, a) => s('polygon', {points: B.map(bod).join(' '), ...a});
   const mimo = k => filter && filter !== k ? ' mimo' : '', zle = new Set(prienikyVnutri(x).flatMap(p => [p[2], p[3]]));
-  for (const o of t.stenyPod) if (o.nosnik) out.push(s('rect', {x: X(o.s0), y: Y(o.z), width: (o.s1 - o.s0) * k, height: (o.z - o.zd) * k, class: 'rz-nosnik ' + o.mat}));
-  for (const o of t.stenyPod) { if (o.nosnik) continue; const zd = pd.z, od = X(o.w0 == null ? o.s0 : o.w0), po = X(o.w1 == null ? o.s1 : o.w1); if (o.zs > zd) out.push(s('rect', {x: od, y: Y(o.zs), width: Math.max(1, po - od), height: (o.zs - zd) * k, class: 'rz-stena'})); if (o.z > o.zs) out.push(s('rect', {x: X(o.s0), y: Y(o.z), width: (o.s1 - o.s0) * k, height: (o.z - o.zs) * k, class: 'rz-pom' + (vyber.druh === 'pom' && (!vyber.opora || vyber.opora === o.id) ? ' on' : '') + mimo('pom'), 'data-druh': 'pom', 'data-opora': o.id})); }
-  // čo ide rovinou väzby ešte: komín, okno, výmeny, stĺp, prút; čo sa jej len dotýka z boku (výmena na celej krokve), je obrysom navrchu
-  const ine = vedla => (x.ine || []).filter(q => q.vedla === vedla).forEach(q => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-ine ' + q.mat + (vedla ? ' vedla' : '')}))); ine(false);
-  for (const v of t.vaznice || []) out.push(s('rect', {x: X(v.s0), y: Y(v.z), width: (v.s1 - v.s0) * k, height: (v.z - v.z0) * k, class: 'rz-prut rz-hlbka rz-vyber' + (vyber.druh === 'vaz' && (!vyber.opora || vyber.opora === v.x.p.id) ? ' on' : '') + mimo('vaz'), 'data-druh': 'vaz', 'data-vaznica': v.x.p.id}));
+  for (const o of t.stenyPod) if (o.nosnik) { const B = obd(o.s0, o.s1, o.zd, o.z); out.push(plocha(B, {class: 'rz-ine ' + o.mat}), o.mat === 'drevo' && o.napriec && kriz(B)); }
+  for (const o of t.stenyPod) { if (o.nosnik) continue; const zd = pd.z, od = X(o.w0 == null ? o.s0 : o.w0), po = X(o.w1 == null ? o.s1 : o.w1); if (o.zs > zd) out.push(s('rect', {x: od, y: Y(o.zs), width: Math.max(1, po - od), height: (o.zs - zd) * k, class: 'rz-stena'})); if (o.z > o.zs) out.push(plocha(obd(o.s0, o.s1, o.zs, o.z), {class: 'rz-pom' + (vyber.druh === 'pom' && (!vyber.opora || vyber.opora === o.id) ? ' on' : '') + mimo('pom'), 'data-druh': 'pom', 'data-opora': o.id}), o.napriec && kriz(obd(o.s0, o.s1, o.zs, o.z), ' pom' + mimo('pom'))); }
+  // čo ide rovinou väzby ešte (model/prierez.js): krokva a pás nad väzníkom, nosný väzník, výmena, stĺp, komín, okno… Zvyšok šikmého kusa pod rezom a čo sa neprerezáva, je za väzbou; prerezané je navrchu; čo sa jej len dotýka z boku (výmena na celej krokve), je obrysom
+  const ine = (co, trieda) => { for (const q of x.ine || []) if (co(q)) out.push(plocha(q.B, {class: 'rz-ine ' + q.mat + trieda + mimo('ine')}), q.kriz && kriz(q.B, mimo('ine'))); }; for (const q of x.ine || []) if (q.pod) out.push(plocha(q.pod, {class: 'rz-ine podrezom' + mimo('ine')})); ine(q => !q.rez, ' vzadu');
+  for (const v of t.vaznice || []) out.push(plocha(obd(v.s0, v.s1, v.z0, v.z), {class: 'rz-prut rz-prerez rz-vyber' + (vyber.druh === 'vaz' && (!vyber.opora || vyber.opora === v.x.p.id) ? ' on' : '') + mimo('vaz'), 'data-druh': 'vaz', 'data-vaznica': v.x.p.id}), kriz(obd(v.s0, v.s1, v.z0, v.z), mimo('vaz')));
   x.dreva.map((q, i) => [q, i]).sort(([a], [b]) => Math.abs(a.k0 + a.k1) - Math.abs(b.k0 + b.k1))      // klieštiny a hambálok z bokov (pred krokvou) navrchu
     .forEach(([q, i]) => out.push(s('polygon', {points: q.B.map(bod).join(' '), class: 'rz-prut rz-vyber' + (Math.abs(q.k0 + q.k1) > 1 ? ' rz-vpredu' : '') + (oznacene.has(q) ? ' on' : '') + (zle.has(i) ? ' zly' : '') + mimo(D.druhDreva(q)), 'data-druh': D.druhDreva(q), 'data-prut': q.i, 'data-usek': q.kus})));
-  ine(true);
   // úkosy koncov (model/znackyUkosov.js); pri oddialení len hrana kratšieho boku
   for (const q of x.dreva.flatMap(d => znackyUkosov(d))) out.push(s('path', {d: [q.hrana, ...(KROK * k >= 3 ? q.ciarky : [])].filter(Boolean).map(([A, B]) => `M${bod(A)}L${bod(B)}`).join(''), class: 'rz-ukos'}));
+  ine(q => q.rez && !q.vedla, ''); ine(q => q.vedla, ' vedla');
   // delenie pásov na kusy (styčníkový plech)
   for (const q of x.delenie || []) for (const {A, B} of q.spoje) out.push(s('path', {d: `M${bod(A)}L${bod(B)}`, class: 'rz-spoj'}));
   // osi reziva – len jemne (22. 12. používateľ: „extrémne jemne v reze pridaj aj osi“)

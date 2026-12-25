@@ -181,7 +181,7 @@ app/
     otvorStrechy.js         otvor v strešnej rovine pre komín a strešné okno · vymena.js prerušenie krokiev a výmeny · odstup.js drevo pri komíne · kominVStrope.js otvor v drevenom strope pre komín · podorysDreva.js pôdorys jedného dreva, prekryv a vzdialenosť
     podopretie.js           čo na čom leží: stĺp pod nosník, nosník pod krov, koniec nosníka v stene
     kontrolaKrovu.js        čo na krove nesedí a prečo: veta a tlačidlo s opravou (ukazuje ju okno kolízií)
-    prierez.js              prierezy ostatných prvkov (komín, okno, výmena, stĺp, prút) v reze väzby
+    prierez.js              čo cudzie ide rovinou prvku (krokva nad väzníkom, nosný väzník, výmena, stĺp, komín, okno) – pre rez aj výkres; uhlopriečky a zvyšok pod rezom
     prvky.js                ďalšie druhy prvkov a ich spoločné rozhranie: stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js
     dreva.js                všetky drevá krovu v jednom tvare (kreslenie, výber, kontrola prienikov, rez), typy V / K / P
     stav.js                 jediné miesto, ktoré mení model; späť / dopredu (najviac 100 krokov)

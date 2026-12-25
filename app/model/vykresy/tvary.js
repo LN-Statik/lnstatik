@@ -2,8 +2,8 @@
 //   čiara, plocha {cesty: [[[x, y]…]…], zav (uzavreté), w (hrúbka mm, 0 = bez čiary), f (farba čiary), v (farba výplne | null), vz (vzor čiarok v mm | null), rovne? (rovné konce čiar, inak zaoblené), diery? (prvá cesta obrys, ďalšie diery v ňom)}
 //   text          {t, p: [x, y] (na účiari), em (veľkosť písma mm), u (uhol v rad), zar: 'vlavo' | 'stred' | 'vpravo', rez: 400 | 600, f}
 //   obrázok       {obraz: kľúč, p: [x, y] (ľavý dolný roh), s, v (šírka a výška mm)}
-// Vlastník: tento súbor (čisté výpočty); zvonka cesta, text, zmensi(T, m) – rovina pohľadu v mm modelu → mm papiera, obal(T) → [x0, y0, x1, y1] | null, spoj(obaly…), rozsir(o, d), prekryv(a, b), obdlznik([x0, y0, x1, y1]) → body, kruznica(stred, r) → body, naUsecke(P, Q, bod) → [poloha, vzdialenosť], miestoVKuse(časti, s, v) → stred nápisu | null, vypuklyObal(body) → mnohouholník, naPapier(farba, cb) – farba z tmavej plochy na biely papier.
-import {odcitaj, plocha, skalar} from '../rovina.js';
+// Vlastník: tento súbor (čisté výpočty); zvonka cesta, text, zmensi(T, m) – rovina pohľadu v mm modelu → mm papiera, obal(T) → [x0, y0, x1, y1] | null, spoj(obaly…), rozsir(o, d), prekryv(a, b), obdlznik([x0, y0, x1, y1]) → body, kruznica(stred, r) → body, miestoVKuse(časti, s, v) → stred nápisu | null, naPapier(farba, cb) – farba z tmavej plochy na biely papier.
+import {plocha} from '../rovina.js';
 import {sirka} from './pismo.js';
 
 // viac mnohouholníkov s jednou výplňou má rovnaký smer – prekryté miesto sa nevymaže a v styku nevidno čiaru; diera ide opačne
@@ -11,8 +11,6 @@ const smer = (B, kladny) => (plocha(B) < 0) === kladny ? [...B].reverse() : B, s
 export const cesta = (cesty, o = {}) => ({cesty: o.v ? smery(cesty, o.diery) : cesty, zav: false, w: 0, f: '#000000', v: null, vz: null, ...o});
 export const text = (t, p, vel, o = {}) => ({t: String(t), p, em: vel, u: 0, zar: 'vlavo', rez: 400, f: '#000000', ...o});
 export const obdlznik = ([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d]];
-// najbližšie miesto úsečky P–Q k bodu q → [poloha 0…1, vzdialenosť]
-export const naUsecke = (P, Q, q) => { const e = odcitaj(Q, P), g = odcitaj(q, P), t = Math.max(0, Math.min(1, skalar(g, e) / (skalar(e, e) || 1))); return [t, Math.hypot(g[0] - e[0] * t, g[1] - e[1] * t)]; };
 export const kruznica = ([x, y], r, n = 96) => Array.from({length: n}, (_, i) => { const u = i / n * 2 * Math.PI; return [x + Math.cos(u) * r, y + Math.sin(u) * r]; });
 
 const bodM = m => ([x, y]) => [x / m, y / m];
@@ -22,12 +20,6 @@ export const spoj = (...O) => O.filter(Boolean).reduce((a, b) => a ? [Math.min(a
 export const rozsir = (o, d) => o && [o[0] - d, o[1] - d, o[2] + d, o[3] + d];
 export const prekryv = (a, b, tol = 0) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > tol && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > tol;
 export const obalBodov = B => B.length ? B.reduce((o, [x, y]) => [Math.min(o[0], x), Math.min(o[1], y), Math.max(o[2], x), Math.max(o[3], y)], [Infinity, Infinity, -Infinity, -Infinity]) : null;
-// vypuklý obal bodov proti smeru hodín; vrcholy, ktoré ležia na spojnici susedov (do ROVNO mm), sa vynechajú. Body sa najprv zarovnajú na tisícinu mm – dva skoro rovnaké by obal pripravili o roh
-const ROVNO = 0.2, tisicina = v => Math.round(v * 1000) / 1000;
-export function vypuklyObal(B) {
-  const P = [...new Map(B.map(q => [tisicina(q[0]), tisicina(q[1])]).map(q => [q.join(), q])).values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]), pol = L => { const o = []; for (const p of L) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-6) o.pop(); o.push(p); } return o.slice(0, -1); };
-  const V = [...pol(P), ...pol([...P].reverse())]; for (let i = 0; i < V.length && V.length > 3;) { const a = V[(i + V.length - 1) % V.length], b = V[(i + 1) % V.length]; if (naUsecke(a, b, V[i])[1] < ROVNO) V.splice(i, 1); else i++; } return V;
-}
 export const rohyTextu = q => { const s = sirka(q.t, q.em, q.rez), x0 = q.zar === 'stred' ? -s / 2 : q.zar === 'vpravo' ? -s : 0, c = Math.cos(q.u), n = Math.sin(q.u); return [[x0, -q.em * 0.2], [x0 + s, -q.em * 0.2], [x0 + s, q.em * 0.75], [x0, q.em * 0.75]].map(([x, y]) => [q.p[0] + x * c - y * n, q.p[1] + x * n + y * c]); };
 // miesto pre nápis s × v v ploche z vypuklých častí: celý obdĺžnik vnútri, čo najbližšie k ťažisku; null = nezmestí sa
 export function miestoVKuse(casti, s, v) {
