@@ -13,7 +13,7 @@ app/
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
   priestor/                 NOVÉ PROSTREDIE od nuly (25. 12., app.lnstatik.sk/test, bez prihlásenia): pridáva sa len to, čo používateľ povie
-    priestor.js             vstup: tá istá scéna ako v appke s vlastnou zemou · zem.js matná sivá zem s veľmi jemnou sieťou 1 / 10 / 100 m · pas.js ľavý pás s ikonami · ikony.js plné ikony tejto sady · priestor.css štýl stránky
+    priestor.js             vstup: tá istá scéna ako v appke s vlastnou zemou · zem.js matná sivá zem s veľmi jemnou sieťou 1 / 10 / 100 m · pas.js ľavý pás s ikonami · pohlady.js prepínanie 3D / 2D / Výkres vpravo dole · ikony.js plné ikony tejto sady · priestor.css štýl stránky
   vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
     vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
     upravyListu.js          úpravy na liste (posun, kópia, zrkadlenie, otočenie, predĺženie, odsadenie) – výpočty spoločné s plochou

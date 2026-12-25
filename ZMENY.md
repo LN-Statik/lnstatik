@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 17:12 – Nové prostredie: pokojné pozadie, bodky namiesto siete, ostré osi v 0,0,0, ikony bez podkladu, tmavší pás, prepínanie 3D / 2D / Výkres
+- app/priestor (zem.js, pas.js, pohlady.js – nový, priestor.js, priestor.css), test/index.html; ostrej appky sa netýka
+
 ## 2026-12-25 16:54 – nové prostredie: pás v čiernej oddelený od priestoru odtieňom
 - `app/priestor/priestor.css`, `test/index.html`, `DIZAJN.md` → pás v tmavom vzhľade #1E1E20, priestor bez zmeny
 
@@ -637,7 +640,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/model3d.js`
 - `app/zakazka/pravy.js`
 - `app/zakazka/uchopy.js`
-
-## 2026-12-21 13:40 – Pomúrnica podľa strechy: Väzníky 145 × 45 (predvolene), Klasika 140 × 140 – voľba v nastaveniach kreslenia steny
-- `app/projekt/model.js`
-- `app/zakazka/pravy.js`
