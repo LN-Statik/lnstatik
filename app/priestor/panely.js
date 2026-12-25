@@ -1,4 +1,4 @@
-// Pravý okraj s ikonami a vysúvacie panely vľavo a vpravo (25. 12. 18:13 „pravé ikony centrovať, panely fixná výška a šírka“). Ukážu sa až po kliknutí a sú vždy rovnako veľké.
+// Pravý okraj s ikonami a vysúvacie panely vľavo a vpravo (25. 12. 18:13 „pravé ikony centrovať, panely fixná výška a šírka“, 20:17 „na väčšiu výšku“). Ľavý je hneď vedľa podlaží a stĺpca nástrojov, aby ich nezakryl. Ukážu sa až po kliknutí a sú vždy rovnako veľké.
 //   V priestore zatiaľ nič nie je, preto panely hovoria, že sú prázdne – nič sa nepredstiera. Fungujú poznámky (kým je stránka otvorená) a Celý dom.
 // Vlastník: tento súbor; zvonka panely(V, {naCele()}) → [pravý okraj, ľavý panel, pravý panel].
 import {h, vymen} from '../spolocne/ui.js';

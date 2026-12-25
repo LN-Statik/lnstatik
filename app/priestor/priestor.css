@@ -41,11 +41,11 @@ button:focus-visible,input:focus-visible,.kol:focus-visible{outline:2px solid va
 .pas-znak path:nth-of-type(2){transform:translate(var(--p,0px))}
 .pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
 .pas-medzera{flex:1}
-.prikaz{position:relative;flex:0 1 236px;min-width:130px;margin:0 10px 8px}
+.prikaz{position:relative;flex:0 1 560px;min-width:130px;margin:0 10px 8px}
 .prikaz>.zn{position:absolute;left:10px;top:7px;width:18px;height:18px;color:var(--tlm);stroke-width:1.8;pointer-events:none}
 .prikaz input{width:100%;height:32px;padding:0 14px 0 34px;border-radius:16px;background:var(--plocha)}
 .prikaz input:focus-visible{outline:1px solid var(--ciarka);outline-offset:0;border-radius:16px}
-.navrhy{position:absolute;right:0;top:44px;width:272px;padding:6px;background:var(--husto)}
+.navrhy{position:absolute;left:0;right:0;top:40px;padding:6px;background:var(--husto)}
 .navrhy button,.nas{display:flex;align-items:center;gap:12px;width:100%;height:38px;padding:0 12px;border-radius:9px;white-space:nowrap;color:var(--popis)}
 .navrhy button:hover,.navrhy .prvy,.nas:hover{background:var(--dotyk);color:var(--text)}
 .navrhy p{margin:10px 12px;color:var(--tlm)}
@@ -61,15 +61,22 @@ button:focus-visible,input:focus-visible,.kol:focus-visible{outline:2px solid va
 .stred{pointer-events:auto;position:absolute;inset:33%;border-radius:50%;display:grid;place-items:center;background:var(--tvar);color:var(--ikona)}
 .stred:focus-visible{border-radius:50%}.stred .zn{width:16px;height:16px}.stred .ni{stroke-width:1.9}
 .stred.kresli{background:linear-gradient(var(--zapnute),var(--zapnute2));color:#FFF}
-.stlpec{left:calc(12px + (var(--kruh) - 80px)/2 + env(safe-area-inset-left,0px));bottom:calc(20px + var(--kruh) + var(--dole));width:80px;padding:4px;border-radius:12px;background:var(--husto);max-height:calc(100vh - 76px - var(--kruh));max-height:calc(100dvh - 76px - var(--kruh) - var(--hore) - var(--dole));overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
+/* ľavý okraj: podlažia odhora, stĺpec nástrojov odspodu; keď je málo miesta, podlažia sa posúvajú */
+.lavy{position:fixed;left:calc(12px + (var(--kruh) - 80px)/2 + env(safe-area-inset-left,0px));top:calc(12px + var(--pas) + var(--hore));bottom:calc(20px + var(--kruh) + var(--dole));width:80px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
+.lavy>.sklo{position:relative;pointer-events:auto;padding:4px;border-radius:12px;background:var(--husto);scrollbar-width:none;touch-action:pan-y}
+.podlazia{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.podlazia>div{overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
+.podlazia button{display:flex;align-items:center;height:var(--riadok);border-radius:8px;font-size:11px;color:var(--popis)}.podlazia button:hover{background:var(--dotyk);color:var(--text)}
+.podlazia .pridaj{flex:none;justify-content:center}.podlazia .riadok{position:relative}.podlazia [data-podlazie]{width:100%;padding:0 0 0 12px;white-space:nowrap}
+.podlazia [aria-current]{color:var(--text);font-weight:650}.podlazia [aria-current]::before{content:"";position:absolute;left:2px;top:calc(50% - 7px);width:2px;height:14px;background:var(--znak)}
+.podlazia .odober{position:absolute;right:0;top:0;width:24px;justify-content:center}.podlazia .zn{width:14px;height:14px}
+.stlpec{flex:none;max-height:calc(100% - 4*var(--riadok) - 16px);overflow-y:auto}
 .stlpec>div+div{margin-top:4px;border-top:1px solid var(--ciarka);padding-top:4px}
 .nas{gap:6px;height:var(--riadok);padding:0 0 0 5px;border-radius:8px;font-size:11px}.nas .ni{stroke-width:1.9}.nas[aria-current]{color:var(--text);font-weight:650}.nas[aria-current] .ni{color:var(--znak)}
 
 /* ── dole vedľa kruhu: 2D kreslenie a nad ním lišta nástroja, spolu presne také vysoké ako kruh */
-.kresba{left:calc(24px + var(--kruh) + env(safe-area-inset-left,0px));right:calc(214px + env(safe-area-inset-right,0px));bottom:calc(12px + var(--dole));height:var(--lista);display:flex;align-items:center;padding:0 6px;gap:clamp(8px,1.4vw,26px);border-radius:12px;background:var(--slabo);z-index:3}
-.kresba>div{display:flex}.kresba>div+div{position:relative}.kresba>div+div::before{content:"";position:absolute;left:calc(clamp(8px,1.4vw,26px)/-2);top:calc(50% - 9px);width:1px;height:18px;background:var(--ciarka)}
-.kresba .nas{width:auto;height:calc(var(--lista) - 6px);padding:0 clamp(5px,.7vw,11px);gap:7px;font-size:12px}
-.kresba .nas span::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:650}
+.kresba{left:calc(24px + var(--kruh) + env(safe-area-inset-left,0px));right:calc(214px + env(safe-area-inset-right,0px));bottom:calc(12px + var(--dole));height:var(--lista);display:flex;align-items:center;padding:0 6px;gap:16px;border-radius:12px;background:var(--slabo);z-index:3}
+.kresba>div{display:flex}.kresba>div+div{position:relative}.kresba>div+div::before{content:"";position:absolute;left:-8px;top:calc(50% - 9px);width:1px;height:18px;background:var(--ciarka)}
+.kresba button{width:40px;height:calc(var(--lista) - 6px);display:grid;place-items:center;border-radius:8px;color:var(--popis)}.kresba button:hover{background:var(--dotyk);color:var(--text)}.kresba button[aria-current]{background:var(--dotyk);color:var(--znak)}.kresba .ni{stroke-width:1.7}
 .listy{position:fixed;left:calc(24px + var(--kruh) + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(18px + var(--lista) + var(--dole));z-index:3}
 .volby{position:relative;height:var(--lista);display:flex;align-items:center;gap:14px;padding:0 10px 0 8px;overflow:hidden;border-radius:12px;background:var(--slabo);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .volby>div{position:relative;flex:none;height:40px;display:grid;place-items:center}
@@ -100,14 +107,13 @@ button:focus-visible,input:focus-visible,.kol:focus-visible{outline:2px solid va
 .drz .t{fill:var(--dotyk)}.drz .c{fill:none;stroke:var(--tlm);stroke-width:1.5}.drz .on{fill:none;stroke:var(--znak);stroke-width:2.5}.drz circle{fill:var(--tlm)}.drz .zap{fill:var(--znak)}.drz .kl{fill:transparent;cursor:pointer}
 .pom button{width:40px;height:40px;display:grid;place-items:center;opacity:.32}.pom button[aria-pressed=true]{opacity:1}
 
-/* ── pravý okraj a panely: všetky rovnako veľké, v strede výšky ako ikony */
-:root{--pv:min(440px,calc(100vh - 256px))}
+/* ── pravý okraj a panely: všetky rovnako veľké, od hornej lišty po spodné (20:17 „toto daj na väčšiu výšku“) */
 .kraj{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));top:calc(50% - 188px);top:round(down,calc(50% - 188px),1px);display:grid;z-index:3}
 .kraj button{width:44px;height:44px;display:grid;place-items:center;opacity:.5}.kraj .zn{width:19px;height:19px}
 .kraj button:hover{opacity:.8}.kraj button:disabled{opacity:.22;cursor:default}.kraj button[aria-pressed=true]{opacity:1;color:var(--znak)}
 .kraj hr{height:12px;border:0;margin:0}
-.panel{width:272px;height:var(--pv);top:calc(50% - var(--pv)/2);top:round(down,min(calc(50% - var(--pv)/2),calc(100% - 24px - var(--kruh) - var(--pv))),1px);padding:4px 8px 10px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;z-index:3}
-.panel.vlavo{left:calc(12px + env(safe-area-inset-left,0px))}.panel.vpravo{right:calc(64px + env(safe-area-inset-right,0px))}
+.panel{width:272px;top:calc(12px + var(--pas) + var(--hore));bottom:calc(24px + var(--kruh) + var(--dole));padding:4px 8px 10px;overflow-y:auto;scrollbar-width:none;touch-action:pan-y;z-index:3}
+.panel.vlavo{left:calc(24px + var(--kruh) + env(safe-area-inset-left,0px))}.panel.vpravo{right:calc(64px + env(safe-area-inset-right,0px))}
 .panel h2{height:44px;margin:0;padding:0 10px;display:flex;align-items:center;font-size:13px;font-weight:650}.panel p{margin:8px 10px;color:var(--tlm)}
 .panel input{width:100%;height:36px;margin-bottom:4px;padding:0 10px;border-radius:9px;background:var(--dotyk)}
 .pozn{display:flex;align-items:center;min-height:44px;padding:6px 0 6px 10px;gap:6px}.pozn span{flex:1;overflow-wrap:anywhere}.pozn button{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--tlm)}.pozn .zn{width:14px;height:14px}
@@ -119,8 +125,8 @@ button:focus-visible,input:focus-visible,.kol:focus-visible{outline:2px solid va
 .list{position:fixed;inset:calc(var(--pas) + var(--hore)) 0 0 0;display:grid;place-items:center;background:var(--plocha)}
 .list::before{content:"";height:min(62%,520px);margin-top:-110px;aspect-ratio:1.414;background:#FFF}
 
-/* ── menšie okno; tablet nastojato: v 2D len ikony, lišta nástroja má dva riadky */
-@media(max-width:1240px){.volby{gap:10px}.kresba .nas{font-size:11px;gap:5px}}
-@media(max-width:1000px){.volby{height:92px;flex-wrap:wrap;align-content:center;gap:4px 8px}.volby>.vd{flex:1 0 calc(100% - 220px);justify-items:start}.volby>.vk{flex:1 0 200px}.volby>div:empty{display:none}.kresba{gap:0;justify-content:space-between}.kresba>div{flex:1;justify-content:space-around}.kresba>div+div::before{display:none}.kresba .nas{width:44px;padding:0;justify-content:center}.kresba .nas span{display:none}}
+/* ── menšie okno; tablet nastojato: 2D a úpravy pod sebou, aj lišta nástroja má dva riadky */
+@media(max-width:1300px){.volby{gap:10px}}
+@media(max-width:1000px){.panel{bottom:calc(214px + var(--dole))}.listy{bottom:calc(110px + var(--dole))}.volby{height:92px;flex-wrap:wrap;align-content:center;gap:4px 8px}.volby>.vd{flex:1 0 calc(100% - 220px);justify-items:start}.volby>.vk{flex:1 0 200px}.volby>div:empty{display:none}.kresba{height:92px;flex-wrap:wrap;align-content:center;gap:0 12px;padding:0 4px}.kresba>div+div::before{left:-6px}.kresba button{width:43px;height:44px}.kresba>div:not(.upravy)+.upravy::before{display:none}}
 @media(max-width:700px){.volby>.vp{display:none}.sk button{padding:0 4px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

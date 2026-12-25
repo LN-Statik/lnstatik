@@ -69,7 +69,7 @@ const NASTROJ = {
   predlz: 'M1 9h11M9 6l3 3-3 3M16 1v16',
   odsad: 'M1 17V1h16M7 17V7h10',
   rozdel: 'M1 9h5M12 9h5M11 3 7 15',
-  zaklady: DOSKA, stavba: STENA, upravy: POSUN, strechaCast: 'M1 11 9 4l8 7M4 9v7h10V9', spoje: 'M3 1h5v9h9v5H3zM5 4v1M13 12v1'};
+  zaklady: DOSKA, stavba: STENA, strechaCast: 'M1 11 9 4l8 7M4 9v7h10V9', spoje: 'M3 1h5v9h9v5H3zM5 4v1M13 12v1'};
 export const ikonaNastroja = (meno, px = 20, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, x, y, class: 'ni', 'aria-hidden': 'true'}, s('path', {d: NASTROJ[meno], transform: 'translate(.75 .75)'}));
 
 // Pravý okraj, pomôcky kreslenia a drobné znaky: čiara 2 px; cesta s * na začiatku je plná.

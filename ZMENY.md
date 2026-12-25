@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 20:27 – Nové prostredie (test): podlažia pod znakom, panely na celú výšku, dlhší príkaz, 2D a úpravy ako ikony úplne dole, v kruhu Základy, Stavba, Strecha a Spoje
+- app/priestor/: nové podlazia; zmenené volba, nastroje, kresba, kruh, panely, ikony, priestor, priestor.css. Dotýka sa len /test, ostrej appky nie.
+
 ## 2026-12-25 20:11 – Nové prostredie (test): kruh a stĺpec na polovicu s krátkymi názvami, 2D kreslenie ako úplne spodná lišta vedľa 3D, nad ňou lišta prvku; hore názvy preč, domček späť, Sklad vpravo; priestor dole bez predelu
 - app/priestor/: nové kresba; zmenené horna, kruh, lista, nastroje, volba, panely, ikony, priestor, priestor.css. Dotýka sa len /test, ostrej appky nie.
 
@@ -599,23 +602,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/kreslenie.js`
 - `app/zakazka/pravy.js`
-
-## 2026-12-21 19:05 – Kresba: čiara, obdĺžnik, kruh so štýlom (hrúbka, farba, 9 typov čiar so zoznamom, mierka typu) v 2D aj 3D; steny: napojenie na roh líca inej steny pri kreslení po líci, roh neskáče na os pri kurzore na poslednom bode
-- `app/model/kresba.js`
-- `app/model/upravy.js`
-- `app/projekt/model.js`
-- `app/spolocne/ikonyK.js`
-- `app/spolocne/styl.css`
-- `app/vendor/ciary/LICENCIA.txt`
-- `app/vendor/ciary/LineMaterial.js`
-- `app/vendor/ciary/LineSegments2.js`
-- `app/vendor/ciary/LineSegmentsGeometry.js`
-- `app/zakazka/dolna.js`
-- `app/zakazka/kresba3d.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/lavy.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/pravy.js`
-- `app/zakazka/uchopy.js`
-- `app/zakazka/uchopyKresby.js`
-- `app/zakazka/zobrazenie.js`
