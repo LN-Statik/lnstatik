@@ -1,6 +1,9 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-25 17:43 – Nové prostredie: ikona mriežky E – bodky pri pohľade zboku
+- app/priestor/ikony.js, test/index.html; ostrej appky sa netýka
+
 ## 2026-12-25 17:37 – Nové prostredie: nové poradie a menšie medzery ikon, znak mriežky, po obnovení sa vždy načíta nová verzia (tablet ukazoval starú)
 - app/priestor (pas.js, ikony.js, priestor.css), test/index.html, tools (predcitanie.mjs, kontrola.mjs); ostrej appky sa netýka
 
@@ -628,6 +631,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/materialy.js`
 - `app/zakazka/model3d.js`
 - `app/zakazka/pravy.js`
-
-## 2026-12-21 15:36 – Plochy telies vždy lícom von (boli otočené dnu – pomúrnica vyzerala priehľadne); test na to
-- `app/zakazka/model3d.js`
