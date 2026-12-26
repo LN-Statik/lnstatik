@@ -8,7 +8,7 @@
 //   pomocna {body: [a, b]} – nekonečná priamka            kota {body: [a, b, poloha], smer: 'h' | 'v' | 'z' (vodorovná, zvislá, zarovnaná), os? (pevný smer zarovnanej reťaze)}
 //   kotaU {body: [vrchol, rameno 1, rameno 2, poloha]}    kotaR {body: [stred, bod na obvode]}
 //   popis {body: [šípka, koleno], t} (prvý riadok nad čiarou, ďalšie pod ňou)   text {body: [bod], t, u (°)}   (\n v texte = nový riadok)   vyska {body: [bod], v (mm)}
-// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), riadky(t), tvar(p, sirka?), osKoty(p), castiKoty(p, sirka?), kruhZ3(a, m, e), textVysky(v), sirkaTextu(t, vp); sirka = šírka textu iným písmom (výkresy).
+// Vlastník: tento súbor; zvonka TVARY (typ → počet bodov; 0 = ľubovoľne), riadky(t), tvar(p, sirka?), osKoty(p), castiKoty(p, sirka?), kruhZ3(a, m, e), bodyTvaru(p) (kruh, oblúk, pomocná čiara) → {body: [[x, y, druh prichytenia]…], kruhy: [[stred, r]…] (na dotyčnicu)}, textVysky(v), sirkaTextu(t, vp); sirka = šírka textu iným písmom (výkresy).
 import {sirkaPisma, RIADOK} from '../spolocne/pismo.js';
 import {ciarySrafy, hustotaSrafy} from './srafy.js';
 
@@ -31,6 +31,11 @@ export function kruhZ3(a, m, e) {
   return {s, r: Math.hypot(a[0] - s[0], a[1] - s[1]), a0, sw: am < ae ? ae : ae - 2 * Math.PI};
 }
 const oblukBody = (s, r, a0, sw) => { const n = Math.max(8, Math.ceil(Math.abs(sw) / (2 * Math.PI) * 96)); return Array.from({length: n + 1}, (_, i) => { const t = a0 + sw * i / n; return [s[0] + Math.cos(t) * r, s[1] + Math.sin(t) * r]; }); };
+export function bodyTvaru(p) {
+  if (p.typ === 'kruh') return {body: [[...p.s, 'stred'], ...[[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, y]) => [p.s[0] + x * p.r, p.s[1] + y * p.r, 'kvadrant'])], kruhy: [[p.s, p.r]]};
+  const B = p.body, k = p.typ === 'obluk' ? kruhZ3(...B) : null, konce = [B[0], B[B.length - 1]].map(q => [...q, 'koncove']); if (!k) return {body: konce, kruhy: []};
+  const u = k.a0 + k.sw / 2; return {body: [...konce, [k.s[0] + Math.cos(u) * k.r, k.s[1] + Math.sin(u) * k.r, 'stredy'], [...k.s, 'stred']], kruhy: [[k.s, k.r]]};
+}
 const sipka = (hrot, smer, vp) => { const u = jedn(smer), n = kol(u), z = pl(hrot, u, -vp * 0.9); return [hrot, pl(z, n, vp * 0.28), pl(z, n, -vp * 0.28)]; };      // vyplnená šípka (hrot, smer kam ukazuje)
 const ciarka = (b, u, n, vp) => { const d = jedn(pl(u, n)); return [pl(b, d, -vp * SIKMA), pl(b, d, vp * SIKMA)]; };      // šikmá čiarka kóty (45°)
 

@@ -2,10 +2,16 @@
 //   1 prst otáča · 2 prsty posúvajú, približujú a krútením otáčajú: miesto, ktoré je medzi nimi, ostane pod nimi · krátke ťuknutie = klik · dvojité ťuknutie = celý pohľad (ako dvojklik kolieskom)
 //   Pero je to isté čo ľavé tlačidlo myši (rieši ho scena.js). Kým sa pero dotýka, dlaň ani prsty nič nerobia.
 //   Keď prst pribudne, začína sa z miesta, kde prsty práve sú, a keď po dvoch prstoch jeden ostane, už nič nerobí – obraz nikdy neposkočí.
-// Vlastník: tento súbor; zvonka prsty(el, {zacni(x, y) → O, otoc(O, dx, dy), chyt(x, y) → B, drz(B, x, y, násobok, uhol), klik(ev), dvojtuk(ev)}); x, y = px v okne.
+// Vlastník: tento súbor; zvonka jePrst(ev), prsty(el, {zacni(x, y) → O, otoc(O, dx, dy), chyt(x, y) → B, drz(B, x, y, násobok, uhol), klik(ev), dvojtuk(ev)}) – x, y = px v okne
+//   a prstyKresby(el, {zastav(), posun(dx, dy), bod(px, py) → B, drz(B, násobok, px, py), klik(ev), dvojtuk(ev)}) – to isté pre rovný výkres (rez, detail, report): 1 prst posúva; px, py = px v prvku, B = miesto na výkrese, ktoré má ostať medzi prstami.
 const POHYB_PX = 8, TUK_MS = 300, DVOJTUK_MS = 350, DVOJTUK_PX = 40;      // po koľkých px prst začne hýbať pohľadom · najdlhšie ťuknutie · medzera medzi dvoma
 const KRUT = 0.12, NAJBLIZSIE = 24;      // rad: krútenie začne až po tomto uhle, aby sa pohľad pri obyčajnom približovaní nenatáčal · px: prsty pri sebe
 
+export const jePrst = ev => ev.pointerType === 'touch';
+export function prstyKresby(el, {zastav, posun, bod, drz, klik, dvojtuk}) {
+  const vPrvku = (x, y) => { const r = el.getBoundingClientRect(); return [x - r.left, y - r.top]; };
+  prsty(el, {zacni: () => true, otoc: (O, dx, dy) => posun(dx, dy), chyt(x, y) { zastav(); return bod(...vPrvku(x, y)); }, drz: (B, x, y, f) => drz(B, f, ...vPrvku(x, y)), klik, dvojtuk});
+}
 export function prsty(el, {zacni, otoc, chyt, drz, klik, dvojtuk}) {
   const P = new Map(); let pero = null, G = null, tuk = null;      // P = prsty na ploche, G = prebiehajúci pohyb {prstov, …}, tuk = predošlé ťuknutie
   const medzi = () => { const [a, b] = [...P.values()], x = b.x - a.x, y = b.y - a.y; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(NAJBLIZSIE, Math.hypot(x, y)), u: Math.atan2(y, x)}; };

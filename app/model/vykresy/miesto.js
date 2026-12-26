@@ -12,7 +12,7 @@ function volneMiesta([x0, y0, x1, y1], P) {
   return out;
 }
 const priestor = l => { const [a, b, c, d] = ramListu(l); return [a, b, c, l.nadpis ? d - NADPIS : d]; };      // miesto na pohľady – pod názvom hore
-const prekazky = vrstvy => vrstvy.filter(v => v.typ !== 'ram').map(v => rozsir(v.cely || v.ram, v.typ === 'pohlad' ? 4 : 2));
+const prekazky = vrstvy => vrstvy.filter(v => v.typ !== 'ram' && !v.pomocna).map(v => rozsir(v.cely || v.ram, v.typ === 'pohlad' ? 4 : 2));
 export function navrhMiesta({l, vrstvy, s, v, nazov = true, pevna = null, okolo = [0, 0, 0, 0]}) {
   const [ol, od, op, oh] = okolo.map(q => Math.max(OKRAJ, q + PRI_KOTE)), cely = priestor(l), dole = nazov ? NAZOV : 0, treba = r => Math.max(s / Math.max(1, r[2] - r[0] - ol - op), v / Math.max(1, r[3] - r[1] - od - oh - dole)), P = prekazky(vrstvy), V = volneMiesta(cely, P).map(r => ({r, t: treba(r)})).sort((a, b) => a.t - b.t || b.r[3] - a.r[3] || a.r[0] - b.r[0]);
   // bez iných pohľadov sa ráta celý rám nad pečiatkou; keď voľné miesto nestačí ani na mierku 1 : 500, pohľad ide do stredu listu v mierke podľa neho

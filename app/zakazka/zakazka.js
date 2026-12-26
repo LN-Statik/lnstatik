@@ -46,7 +46,7 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
     domov: {n: 'Domov', daj: () => domov({projekt: () => P && P.S.p, naSpravcu: k => otvorOkno('spravca', k), naZadanie: () => otvorOkno('zadanie'), naSkladby: () => otvorOkno('zadanie', 'skladby'), naSpoje: () => otvorOkno('spoje')})},
     oznamenia: {n: 'Oznámenia', daj: () => oznamenia({S: P && P.S, caka: () => caka, naZariadenia: () => { location.hash = '#/nastavenia'; }, naKontrolu: () => { V.otvor('vlavo', null); V.otvor('vpravo', 'kontrola'); }})},
     prehlad: {n: 'Prehľad', daj: () => prehlad(P)}, spravy: {n: 'Poznámky', daj: () => poznamky(P)},
-    podlazia: {n: 'Podlažia, prvky a hladiny', daj: () => SB.daj()}, spoje: {n: 'Spoje', daj: () => zoznamSpojov({stav: P.S, zobrazenie: P.Z, kreslenie: P.K, spoje: P.SP})}, listy: {n: 'Listy', daj: () => VY.listy()},
+    podlazia: {n: 'Podlažia, prvky a hladiny', daj: () => SB.daj()}, spoje: {n: 'Spoje', daj: () => zoznamSpojov({stav: P.S, zobrazenie: P.Z, kreslenie: P.K, spoje: P.SP})},
     kontrola: {n: 'Kontrola', daj: () => kontrolaPanel({S: P.S, Z: P.Z, naUkaz: ids => { if (VY || R) nastav('plocha'); P.K.vyber(ids); SC.domov(P.m3.obal(ids)); }})}, sklad: {n: 'Sklad', daj: () => skladKarta({stav: P.S, spoje: P.SP})}};
   const V = volba({menu: [['Načítať najnovšiu verziu', () => location.reload()], ['Odhlásiť sa', naOdhlasenie]], spravca, okna, naPohlad: k => nastav(k), naMriezku: mriezka, naVzhlad: prepniVzhlad, naCely: celyDom, naSpat: () => spat(), naDopredu: () => dopredu()}), O = obal(V);
   vymen(koren, h('div', {trieda: 'zk-obr'}, O.hore, plocha)); const SC = scena(plocha), platno = plocha.querySelector('canvas'); plocha.append(...O.okolo);
@@ -56,11 +56,11 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   // ── rez, report a okno detailu: vlastné priestory cez plochu, obal okolo nich ostáva
   let R = null, VY = null, chceVykresy = pamat(PK) === 'vykres', DT = null;      // chceVykresy = report sa otvorí hneď po načítaní projektu
   const zavriDetail = () => { if (DT) { const x = DT; DT = null; x.zavri(); V.priestor(R ? R.V : null); } };
-  const zavriPriestor = () => { zavriDetail(); if (V.otvorene('vlavo') === 'listy') V.otvor('vlavo', null); for (const x of [VY, R]) if (x) x.zavri(); VY = R = null; V.priestor(null); V.nastavPohlad(pohlad); };
+  const zavriPriestor = () => { zavriDetail(); for (const x of [VY, R]) if (x) x.zavri(); VY = R = null; V.priestor(null); V.nastavPohlad(pohlad); };
   function otvorVykresy() {
     if (!P) { chceVykresy = true; return; } if (VY) return; otvorOkno(null); P.K.nastroj('vyber'); if (P.K.vybrane().length) P.K.vyber([]); P.D.krok('pohlad', {k: 'vykres'}); pamat(PK, 'vykres');
     const cakam = VY = {zavri() {}}; V.nastavPohlad('vykres');      // kým nie je pripravený, vidno to, čo bolo otvorené (aj rez), a dá sa prepnúť inam
-    priestorVykresov().then(({vykresy}) => { if (VY !== cakam) return; if (R) { R.zavri(); R = null; } VY = vykresy(plocha, {stav: P.S, spoje: P.SP, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor, kreslenie: P.K, krok: P.D.krok, naZmenu: V.zmena, naListy: () => V.otvor('vlavo', V.otvorene('vlavo') === 'listy' ? null : 'listy'), jeListy: () => V.otvorene('vlavo') === 'listy'}); V.priestor(VY.V); V.nastavPohlad('vykres'); })
+    priestorVykresov().then(({vykresy}) => { if (VY !== cakam) return; if (R) { R.zavri(); R = null; } VY = vykresy(plocha, {stav: P.S, spoje: P.SP, smer3d: SC.smerPohladu, naRez: id => P.naRez(id), subor: P.subor, kreslenie: P.K, krok: P.D.krok, naZmenu: V.zmena, spatKrok: () => spat(), dopreduKrok: () => dopredu()}); V.priestor(VY.V); V.nastavPohlad('vykres'); })
       .catch(() => { if (VY === cakam) { VY = null; V.nastavPohlad(pohlad); veta('Report sa nepodarilo otvoriť – obnov stránku.'); } });
   }
   function nastav(k) { if (k === 'vykres') return otvorVykresy(); if (VY || R) zavriPriestor(); if (k !== 'plocha') pohlad = k; if (P) P.D.krok('pohlad', {k: pohlad}); pamat(PK, pohlad); SC.pohlad(pohlad); V.nastavPohlad(pohlad); if (P) P.Z.nastav(st => { st.pohlad = pohlad; }); }

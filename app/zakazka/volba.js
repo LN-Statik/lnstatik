@@ -1,6 +1,7 @@
 // Čo je v appke práve zvolené a čo má obal okolo plochy ukázať (obal/obal.js): časť kruhu a jej nástroje, podlažia, lišta nástroja, pravý okraj, otvorené panely a pohľad. Sama nič nekreslí ani nestavia – spája kreslenie, zobrazenie úrovní a spoje do jednej odpovede.
 //   Kruh a podlažia idú spolu: Základy, Stavba a Strecha sú úrovne, Spoje zapnú režim spojov. Zapnutie nástroja (aj príkazom alebo klávesou) otvorí časť, do ktorej patrí.
 //   Rez, detail a report majú vlastné nástroje a panel: dajú sem svoj priestor (rovnaké otázky ako obal, namiesto spodnej lišty miesto(q) → čo na ňom robí) a čo nepovedia, platí z plochy.
+//   Report nemá kruh (kruh: false) ani pravý panel, na pravom okraji má vlastný stĺpec (okraj() → ako V.kraj()) a vľavo svoj panel (vlavo() → {k, n, daj()} | null); ten prekryje len to, čo sa otvorí z hornej lišty.
 //   Pravý panel „Nastavenia prvku“ sa pri vybratom prvku ukáže sám (aj pri novom detaile spoja, ten sa v ňom skladá), pri kreslení až po kliknutí na ikonu – bežné je v lište dole; appka si pamätá, ako si to používateľ nechal.
 // Vlastník: tento súbor; zvonka volba({menu, spravca, okna (kľúč → {n, daj()} obsah panelov), naPohlad(k), naMriezku(on), naVzhlad(), naCely(), naSpat(), naDopredu()}) → V: čo žiada obal a navyše zmena(), pripoj({K, S, Z, SP, prvok (pravý panel {prvok, plny()})}), priestor(X | null), otvor(strana, kľúč | null), otvorene(strana), nastavPohlad(k | null), zavriJeden() (Esc), cakanie(n) (zariadenia na schválenie), mriezka(on), zrus().
 import {CASTI, skupinyMiest, miestoNastroja, castNastroja, nazovMiesta, vsetkyNastroje} from './nastroje.js';
@@ -12,7 +13,7 @@ import {vyskaM} from './urovneKarta.js';
 import {panelPrvku, ulozPanelPrvku} from '../spolocne/skratky.js';
 
 const POHLADY = [['3d', '3D', '3D – priestor'], ['2d', '2D', '2D – pohľad zhora'], ['vykres', 'Report', 'Report – listy s pohľadmi v mierke; PDF']];
-const CAST_UROVNE = {zaklady: 'zaklady', podlazie: 'stavba', strecha: 'strecha'}, UROVEN_CASTI = {zaklady: 'zaklady', stavba: 'podlazie', strecha: 'strecha'}, DRZI = new Set(['podlazia', 'spoje', 'listy']), NAJDI = 8;      // DRZI = panely, s ktorými sa pracuje pri kreslení; zavrie ich len ich ikona, nie klik na plochu ani Esc (22. 12. používateľ)
+const CAST_UROVNE = {zaklady: 'zaklady', podlazie: 'stavba', strecha: 'strecha'}, UROVEN_CASTI = {zaklady: 'zaklady', stavba: 'podlazie', strecha: 'strecha'}, DRZI = new Set(['podlazia', 'spoje']), NAJDI = 8;      // DRZI = panely plochy, s ktorými sa pracuje pri kreslení; zavrie ich len ich ikona, nie klik na plochu ani Esc (22. 12. používateľ)
 const holy = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), slova = t => holy(t).split(/[\s,–()]+/);
 
 export function volba({menu, spravca, okna, naPohlad, naMriezku, naVzhlad, naCely, naSpat, naDopredu}) {
@@ -37,7 +38,7 @@ export function volba({menu, spravca, okna, naPohlad, naMriezku, naVzhlad, naCel
   const nast = q => ({k: q.k, ik: q.k, n: q.n + (q.skratka ? ' (' + q.skratka + ')' : '') + ' – ' + q.popis, kratko: q.kratko, on: q.nastroje.includes(P.K.aktivny()), klik: () => zMiesta(q), data: {'data-nastroj': q.nastroje.join(' '), 'data-miesto': q.k}});
 
   // ── panely: vpravo otvorený ikonou, inak nastavenia prvku (samy pri výbere, pri kreslení podľa toho, ako si ich nechal)
-  const prvok = () => X && X.prvok || P && P.prvok, skladaSa = () => P.K.aktivny() === 'spoj' && !!P.K.moznosti.spoj.novy, samPanel = () => X ? 'priestor' : P && kresli() && !skladaSa() ? 'nastroj' : 'vyber', plny = () => !!(prvok() && prvok().plny());
+  const prvok = () => X ? X.prvok : P && P.prvok, skladaSa = () => P.K.aktivny() === 'spoj' && !!P.K.moznosti.spoj.novy, samPanel = () => X ? 'priestor' : P && kresli() && !skladaSa() ? 'nastroj' : 'vyber', plny = () => !!(prvok() && prvok().plny());
   const jePrvok = () => !vpravo && !!prvok() && (pin || plny() && panelPrvku(samPanel()));
   function prepniPrvok() { if (vpravo) { vpravo = null; if (!plny()) pin = true; else ulozPanelPrvku(samPanel(), true); } else if (!plny()) pin = !pin; else { const je = jePrvok(); pin = false; ulozPanelPrvku(samPanel(), !je); } zmena(); }
   const otvor = (kde, k) => { if (kde === 'vlavo') vlavo = vlavo === k ? null : k; else { vpravo = vpravo === k ? null : k; pin = false; } zmena(); };
@@ -56,9 +57,9 @@ export function volba({menu, spravca, okna, naPohlad, naMriezku, naVzhlad, naCel
   const V = {naZmenu(f) { posluchaci.push(f); f(); }, zmena: ozvi,
     horna: () => ({menu, prikaz: true, vlavo: [ik('vlavo', 'domov'), ik('vlavo', 'oznamenia', {pocet: caka}), ik('vlavo', 'prehlad', {vyp: !P}), ik('vlavo', 'spravy', {vyp: !P})], vpravo: [ik('vpravo', 'sklad', {vyp: !P}), {k: 'mriezka', n: 'Mriežka', zap: siet, klik() { siet = !siet; naMriezku(siet); zmena(); }}, {k: 'vzhlad', n: 'Tmavý / svetlý', klik: naVzhlad}, ...(spravca ? [{k: 'nastavenia', n: 'Nastavenia', klik() { location.hash = '#/nastavenia'; }}] : [])]}),
     karta: () => daj('karta'), stlpec: () => stlpec || X ? daj('stlpec') : null, spodna, lista: () => daj('lista'), stred: () => daj('stred') || {ik: null, n: 'Výber', klik() {}}, pomocky: () => daj('pomocky'),
-    casti: () => CASTI.map(({k, n, ik}) => ({k, n, ik, on: !!P && (X ? X.cast === k : stlpec && cast === k), vyp: !P, klik: () => zvolCast(k)})),
-    kraj: () => { const m = P && P.S.mozno(); return [[{k: 'spat', n: 'Späť (Ctrl + Z)', vyp: !m || !m.spat, klik: naSpat}, {k: 'dopredu', n: 'Dopredu (Ctrl + Y)', vyp: !m || !m.dopredu, klik: naDopredu}], [{k: 'prvok', n: 'Nastavenia prvku', zap: jePrvok(), vyp: !P, klik: prepniPrvok}, {...ik('vpravo', 'kontrola'), on: undefined, zap: vpravo === 'kontrola', vyp: !P}], daj('kraj') || []]; },
-    panel(kde) { if (kde === 'vlavo') return vlavo ? {k: vlavo, ...okna[vlavo]} : null; if (vpravo) return {k: vpravo, ...okna[vpravo]}; const q = prvok(); return jePrvok() ? {k: X ? X.k : 'prvok', n: 'Nastavenia prvku', daj: () => ({prvok: q.prvok})} : null; },
+    casti: () => X && X.kruh === false ? null : CASTI.map(({k, n, ik}) => ({k, n, ik, on: !!P && (X ? X.cast === k : stlpec && cast === k), vyp: !P, klik: () => zvolCast(k)})),
+    kraj: () => { if (X && X.okraj) return X.okraj(); const m = P && P.S.mozno(); return [[{k: 'spat', n: 'Späť (Ctrl + Z)', vyp: !m || !m.spat, klik: naSpat}, {k: 'dopredu', n: 'Dopredu (Ctrl + Y)', vyp: !m || !m.dopredu, klik: naDopredu}], [{k: 'prvok', n: 'Nastavenia prvku', zap: jePrvok(), vyp: !P, klik: prepniPrvok}, {...ik('vpravo', 'kontrola'), on: undefined, zap: vpravo === 'kontrola', vyp: !P}], daj('kraj') || []]; },
+    panel(kde) { const svoj = X && X.vlavo; if (kde === 'vlavo') return vlavo && !(svoj && DRZI.has(vlavo)) ? {k: vlavo, ...okna[vlavo]} : svoj ? svoj() : null; if (vpravo) return {k: vpravo, ...okna[vpravo]}; const q = prvok(); return jePrvok() ? {k: X ? X.k : 'prvok', n: 'Nastavenia prvku', daj: () => ({prvok: q.prvok})} : null; },
     pohlady: () => POHLADY.map(([k, n, popis]) => ({k, n, popis, on: k === pohlad, klik: () => naPohlad(k)})),
     // príkaz: nástroje podľa názvu, potom ich druhy, podlažia a pohľady, nakoniec slová z návodu; bez dĺžňov a mäkčeňov
     najdi(t) {

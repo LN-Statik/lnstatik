@@ -9,7 +9,7 @@
 import {telesaStien} from '../model/steny.js';
 import {telesaPom} from '../model/pomurnica.js';
 import {ciaryKresby, jeKresba, druhKresby} from '../model/kresba.js';
-import {kruhZ3} from '../model/kresbaTvary.js';
+import {bodyTvaru} from '../model/kresbaTvary.js';
 import {odcitaj, priesecnik, jednotkovy, plus, skalar} from '../model/rovina.js';
 import {plochyStrechy} from '../model/strecha.js';
 import {hranyRovin} from '../model/hranyStrechy.js';
@@ -54,13 +54,10 @@ export function prichytenie(prvky, {viditelny, podlazie, bez = new Set(), hore =
       for (const [P, Q, medzi] of hranyRovin(plochyStrechy(r, z).plochy || [])) { const zS = (P[2] + Q[2]) / 2, S = stred([P, Q]); body.push([P[0], P[1], P[2], 'koncove'], [Q[0], Q[1], Q[2], 'koncove'], [S[0], S[1], zS, 'stredy']); if (!bez.has(r.id)) { hrany.push([P, Q, zS, medzi]); ciary.push([P, Q]); } } }      // hrebeň, nárožia, úžľabia, odkvap
     if (jeKresba(r) && viditelny(r, druhKresby(r))) { if (!bez.has(r.id) && CIARY.has(r.typ)) ciary.push(...ciaryKresby(r).flatMap(([B, zavrety]) => hranyObrysu(B, zavrety)));
       const z = podlazie(r.pd).z, bod = (q, d) => body.push([q[0], q[1], z, d]);
-      if (r.typ === 'kruh') { kruhy.push([r.s, r.r, z]); bod(r.s, 'stred'); for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) bod([r.s[0] + dx * r.r, r.s[1] + dy * r.r], 'kvadrant'); continue; }
       if (r.typ === 'ciara' || r.typ === 'srafa') { pridaj(r.body, z, r.typ === 'srafa' || r.zavreta, true, r.id); continue; }
-      if (r.typ === 'obluk' || r.typ === 'pomocna') {      // oblúk: konce, stred oblúka a kruhu, hrany; pomocná: body a priamka
-        const [B] = ciaryKresby(r)[0]; bod(r.body[0], 'koncove'); bod(r.body[r.body.length - 1], 'koncove');
-        if (r.typ === 'obluk') { const k = kruhZ3(...r.body); bod(B[Math.floor(B.length / 2)], 'stredy'); if (k) { bod(k.s, 'stred'); kruhy.push([k.s, k.r, z]); } }
-        if (!bez.has(r.id)) hranyObrysu(B, false).forEach(H => hrany.push([H[0], H[1], z]));
-        continue; }
+      if (r.typ === 'kruh' || r.typ === 'obluk' || r.typ === 'pomocna') {
+        const T = bodyTvaru(r); T.body.forEach(([x, y, d]) => bod([x, y], d)); T.kruhy.forEach(([s, q]) => kruhy.push([s, q, z]));
+        if (r.typ !== 'kruh' && !bez.has(r.id)) hranyObrysu(ciaryKresby(r)[0][0], false).forEach(H => hrany.push([H[0], H[1], z])); continue; }
       bod(r.body[0], 'koncove');      // kóty, popisy, texty: len hlavný bod
     }
   }

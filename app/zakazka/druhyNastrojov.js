@@ -23,7 +23,7 @@ import {LATKY} from '../prvky/stuzenie.js';
 import {HRUBKY as HRUBKY_DOSIEK} from './doskyPanel.js';
 import {rozTu} from './kreslenieKrovu.js';
 import {BODY, STRED} from '../model/bodVlozenia.js';
-import {miestoNastroja} from './nastroje.js';
+import {miestoNastroja, KOTY} from './nastroje.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), desat = v => String(v).replace('.', ','), kopia = q => JSON.parse(JSON.stringify(q)), rovne = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]), najblizsie = (L, v) => L.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 const druh = (nastroj, k, n, ik, je, daj, x = {}) => ({nastroj, volby: nastroj, k, n, ik, je, daj, pole: () => null, ...x});
@@ -55,7 +55,7 @@ const DRUHY = {
   stuz: [['stuzDp', 'Dolný pás'], ['stuzDd', 'Kríže na diagonálach'], ['stuzPd', 'Pozdĺžne diagonál'], ['stuzHp', 'Horný pás']].map(([k, n]) => druh(k, k, n, k, () => true, () => {})),
   ...Object.fromEntries(['komin', 'patka', 'zdoska', 'vaznica', 'prut', 'stresneOkno', 'kopia'].map(k => [k, jediny(k)])), ...Object.fromEntries(['ciara', 'obdlznik', 'kruh', 'obluk'].map(k => [k, ciary(k)])),
   srafa: poradie(SKUPINY_SRAF.flatMap(q => q[1]).map(([k, n]) => druh('srafa', k, n[0].toUpperCase() + n.slice(1), null, o => o.vzor === k, o => { o.vzor = k; }, {vzor: ['srafa', k]})), ['sikma', 'zelezobeton', 'tehla', 'drevoPriecne', 'izolacia']),
-  kota: [['kota', 'Kóta'], ['vyska', 'Výšková'], ['kotaU', 'Uhlová'], ['kotaR', 'Polomer']].map(([k, n]) => druh(k, k, n, k, () => true, () => {}, {volby: 'kresba'})),
+  kota: KOTY.map(([k, n]) => druh(k, k, n, k, () => true, () => {}, {volby: 'kresba'})),
 };
 export const druhyMiesta = miesto => DRUHY[miesto] || [];
 export const aktDruh = (miesto, nastroj, M) => druhyMiesta(miesto).filter(d => d.nastroj === nastroj).find(d => d.je(M[d.volby])) || null;

@@ -1,5 +1,5 @@
 // Prepínanie 3D · 2D · Report vpravo dole (25. 12. „v tomto rohu bude prepínanie“, 19:47 „výkres v rohu zmeň na Report“).
-//   Len písmo, medzery okolo slov sú rovnaké; nad zapnutým je tenká bordová čiarka, ktorá sa pri prepnutí presunie. Slová sa nikdy nepohnú.
+//   Len písmo priamo na ploche, bez podkladu; medzery okolo slov sú rovnaké; nad zapnutým je tenká bordová čiarka, ktorá sa pri prepnutí presunie. Slová sa nikdy nepohnú.
 // Vlastník: tento súbor; zvonka pohlady(V) → prvok. V.pohlady() → [{k, n, on, klik, popis?}…] (tri; keď je otvorený rez, nesvieti žiadny).
 import {h} from '../spolocne/ui.js';
 import {sleduj} from './sleduj.js';

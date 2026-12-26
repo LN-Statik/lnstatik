@@ -1,13 +1,14 @@
 // Kresba na výkrese: čiary, šrafy, kóty, popisy a texty – tie, čo sú v modeli (v pôdoryse), aj tie, čo sa kreslia priamo na list. Tvar počíta model/kresba.js a kresbaTvary.js, tu sa len prevedú mm papiera (výška písma, rozstup šrafy, vzor čiar) do roviny pohľadu.
 //   Kresba na papieri má body v stotinách mm (JEDNOTKA) – je to rovina s „mierkou“ 1 : 100, preto pre ňu platia tie isté výpočty.
-// Vlastník: tento súbor (čisté výpočty); zvonka tvaryKresby(p, m, {w, f, tenka, pomocne}) → [tvary] v rovine (p má už vp, roz a mierka v mm roviny), textNaPapieri({t, p, vp, u, zar}, m, {f, rez, podklad}), zModelu(p, m, pismo) → prvok modelu pre výkres, zListu(p, m, V) → prvok listu pre výpočet tvaru, hrubka(p, V), PAPIER (rovina papiera).
+//   Pomocná čiara je len pomôcka pri kreslení: bledá, od okraja listu po okraj, chytá sa na ňu v každom pohľade aj na papieri a v PDF nie je (v pohľadoch sú pomocné čiary modelu predvolene skryté).
+// Vlastník: tento súbor (čisté výpočty); zvonka tvaryKresby(p, m, {w, f, tenka, pomocne}) → [tvary] v rovine (p má už vp, roz a mierka v mm roviny), textNaPapieri({t, p, vp, u, zar}, m, {f, rez, podklad}), zModelu(p, m, pismo) → prvok modelu pre výkres, zListu(p, m, V) → prvok listu pre výpočet tvaru, pomocnaNaListe(body, rovina, l) → [bod, bod] roviny | null (mimo listu), tvaryPomocnej(p, rovina, l, V), hrubka(p, V), PAPIER (rovina papiera).
 import {kresbaPrvku, vzorka, vyplnKresby, STYL} from '../kresba.js';
 import {em, sirka, cisty} from './pismo.js';
 import {cesta, text, naPapier} from './tvary.js';
 import {SLABA} from './styl.js';
 import {JEDNOTKA} from './udaje.js';
 
-const NAJDROBNEJSI = 1.2, NAJHUSTEJSIA = 0.45, RIEDKA = '#D9D9D9', BEZ_TYPU = new Set(['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']), MEDZERA = 0.25;      // mm papiera: kratší vzor čiar sa zväčší, hustejšia šrafa zriedi; podfarbenie namiesto priveľa čiar; voľné miesto okolo textu
+const NAJDROBNEJSI = 1.2, NAJHUSTEJSIA = 0.45, RIEDKA = '#D9D9D9', POMOCNA = '#7FA3DC', BEZ_TYPU = new Set(['kota', 'kotaU', 'kotaR', 'popis', 'text', 'vyska']), MEDZERA = 0.25;      // mm papiera: kratší vzor čiar sa zväčší, hustejšia šrafa zriedi; podfarbenie namiesto priveľa čiar; farba pomocnej čiary; voľné miesto okolo textu
 export const PAPIER = {o: [0, 0], m: JEDNOTKA};
 
 // text s bielym podkladom – číslo ani značka sa nestratí v čiarach pod nimi
@@ -19,6 +20,11 @@ export function tvaryKresby(p, m, {w, f, tenka, pomocne = null}) {
   const q = p.t != null ? {...p, t: p.t.split('\n').map(cisty).join('\n')} : p, O = kresbaPrvku(q, sirka), U = O.useky, S = pomocne || O.pomocne, spodok = vyplnKresby(p);
   return [...(spodok ? tvaryKresby(spodok, m, {w: tenka, f: p.vypln.farba || f, tenka}).map(t => ({...t, spodok: true})) : []), ...(O.vypln ? [cesta(O.vypln.S, {zav: true, v: O.vypln.k < 1 ? RIEDKA : f, diery: true})] : []), ...(S.length ? [cesta(S, {w: tenka, f: SLABA})] : []), ...(O.plochy.length ? [cesta(O.plochy, {zav: true, v: f})] : []), ...(U.length ? [cesta(U, {w, f})] : []), ...O.texty.flatMap(t => textNaPapieri(t, m, {f}))];
 }
+export function pomocnaNaListe([a, b], r, l) {
+  const d = [b[0] - a[0], b[1] - a[1]]; if (!d[0] && !d[1]) return null; const [X, Y] = [l.s, l.v].map((k, i) => [0, k].map(v => ((v - r.o[i]) * r.m - a[i]) / d[i]).sort((p, q) => p - q)), od = Math.max(X[0], Y[0]), po = Math.min(X[1], Y[1]);      // zvislá a vodorovná čiara má v jednom smere medze ±∞
+  return od < po ? [od, po].map(t => [a[0] + d[0] * t, a[1] + d[1] * t]) : null;
+}
+export function tvaryPomocnej(p, r, l, V) { const B = pomocnaNaListe(p.body, r, l); return B ? [cesta([B], {w: V.ciary[0], f: POMOCNA})] : []; }
 const riedsia = (z, m) => z ? 2 ** Math.max(0, Math.ceil(Math.log2(NAJHUSTEJSIA * m / z.perioda))) : 1;      // koľkokrát riedšia musí byť šrafa, aby sa na papieri nezliala
 // prvok kresby z modelu: výška písma podľa výkresu (väčšie písmo v modeli ostane pomerne väčšie), farba na biely papier, príliš drobný vzor čiar sa zväčší
 export function zModelu(p, m, V, cb) {

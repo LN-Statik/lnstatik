@@ -3,11 +3,11 @@
 Priestor **Výkres** je tretí pohľad vedľa 2D a 3D: biele listy papiera, na ktoré si človek voľne poskladá výkres z toho, čo nakreslil, a jedným klikom z nich spraví PDF. Nič sa nekreslí samo – žiadne automatické výrobné výkresy (23. 12. používateľ: „len nejaký priestor kde si voľne môžem vytvoriť výkres z toho čo nakreslím“).
 
 ## Ako sa s tým robí
-1. **Pôdorys / Prvok / 3D** v dolnej lište → pohľad je na liste v najväčšej bežnej mierke, ktorá sa zmestí. Ťahaním sa posunie, chytá sa okrajov, stredov a osí iných pohľadov.
-2. Kóta, text, popis, čiara, obdĺžnik, kruh, šrafa; **Detail** = stred a veľkosť v pohľade; **Tabuľka** = výkaz reziva alebo zoznam prvkov. Kreslí sa ako na ploche: prichytenie, orto (F8), uhol, Shift = rovno v smere kurzora, číslo + Enter, klik na prvý bod čiaru uzavrie, Ctrl + Z vráti posledný bod.
-   **Posunúť (V), Kopírovať (C), Zrkadliť (Z), Otočiť (O), Predĺžiť, Odsadiť** – aj pohľad či tabuľka sa dá posunúť a kopírovať presne. Uzavretý tvar môže mať **výplň** (farba alebo šrafa).
-3. Vpravo **označenie výkresu** (ST01 – ide pred názov v pečiatke, v zozname aj v mene PDF; ďalší list pokračuje ST02), mierka, čo ukázať, čiernobielo / farebne, názov, výrez. Bez výberu list: formát, rám, pečiatka.
-4. **PDF** – tento list alebo všetky.
+1. **Pôdorys / Prvok / 3D** v stĺpci Vložiť na pravom okraji (26. 12.) → pohľad je na liste v najväčšej bežnej mierke, ktorá sa zmestí. Ťahaním sa posunie, chytá sa okrajov, stredov a osí iných pohľadov.
+2. Dole to isté kreslenie ako na ploche: čiara, obdĺžnik, kruh, oblúk, šrafa, pomocná čiara (cez celý list, v PDF nie je), meranie (na papieri mm papiera, v pohľade mm modelu), kóty (aj uhlová, výšková a polomer), popis, text; **Detail** = stred a veľkosť v pohľade; **Tabuľka** = výkaz reziva alebo zoznam prvkov. Kreslí sa ako na ploche: prichytenie, orto (F8), uhol, Shift = rovno v smere kurzora, číslo + Enter, klik na prvý bod čiaru uzavrie, Ctrl + Z vráti posledný bod.
+   **Posunúť (V), Kopírovať (C), Zrkadliť (Z), Otočiť (O), Predĺžiť, Odsadiť, Rozdeliť** – aj pohľad či tabuľka sa dá posunúť a kopírovať presne. Uzavretý tvar môže mať **výplň** (farba alebo šrafa).
+3. Vľavo sú výkresy pod sebou; klik na výkres pod ním otvorí jeho nastavenia (26. 12.): **označenie výkresu** (ST01 – ide pred názov v pečiatke, v zozname aj v mene PDF; ďalší list pokračuje ST02), názov, formát, rám, pečiatka. V tom istom paneli má svoje nastavenia aj vybratý pohľad: mierka, čo ukázať, čiernobielo / farebne, názov, výrez.
+4. **PDF** dole v ľavom paneli – tento list alebo všetky.
 
 ## Rozhodnutia (čo má byť rozumnejšie než inde)
 - **Mierku mení len pole mierky.** Koliesko približuje papier, ťahanie okraja mení výrez, dvojklik do pohľadu posúva obsah – mierka ostane vždy. Inde sa výrezy musia zamykať [1] alebo sa mierka pri zmene okna stratí [2].

@@ -15,7 +15,8 @@ function useky(B, s, zlava) { const Z = []; B.forEach((a, i) => { const b = B[(i
 
 // steny dosky v súradniciach dreva [s, z, k] (pravotočivých)
 function stenyDosky({B: B0, k0, k1, rezy = [], P, u, n}) {
-  const B = protiHod(bezDvojic(B0)), S = B.map(q => q[0]), s0 = Math.min(...S), s1 = Math.max(...S), out = [], daj = (V, T, otoc) => { if (V.length > 2 && Math.abs(plocha(T)) > BLIZKO) out.push({V, T, otoc}); };
+  const B1 = protiHod(bezDvojic(B0)), S = B1.map(q => q[0]), s0 = Math.min(...S), s1 = Math.max(...S), out = [], B = B1.map(([s, z]) => [s - s0 < BLIZKO ? s0 : s1 - s < BLIZKO ? s1 : s, z]),      // čelo je presne zvislé aj po zaokrúhlení, inak by ho skoro rovnobežný úkos pretínal hore a dole na inom mieste
+    daj = (V, T, otoc) => { if (V.length > 2 && Math.abs(plocha(T)) > BLIZKO) out.push({V, T, otoc}); };
   // pôdorys: kde konce neskosil úkos, presahuje obrys o 1 mm – stenu tam dá zvislá hrana obrysu
   let R = [[s0 - 1, k0], [s1 + 1, k0], [s1 + 1, k1], [s0 - 1, k1]]; for (const [x, y, z] of rezy.map(r => vDreve(r, P, u, n))) if (Math.abs(x) > 1e-6 && [s0, s1].some(s => [k0, k1].some(k => x * s + y * k - z > BLIZKO))) R = orez(R, x, y, -z);
   R = bezDvojic(R); if (R.length < 3) return out;

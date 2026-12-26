@@ -1,6 +1,15 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-26 07:39 – Report podľa používateľa: vľavo výkresy na celú výšku a pod otvoreným jeho nastavenia (dá sa zbaliť), vpravo namiesto ikon a panela stĺpec Vložiť s malým zoznamom, sivé okolie listu; v spodnej lište reportu ide všetko (oblúk, pomocná čiara, meranie, uhlová kóta, polomer, rozdeliť); pravý okraj a 3D · 2D · Report bez podkladu ako na /test; dva prsty na tablete aj v reze, detaile a reporte
+- Report: `app/vykresy/listy.js` (jediný panel, vľavo), nové `nastavenia.js` (namiesto zrušeného bok.js), `lista.js`, `ponuky.js` (malý zoznam pri stĺpci Vložiť), `vykresy.js`, `vykresy.css`. Obal dostal `X.vlavo`, `X.okraj` a `kruh: false` (`app/zakazka/volba.js`, `app/obal/` karta, kraj, kruh). Dotýka sa: každá obrazovka s obalom (3D, 2D, rez, stena, detail), nastavenie listov v počítači (skratky.js, panel listy).
+- Nástroje na liste: `kresli.js`, `upravyListu.js`, `chytanie.js`, `mys.js`, `app/model/vykresy/` body, kresbaListu, list, miesto, `app/model/kresbaTvary.js`, `app/prvky/meranie.js`. Dotýka sa: PDF (pomocné čiary v ňom nie sú), kóty zviazané s modelom, prichytenie ku kruhu, oblúku a pomocnej čiare aj na ploche.
+- Prsty: `app/zakazka/prsty.js` (prstyKresby), `app/rez/rez.js`, `app/detail/detail.js`, `app/vykresy/vykresy.js`, `mys.js`.
+- Vzhľad: pravý okraj a pohľady bez podkladu, časti panelov oddelené čiarou (`app/zakazka/panely.css`, `app/obal/obal.css`), sivé okolie listu (`app/spolocne/vzhlad.css`), značky prichytenia stred, kvadrant, dotyčnica, predĺženie a rovnobežne aj v reze a reporte (`app/rez/kresba.js`).
+- Oprava: Upraviť v reze sa v reporte ponúka len pri tom, čo rez má (stĺp a nosník otvárali prázdny rez a appka ostala stáť) – `maRez` v `app/model/dreva.js`.
+- Oprava: koniec dreva, ktorý orezáva takmer rovnobežná rovina, je vždy zavretý (`app/model/telesoDreva.js`, našlo náhodné ovládanie). Dotýka sa: všetko drevo v 3D, v reze aj na výkrese.
+- Jadro prihlásenia a server bez zmeny.
+
 ## 2026-12-26 02:59 – Nové rozloženie v celej appke podľa /test: príkaz v strede hore, podlažia rozbaliteľné na panel, kruh s nástrojmi, 2D a úpravy v strede dole, jeden panel vpravo (nastavenia aj údaje), 3D / 2D / Report; svetlý vzhľad; opravy nájdené pri skúšaní
 - Obal: nové `app/obal/` (horna, karta, kruh, lista, spodna, kraj, panely, pohlady, volne, sleduj, ikony, koliesko, obal.css) – spoločný pre ostrú appku aj /test; čo má ukázať, povie `app/zakazka/volba.js` (nové volbyNastroja, pomocky, stavbaPanel, domov, prehlad, oznamenia, poznamky, hladinyKarta, farbyPlochy). Zrušené lavy, dolna, lista, rychleVolby, prikaz, pomockyLista, stlpec spojov, ikonyK, ikonyStavby, ikonyTelesa, roh. Dotýka sa: každá obrazovka (3D, 2D, rez, stena, detail, report, spoje, nastavenia).
 - Vzhľad: farby a rozmery len v `app/spolocne/vzhlad.css` (tmavý aj svetlý), štýly rozdelené (obal, plocha, panely, rez, vykresy); pozadie a sieť kreslí `app/zakazka/zem.js`, prsty a pero idú aj v ostrej appke (prsty.js).
@@ -598,9 +607,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/materialy.js`
 - `app/zakazka/nastaveniaPomocok.js`
 - `app/zakazka/prichytenie.js`
-
-## 2026-12-21 19:32 – Diagnostika: voľba v Správca → Umiestnenia (predvolene vypnutá); appka sama zapisuje posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene najviac raz za 3 s, pri chybe hneď
-- `app/spolocne/priecinok.js`
-- `app/zakazka/diagnostika.js`
-- `app/zakazka/spravca.js`
-- `app/zakazka/zakazka.js`

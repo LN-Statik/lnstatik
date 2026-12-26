@@ -43,7 +43,7 @@ import {uroven, vlozBod, vyrovnaj, rad, odstup} from '../model/koty.js';
 import {objektyKresby} from './kresba3d.js';
 import {farbaCiary, lomena} from './ciary.js';
 import {navrhKrovu, navrhKlikom, jednymKlikom, bodRadu, rozTu, typTu} from './kreslenieKrovu.js';
-import {JE_KROV} from '../model/dreva.js';
+import {JE_KROV, maRez} from '../model/dreva.js';
 import {PO_JEDNOM, predpona} from '../model/druhy.js';
 import {susediaNaPloche} from './susedia.js';
 import {okolieVybrateho, miery} from './okolieVybrateho.js';
@@ -382,7 +382,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   let kliky = [null, null];
   const dvojklik = ev => { if (ev.button !== 0 || ev.shiftKey || nastroj !== 'vyber') return; const id = uchop ? kliky[1] : kliky[0]; if (!id) return;
     if (uchop) ukonci(); const T = S.p.model.prvky.find(p => p.id === id); if (T && (T.typ === 'text' || T.typ === 'popis')) { kliky = [null, null]; upravovany = id; return PT.otvor(T.t); }
-    if (T && (JE_KROV(T.typ) && T.typ !== 'panel' || druhPrvku(T) === 'dstena')) { kliky = [null, null]; return naRez(id); }      // väzník, väzba, väznica aj drevená stena: dvojklik = rez (pohľad na stenu); text a popis: dvojklik = písať
+    if (T && maRez(T)) { kliky = [null, null]; return naRez(id); }      // dvojklik = rez alebo pohľad na stenu; text a popis: dvojklik = písať
     if (T && UI.has(T.typ) && UI.get(T.typ).dvojklik) { kliky = [null, null]; return UI.get(T.typ).dvojklik({...ctxN(), K: A, naRez}, T); }
     vybrane.clear(); rovnakePrvky(S.p.model.prvky, id, Z.vybratelny).forEach(x => vybrane.add(x)); kliky = [null, null]; m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); };
   plocha.addEventListener('dblclick', dvojklik);

@@ -42,9 +42,9 @@
 /* ľavý okraj: karta podlaží odhora, stĺpec nástrojov odspodu; keď je málo miesta, podlažia sa posúvajú */
 .lavy{position:absolute;left:calc(12px + (var(--kruh) - 80px)/2 + var(--vl));top:12px;bottom:calc(20px + var(--kruh) + var(--dole));width:80px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
 .lavy>.sklo{position:relative;pointer-events:auto;padding:4px;border-radius:12px;scrollbar-width:none;touch-action:pan-y}
-.podlazia{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.podlazia .riadky{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.podlazia{flex:0 1 auto;min-height:0;max-height:max(100% - 13*var(--riadok) - 61px,4*var(--riadok) + 8px);display:flex;flex-direction:column}.podlazia .riadky{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
 .podlazia button{height:var(--riadok);border-radius:8px;font-size:11px;color:var(--popis)}.podlazia button:hover{background:var(--dotyk);color:var(--text)}
-.podlazia .hlavicka{flex:none;display:flex}.podlazia .hlavicka button{flex:1;display:grid;place-items:center}.podlazia [aria-pressed=true]{color:var(--znak)}
+.hlavicka{flex:none;display:flex}.hlavicka button{width:36px;display:grid;place-items:center}.podlazia [aria-pressed=true]{color:var(--znak)}
 .podlazia .riadky button{position:relative;display:block;width:100%;padding:0 4px 0 12px;text-align:left}.podlazia .riadky span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podlazia .tlm{opacity:.4}
 .podlazia [aria-current]{color:var(--text);font-weight:650}.podlazia [aria-current]::before{content:"";position:absolute;left:2px;top:calc(50% - 7px);width:2px;height:14px;background:var(--znak)}
 .stlpec{flex:none;max-height:calc(100% - 4*var(--riadok) - 16px);overflow-y:auto;overscroll-behavior:contain}
@@ -57,7 +57,7 @@
 .spodna button{min-width:40px;height:calc(var(--lista) - 6px);display:grid;place-items:center;border-radius:8px;color:var(--popis)}.spodna button:hover{background:var(--dotyk);color:var(--text)}.spodna button[aria-current],.spodna button[aria-pressed=true]{background:var(--dotyk);color:var(--znak)}.spodna button:disabled{opacity:.3;background:none}.spodna .ni{stroke-width:1.7}
 .listy{position:absolute;left:calc(24px + var(--kruh) + var(--vl));right:calc(12px + var(--vp));bottom:calc(18px + var(--lista) + var(--dole));pointer-events:none;z-index:4}.listy>*{pointer-events:auto}
 .volby{position:relative;height:var(--lista);display:flex;align-items:center;gap:14px;padding:0 10px 0 8px;overflow:hidden;border-radius:12px;background:var(--slabo)}
-.volby.len-pom{padding:0;background:none;pointer-events:none}.volby.len-pom>.vol-pom{height:100%;padding:0 10px;border-radius:12px;background:var(--slabo);pointer-events:auto}.volby>div:empty{display:none}.volby>.vol-pom{margin-left:auto}
+.volby.len-pom{padding:0;background:none;pointer-events:none}.volby.len-pom>.vol-pom{height:100%;padding:0 10px;border-radius:12px;pointer-events:auto}.na-papieri .len-pom>.vol-pom{background:var(--slabo)}.volby>div:empty{display:none}.volby>.vol-pom{margin-left:auto}
 .volby>div{position:relative;flex:none;height:40px;display:grid;place-items:center}
 .volby>.vol-miera{flex:1;min-width:150px}.vol-miera b{white-space:nowrap;font-size:14px;font-weight:650}.vol-drz{width:60px}.volby>.vol-pom{display:flex;align-items:center}
 .vol-druhy:first-child{padding-left:12px}.vol-druhy b,.vol-nadpis b{font-size:14px;font-weight:650;white-space:nowrap}.volby>.vol-nadpis{padding-left:12px}.volby>.vol-druhy:has(b){display:flex;gap:18px;flex:0 1 auto;min-width:0}.vol-rada{color:var(--popis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -89,23 +89,28 @@
 .vol-pom>button{width:40px;height:40px;display:grid;place-items:center;opacity:.32}.vol-pom>button[aria-pressed=true]{opacity:1}.vol-pom>button:hover{opacity:.7}
 
 /* ── pravý okraj a panely: všetky rovnako veľké, od hornej lišty po spodné (20:17 „toto daj na väčšiu výšku“) */
-.kraj{position:absolute;right:calc(12px + var(--vp));top:0;bottom:0;height:max-content;margin:auto 0;display:grid;border-radius:12px;background:var(--slabo);z-index:3}
-.kraj button{position:relative;width:44px;height:44px;display:grid;place-items:center;opacity:.5}.kraj .zn{width:19px;height:19px}
-.kraj button:hover{opacity:.8}.kraj button:disabled{opacity:.22;cursor:default}.kraj button[aria-pressed=true]{opacity:1;color:var(--znak)}.kraj .pocet{right:3px;top:3px}.kraj button:has(.pocet){opacity:1}
+.kraj{position:absolute;right:calc(12px + var(--vp));top:calc(50% - 144px - var(--pas)/2);top:round(down,calc(50% - 144px - var(--pas)/2),1px);display:grid;z-index:3}
+.kraj button{position:relative;width:44px;height:44px;display:grid;place-items:center;color:var(--seda)}.kraj .zn{width:19px;height:19px}
+.kraj button:hover{color:var(--popis)}.kraj button:disabled{opacity:.42;color:var(--seda);cursor:default}.kraj button[aria-pressed=true]{color:var(--znak)}.kraj .pocet{right:3px;top:3px}
 .kraj hr{height:12px;border:0;margin:0}
+.kraj.slova{top:calc(50% - 2.5*var(--riadok) - 4px - var(--pas)/2);width:80px;padding:4px;border-radius:12px}.kraj.slova button{width:100%;height:var(--riadok);display:flex;color:var(--popis)}.kraj.slova button:hover{color:var(--text)}.kraj.slova [aria-current]{background:var(--dotyk);color:var(--text)}
 .panel{display:flex;flex-direction:column;width:272px;top:12px;bottom:calc(24px + var(--kruh) + var(--dole));padding:4px 8px 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;z-index:3}
 .panel>*{flex:none}.panel>.lp,.panel>.spj{flex:1;min-height:0;height:auto}
-.panel.vlavo{left:calc(24px + var(--kruh) + var(--vl))}.panel.vpravo{right:calc(64px + var(--vp))}
-.panel h2{height:44px;color:var(--text);margin:0;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650}.panel h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.panel p{margin:8px 10px;color:var(--tlm)}
+/* report nemá kruh ani podlažia: jeho panel Listy stojí pri ľavom okraji cez celú výšku, od všetkých krajov 12 px (26. 12. 06:18 „na celú stranu na ľavej strane.. s malým odstupom od krajov ako je to teraz hore“); kde by zasahoval do stredných líšt, končí nad nimi. Zbalený je malá karta, + a rozbaliť majú v oboch to isté miesto */
+.panel.vlavo{left:calc(24px + var(--kruh) + var(--vl))}.kruh[hidden]~.panel.vlavo{left:calc(12px + var(--vl))}
+@media(min-width:1340px){.kruh[hidden]~.panel.vlavo{bottom:calc(12px + var(--dole))}.kruh[hidden]~.listy{left:calc(296px + var(--vl))}}
+.kruh[hidden]~.lavy{bottom:calc(12px + var(--dole))}.kruh[hidden]~.lavy .podlazia{max-height:100%}.kruh[hidden]~.lavy .hlavicka button{height:44px}
+.panel.vpravo{right:calc(64px + var(--vp))}
+.panel h2{flex:none;height:44px;color:var(--text);margin:0;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650}.panel h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.panel p{margin:8px 10px;color:var(--tlm)}
 .panel::-webkit-scrollbar,.panel *::-webkit-scrollbar,.lavy *::-webkit-scrollbar,.zoz::-webkit-scrollbar{display:none}
 
 /* ── pohľady */
-.pohlady{--n:0;position:absolute;right:calc(12px + var(--vp));bottom:calc(12px + var(--dole));display:grid;grid-template-columns:44px 44px 68px;padding:0 12px;border-radius:12px;background:var(--slabo);z-index:3}
-.pohlady button{height:var(--lista);opacity:.5;transition:opacity .15s}.pohlady button:hover{opacity:.8}.pohlady button[aria-current]{opacity:1;font-weight:650}
-.pohlady i{position:absolute;left:23px;top:2px;width:22px;height:2px;background:var(--znak);transform:translateX(calc(var(--n)*44px + max(0,var(--n) - 1)*12px));transition:transform .28s cubic-bezier(.3,.7,.2,1)}.pohlady[data-ziadny] i{visibility:hidden}
+.pohlady{--n:0;position:absolute;right:calc(16px + var(--vp));bottom:calc(12px + var(--dole));display:grid;grid-template-columns:repeat(3,62px);z-index:3}
+.pohlady button{height:var(--lista);color:var(--seda);transition:color .15s}.pohlady button:hover{color:var(--popis)}.pohlady button[aria-current]{color:var(--text);font-weight:650;text-shadow:0 0 3px var(--plocha),0 0 6px var(--plocha)}      /* žiara vo farbe plochy: na nej ju nevidno, nad papierom a drevom drží slovo čitateľné */
+.pohlady i{position:absolute;left:20px;top:2px;width:22px;height:2px;background:var(--znak);transform:translateX(calc(var(--n)*62px));transition:transform .28s cubic-bezier(.3,.7,.2,1)}.pohlady[data-ziadny] i{visibility:hidden}
 
 /* ── menšie okno: stred spodnej lišty je medzi kruhom a pohľadmi; tablet nastojato: 2D a úpravy pod sebou, aj lišta nástroja má dva riadky */
 @media(max-width:1300px){.volby{gap:10px}}
-@media(max-width:1180px){.spodna{left:calc(24px + var(--kruh) + var(--vl));right:calc(204px + var(--vp))}}
+@media(max-width:1180px){.spodna{left:calc(24px + var(--kruh) + var(--vl));right:calc(214px + var(--vp))}}
 @media(max-width:1000px){.panel{bottom:calc(214px + var(--dole))}.listy{bottom:calc(110px + var(--dole))}.volby{height:92px;flex-wrap:wrap;align-content:center;gap:4px 8px}.volby.len-pom{height:44px}.volby>.vol-druhy{flex:1 0 calc(100% - 220px);justify-items:start}.volby>.vol-miera{flex:1 0 200px}.volby>div:empty{display:none}.spodna{width:auto;height:92px;flex-wrap:wrap;justify-content:center;align-content:center;gap:0 12px;padding:0 4px}.spodna>div+div::before{left:-6px}.spodna button{min-width:43px;height:44px}.spodna>div:nth-child(4)::before{display:none}}
 @media(max-width:700px){.prikaz,.pas [data-pas=prehlad],.pas [data-pas=spravy],.pas [data-pas=mriezka],.pas [data-pas=obrazovka]{display:none}.volby>.vol-drz{display:none}.volby .vol-sada button{padding:0 4px;font-size:12px}}

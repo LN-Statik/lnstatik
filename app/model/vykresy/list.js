@@ -1,10 +1,10 @@
 // Celý list ako vrstvy tvarov v poradí kreslenia – jediný zdroj pre obrazovku aj PDF. Pohľady sa počítajú len pri zmene toho, od čoho závisia (model, mierka, výrez, vzhľad); posun po liste nič neprepočíta.
-//   vrstva {id, typ: 'ram' | 'pohlad' | 'kresba' | 'tabulka' | 'peciatka', o: [x, y] (kam sa tvary posunú), T: [tvary], orezane? + orez? ({r: [x0, y0, x1, y1], kruh} – tvary vnútri výrezu), ram: [x0, y0, x1, y1] (na papieri; na výber a miesto), obsah? a vyrez? (pohľad: tvaryPohladu a výrez v rovine), chyba?, stratena?, bunky?}
+//   vrstva {id, typ: 'ram' | 'pohlad' | 'kresba' | 'tabulka' | 'peciatka', o: [x, y] (kam sa tvary posunú), T: [tvary], orezane? + orez? ({r: [x0, y0, x1, y1], kruh} – tvary vnútri výrezu), ram: [x0, y0, x1, y1] (na papieri; na výber a miesto), obsah? a vyrez? (pohľad: tvaryPohladu a výrez v rovine), chyba?, stratena?, pomocna? (pomocná čiara – len na obrazovke), bunky?}
 // Vlastník: tento súbor (čistý výpočet); zvonka skladac({retaze}) → {model(m, spoje?) – nastaví model a výsledok výpočtu spojov, Z() – zdroj, list({V, l, projekt}) → [vrstvy], obsah(V, v) → tvaryPohladu, okolieKot(V, v) → [vľavo, dole, vpravo, hore] (o koľko mm papiera vyčnievajú kóty pohľadu), novyList() – pred prepnutím na iný list}, nazovPohladu(Z, v) – automatický názov, mierkyListu(l) → [m…] (prvá = hlavná: tá, v ktorej je najviac pohľadov okrem detailov).
 import {jeKresba, odSpodku} from '../kresba.js';
 import {zdroj, klucModelu, menoPrvku} from './zdroj.js';
 import {tvaryPohladu, tvaryNavrchu, vyrezPohladu, orezava} from './pohlad.js';
-import {tvaryKresby, zListu, hrubka, PAPIER} from './kresbaListu.js';
+import {tvaryKresby, tvaryPomocnej, zListu, hrubka, PAPIER} from './kresbaListu.js';
 import {sCislami} from '../koty.js';
 import {podlaModelu} from './body.js';
 import {tvaryRamu, peciatka, nadpis, hodnotyPolia, textMierok} from './peciatka.js';
@@ -42,8 +42,8 @@ export function skladac({retaze = null} = {}) {
       const pohlady = l.prvky.filter(p => p.typ === 'pohlad'), H = hodnotyPolia({V, l, projekt, mierky: mierkyListu(l)});
       const vsetky = l.prvky.filter(jeKresba).sort(odSpodku).map(p0 => { const v = p0.pd && pohlady.find(q => q.id === p0.pd), G = v && Z.geometria(v), {p, stratena: bod} = v ? podlaModelu(G, p0) : {p: p0, stratena: false}, r = v || PAPIER; return {p, v, r, stratena: bod || !!p0.e && Z.oznac(p0.e) == null, q: zListu(p, r.m, V)}; });
       const koty = [...new Set(vsetky.map(x => x.r))].flatMap(r => sCislami(vsetky.filter(x => x.r === r && x.p.typ === 'kota').map(x => x.q), sirka)), hore = new Map(koty.map(q => [q.id, q.hore]));      // čísla kót v jednom rade sa neprekrývajú
-      const K = vsetky.map(({p, v, r, stratena, q}) => { const f = stratena ? STRATENA : p.farba, T = zmensi(tvaryKresby(hore.get(p.id) ? {...q, hore: hore.get(p.id)} : q, r.m, {w: hrubka(p, V), f, tenka: V.ciary[0]}), r.m);
-        if (stratena) T.filter(q => q.t != null).forEach(q => { q.t += ' ?'; }); return {id: p.id, typ: 'kresba', o: r.o, T, ram: vMiestach(obal(T), r.o), pohlad: v ? v.id : null, stratena, p}; }).filter(w => w.ram);      // čiara, ktorá pri kreslení ešte nemá dĺžku, nič neukáže
+      const K = vsetky.map(({p, v, r, stratena, q}) => { const f = stratena ? STRATENA : p.farba, pomocna = p.typ === 'pomocna', T = zmensi(pomocna ? tvaryPomocnej(p, r, l, V) : tvaryKresby(hore.get(p.id) ? {...q, hore: hore.get(p.id)} : q, r.m, {w: hrubka(p, V), f, tenka: V.ciary[0]}), r.m);
+        if (stratena) T.filter(q => q.t != null).forEach(q => { q.t += ' ?'; }); return {id: p.id, typ: 'kresba', o: r.o, T, ram: vMiestach(obal(T), r.o), pohlad: v ? v.id : null, stratena, pomocna, p}; }).filter(w => w.ram);      // čiara, ktorá pri kreslení ešte nemá dĺžku, nič neukáže
       const P = pohlady.map(v => vrstvaPohladu(V, l, v, K)), B = l.prvky.filter(p => p.typ === 'tabulka').map(p => { const t = raz(p.id, JSON.stringify([p.druh, p.pd, V.ciary, V.pismo]), () => tvaryTabulky(Z, V, p)); return {id: p.id, typ: 'tabulka', o: [p.x, p.y], T: t.T, ram: [p.x, p.y - t.v, p.x + t.s, p.y]}; }), pec = peciatka(V, l, H);
       return [{id: 'ram', typ: 'ram', o: [0, 0], T: [...tvaryRamu(V, l), ...(l.nadpis ? nadpis(l, H) : [])], ram: [0, 0, l.s, l.v]}, ...P, ...K, ...B, ...(pec ? [{id: 'peciatka', typ: 'peciatka', o: [0, 0], T: pec.T, ram: pec.ram, bunky: pec.bunky}] : [])];
     },

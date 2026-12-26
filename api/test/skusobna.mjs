@@ -1,6 +1,6 @@
 // Skúšobňa: celá obrazovka zákazky v prehliadači nad zadaným modelom – bez prihlásenia a bez servera (rýchla skúška kreslenia a snímky).
 //   Súbor projektu nahradí model v pamäti, ostatné je skutočná appka (lišty, panely, 2D aj 3D). Žiadne skutočné dáta zákaziek do repa.
-// Zvonka: stranka({adresa, nahrady, sirka, vyska, pred, tablet (dotyková obrazovka)}) → {p, chyby, ziadosti [adresy, ktoré si stránka vypýtala], pockaj, zavri()} – ktorákoľvek stránka repa ako na webe
+// Zvonka: vlozit(p, k) – v reporte klikne na položku stĺpca Vložiť; stranka({adresa, nahrady, sirka, vyska, pred, tablet (dotyková obrazovka)}) → {p, chyby, ziadosti [adresy, ktoré si stránka vypýtala], pockaj, zavri()} – ktorákoľvek stránka repa ako na webe
 //   skusobna({model, sirka, vyska, pohlad, panel (nastavenia prvku vidno aj pri kreslení – predvolene áno, aby ich test mal po ruke; false = ako u nového používateľa)}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri(), pohladSteny(id) → {px(s, z), pohyb(s, z), klik(s, z), nastroj(k), text() (nastavenia), udaje() (údaje a výpis kusov) – obe časti pravého panela} – pohľad na drevenú stenu, s po stene od bodu a, z od jej spodku}; body v mm, z = výška v mm.
 import http from 'http'; import {readFileSync, existsSync} from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
 const KOREN = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -27,6 +27,9 @@ export async function stranka({adresa = '/', nahrady = {}, sirka = 1400, vyska =
   await p.goto(`http://127.0.0.1:${web.address().port}${adresa}`);
   return {p, chyby, ziadosti, pockaj, zavri};
 }
+
+// report: stĺpec Vložiť na pravom okraji a v ňom položka k ('podorys' | 'prvok' | 'd3' | 'detail' | 'tabulka'); výber, čo presne, sa otvorí vedľa neho
+export async function vlozit(p, k) { await p.waitForSelector('.vk-papier'); await p.click(`[data-vloz=${k}]`); }
 
 // bohato = plný vzhľad 3D aj bez grafickej karty (pomalé – len na snímky)
 export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA', bohato = false, panel = true, tablet = false} = {}) {

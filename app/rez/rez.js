@@ -9,6 +9,7 @@ import {h, s, vymen} from '../spolocne/ui.js';
 import {volne} from '../obal/volne.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {OKRAJ as OKRAJ_POHLADU, ODDIALENIE, drz} from '../zakazka/medze.js';
+import {jePrst, prstyKresby} from '../zakazka/prsty.js';
 import {druhKolieska} from '../zakazka/koliesko.js';
 import {drevaModelu} from '../model/dreva.js';
 import {spoluS} from '../model/rovnakeKusy.js';
@@ -34,7 +35,7 @@ import {zamokKlaves, smerZamku} from '../zakazka/vodiace.js';
 import {pudorys} from './pudorys.js';
 import {sPodhladom, spatDoStrechy} from './podhladRezu.js';
 
-const CHYT_PX = 10, DOSAH_PX = 9, DVOJKLIK_MS = 400, DVOJKLIK_PX = 6, NEKLIKOL = {w: null, cas: 0, x: 0, y: 0}, OKRAJ = {l: 64, p: 64, h: 44, d: 14}, K_MAX = 4;      // px voľné miesto okolo celého pohľadu medzi lištami a panelom (po stranách výškové značky s popisom; miesto na kóty sa ráta zvlášť); px na mm
+const CHYT_PX = 10, DOSAH_PX = 9, DOSAH_PRSTA = 18, DVOJKLIK_MS = 400, DVOJKLIK_PX = 6, NEKLIKOL = {w: null, cas: 0, x: 0, y: 0}, OKRAJ = {l: 64, p: 64, h: 44, d: 14}, K_MAX = 4;      // px voľné miesto okolo celého pohľadu medzi lištami a panelom (po stranách výškové značky s popisom; miesto na kóty sa ráta zvlášť); px na mm
 // kreslenie dreva: vo väzníku tri druhy (22. 12. používateľ: „to jedno rezivo rozdeľ na 3 časti – SP / HP / Diag“), v priečnej väzbe tiež tri; miesto v lište je vždy rovnaké (v pozdĺžnej väzbe sa nekreslí – stlmené)
 const KRESLI = ' – klikni dva body; číslo + Enter = dĺžka; Shift = rovno; rozmer je v paneli', KRATKO = {nadpriecka: 'Nad otvorom', parapet: 'Parapety', kus: 'Voľné', otvor: 'Otvory'}, KRESLIACE = {vaznik: ['dp', 'hp', 'di'], krov: ['kr', 'kl', 'prut'], vaznica: [], stena: NASTROJE_STENY.map(q => q[0])}, jePrut = k => ['dp', 'hp', 'di', 'kr', 'kl', 'prut'].includes(k);
 const STANDARD = {dp: t => ({v: t.dp}), hp: t => ({v: t.hp}), di: t => ({v: t.di}), kr: t => ({s: t.ks, v: t.kv}), kl: t => ({s: t.kls, v: t.klv}), prut: t => ({s: t.ks, v: t.kv})};      // kým si používateľ nezadá vlastný štandard, platí rozmer z typu
@@ -86,7 +87,7 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naDetail, naZa
   function nakresli() { model.replaceChildren(...(D().kresli || kresliRez)(x, V, D(), {vyber, oznacene: oznacene(), filter, vsetky, nastroj, os: sOsou() ? osX(x) : null, miesta: bodyMiest(), model: S.p.model})); kresliNahlad(); }
   const obr = P => [V.X(P[0]), V.Y(P[1])];
   // úchop najbližšie ku kurzoru (body obrysu a uzly sú blízko seba)
-  function uchopPod(ev) { if (filter && !vyber.druh) return null; const r = obraz.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; let naj = DOSAH_PX, out = null; for (const q of D().uchopy(x, vyber, filter)) { const d = Math.hypot(V.X(q.s) - mx, V.Y(q.z) - my); if (d < naj) { naj = d; out = q; } } return out; }
+  function uchopPod(ev) { if (filter && !vyber.druh) return null; const r = obraz.getBoundingClientRect(), mx = ev.clientX - r.left, my = ev.clientY - r.top; let naj = jePrst(ev) ? DOSAH_PRSTA : DOSAH_PX, out = null; for (const q of D().uchopy(x, vyber, filter)) { const d = Math.hypot(V.X(q.s) - mx, V.Y(q.z) - my); if (d < naj) { naj = d; out = q; } } return out; }
   function zvyrazni(q) { if ((q && q.kluc) === nadUchop) return; nadUchop = q ? q.kluc : null; model.querySelectorAll('.rz-uzol').forEach(e => e.classList.toggle('nad', e.dataset.uzol === nadUchop)); }
   // nástroj s vlastným návrhom (drevená stena): tvar, kóty a popis pri kurzore
   const vlastny = () => (D().nastroje || {})[nastroj], navrh = (P, L = null) => vlastny().navrh({m: S.p.model, x, o: moznosti[nastroj], V, dosah: CHYT_PX / V.k, body, zamok: kurzor && kurzor.zamok}, P, L), cisloZ = () => { const L = parseFloat(pisane.replace(',', '.')); return L >= 0 ? L : null; };
@@ -205,11 +206,13 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naDetail, naZa
 
   // ── myš
   obraz.addEventListener('contextmenu', ev => ev.preventDefault()); obraz.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
-  obraz.addEventListener('pointerdown', ev => { if (document.activeElement && bok.contains(document.activeElement)) document.activeElement.blur();
+  obraz.addEventListener('pointerdown', ev => { if (document.activeElement && bok.contains(document.activeElement)) document.activeElement.blur(); if (jePrst(ev)) return;
     if (ev.button) { const t = ev.timeStamp; if (ev.button === 1) { if (t - stredne < DVOJKLIK_MS) { stredne = 0; return cely(); } stredne = t; } posun = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, tl: ev.button}; obraz.setPointerCapture(ev.pointerId); return; }
+    stlac(ev); });
+  function stlac(ev) {      // ľavé tlačidlo, pero alebo ťuknutie
     if (nastroj !== 'vyber') { kurzor = bodPodla(ev); return daj(kurzor.p); }
     if (!tah) { const e = ev.target.closest('[data-kota], [data-sklon]'); if (e) { ev.preventDefault(); return pisKotu(e); } }
-    if (tah && !(dvoj.w && ev.timeStamp - dvoj.cas < DVOJKLIK_MS && !tah.ciel)) return poloz();
+    if (tah && !(dvoj.w && ev.timeStamp - dvoj.cas < DVOJKLIK_MS && !tah.ciel)) { tahaj(ev); return poloz(); }      // pero a prst sa pred stlačením nepohybujú
     if (tah) zrusTah();
     // klik = len ten kus, dvojklik = všetky rovnaké (22. 12. používateľ); dvojklik na väznicu = jej rez (podľa dvoch stlačení – kresba sa po výbere prekreslí a systémový dvojklik by prvok stratil)
     const sip = ev.target.closest('[data-koniec]'); if (sip) return sipka(sip.dataset.koniec, sip.dataset.co);
@@ -217,18 +220,21 @@ export function rez(plocha, {stav: S0, id: prveId, moznosti = {}, naDetail, naZa
     const q = uchopPod(ev), uzol = q && q.kluc, {prut, usek, vaznica, druh, opora, kus} = ev.target.dataset || {}, vaz = vaznica || (q && q.vaznica ? q.kluc : null), w = vaz || (q && !q.cely ? null : druh) || null, cas = ev.timeStamp, dvojity = w && dvoj.w === w && cas - dvoj.cas < DVOJKLIK_MS && Math.hypot(ev.clientX - dvoj.x, ev.clientY - dvoj.y) < DVOJKLIK_PX; dvoj = {w, cas, x: ev.clientX, y: ev.clientY}; if (dvojity && vaz) return naIny(w);
     if (dvojity) { vyber = {...NIC, druh}; kresliBok(); return kresli(); }
     if (q) vyber = {...(q.vyber ? {...NIC, ...q.vyber} : vyber), uchop: uzol}; else if (druh && (!filter || filter === druh)) vyber = {druh, prut: prut != null ? +prut : null, usek: usek != null ? +usek : null, uchop: null, opora: opora || vaznica || null, kus: kus || null, cislo: null}; else vyber = {...NIC, druh: vyber.prut != null || vyber.usek != null || vyber.opora || vyber.uchop || vyber.kus ? filter : null};
-    if (vyber.uchop) { tah = {q, x0: x, C0: D().prichyt ? null : x.p.typ === 'vaznica' ? ciele() : q.uzol || q.prut ? cieleDiagonaly(x, {rovno: miesta(), mimo: [{k: q.uzol || (vyplnX(x)[q.i] || {[q.k]: []})[q.k][1], s: q.s}]}) : q.cely ? bezVlastnych(cieleDiagonaly(x, {rovno: miesta(), mimo: q.konce.map(([s, k]) => ({k, s}))}), q) : q.zv != null ? cieleDiagonaly(x, {rovno: miesta(), vRuke: drevoZvislice(x, q)}) : ciele(true), oproti: oproti(q), sx: ev.clientX, sy: ev.clientY, ciel: null, udaj: 0, zamok: new Map(), stoji: false}; pisane = ''; } kresliBok(); kresli(); });
-  obraz.addEventListener('pointermove', ev => { posledny = ev;
+    if (vyber.uchop) { tah = {q, x0: x, C0: D().prichyt ? null : x.p.typ === 'vaznica' ? ciele() : q.uzol || q.prut ? cieleDiagonaly(x, {rovno: miesta(), mimo: [{k: q.uzol || (vyplnX(x)[q.i] || {[q.k]: []})[q.k][1], s: q.s}]}) : q.cely ? bezVlastnych(cieleDiagonaly(x, {rovno: miesta(), mimo: q.konce.map(([s, k]) => ({k, s}))}), q) : q.zv != null ? cieleDiagonaly(x, {rovno: miesta(), vRuke: drevoZvislice(x, q)}) : ciele(true), oproti: oproti(q), sx: ev.clientX, sy: ev.clientY, ciel: null, udaj: 0, zamok: new Map(), stoji: false}; pisane = ''; } kresliBok(); kresli(); }
+  obraz.addEventListener('pointermove', ev => { if (jePrst(ev)) return; posledny = ev;
     if (posun) { naMiesto(V.s - (ev.clientX - posun.x) / V.k * V.zn, V.z + (ev.clientY - posun.y) / V.k); posun.x = ev.clientX; posun.y = ev.clientY; return kresli(); }
     if (tah) return tahaj(ev);
     if (nastroj !== 'vyber') { kurzor = bodPodla(ev); return kresliNahlad(); } zvyrazni(uchopPod(ev)); });
   const pusti = ev => { if (posun) { const klik = ev.type === 'pointerup' && posun.tl === 2 && Math.hypot(ev.clientX - posun.x0, ev.clientY - posun.y0) < 4; posun = null; if (klik) ukonci(); } };      // pravé bez posunu ukončí prút, potom nástroj
   obraz.addEventListener('pointerup', pusti); obraz.addEventListener('pointercancel', pusti);
-  let pri = null; const priblizenie = (f, px, py) => { const [a, b] = zPx(px, py); V.k = Math.max(kCely / ODDIALENIE, Math.min(K_MAX, V.k / f)); const [c, d] = zPx(px, py); naMiesto(V.s + a - c, V.z + b - d); if (tah && tah.ciel && posledny) tahaj(posledny); kresli(); };
+  let pri = null; const priblizNa = ([a, b], f, px, py) => { V.k = Math.max(kCely / ODDIALENIE, Math.min(K_MAX, V.k / f)); const [c, d] = zPx(px, py); naMiesto(V.s + a - c, V.z + b - d); }, priblizenie = (f, px, py) => { priblizNa(zPx(px, py), f, px, py); if (tah && tah.ciel && posledny) tahaj(posledny); kresli(); };      // miesto [a, b] ostane v bode px, py
   const PL = plynule(f => { if (pri) priblizenie(f, ...pri); });      // pri ťahu bod ostáva pod kurzorom aj počas približovania
   obraz.addEventListener('wheel', ev => { ev.preventDefault(); const r = obraz.getBoundingClientRect(), d = ev.deltaMode ? 33 : 1, druh = druhKolieska(ev), P = [ev.clientX - r.left, ev.clientY - r.top];
     if (druh === 'posun') { naMiesto(V.s + ev.deltaX * d / V.k * V.zn, V.z - ev.deltaY * d / V.k); kresli(); } else if (druh === 'priblizenie') priblizenie(Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))), ...P);
     else { pri = P; PL.pridaj(Math.max(-3, Math.min(3, ev.deltaY * d / 100)) * ZAREZ); } }, {passive: false});
+  // tablet: rovnaké pohyby prstov ako v 2D (26. 12. používateľ: „áno, môžeš“); dvojité ťuknutie na kus = dvojklik, inde celý pohľad
+  prstyKresby(obraz, {zastav: () => PL.zastav(), bod: zPx, posun(dx, dy) { naMiesto(V.s - dx / V.k * V.zn, V.z + dy / V.k); kresli(); }, drz(B, f, px, py) { priblizNa(B, f, px, py); kresli(); }, klik(ev) { posledny = ev; stlac(ev); },
+    dvojtuk(ev) { const {druh, vaznica} = ev.target.dataset || {}; if (nastroj === 'vyber' && !tah && !druh && !vaznica && !uchopPod(ev)) return cely(); dvoj = {...dvoj, x: ev.clientX, y: ev.clientY}; posledny = ev; stlac(ev); }});
   ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'click'].forEach(t => koren.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));      // nič sa nedostane na plochu pod rezom
 
   // ── klávesy

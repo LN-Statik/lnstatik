@@ -14,10 +14,13 @@ const KRIZ_OD = 5;      // px: menší prierez dreva je bez uhlopriečok
 export const mm = v => (Math.round(v) || 0).toLocaleString('sk-SK'), cisloTextom = (nastroj, t) => nastroj && nastroj.cislo ? nastroj.cislo(t) : t + ' mm';      // cisloTextom = napísané číslo pri kurzore (nástroj môže mať vlastný význam)
 export const text = (t, a) => { const e = s('text', a); e.textContent = t; return e; };
 
+// značka prichytenia pri kurzore – tie isté tvary ako na ploche (zakazka/materialy.js, ZNACKY)
 export function znackaRezu(druh, [x, y]) {
-  const r = 5, d = {koncove: `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}z`, stredy: `M${x} ${y - r}l${r} ${r * 1.8}h${-2 * r}z`, kolmo: `M${x - r} ${y + r}h${2 * r}M${x} ${y + r}v${-2 * r}`,
+  const r = 5, kruzok = (y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`, d = {koncove: `M${x - r} ${y - r}h${2 * r}v${2 * r}h${-2 * r}z`, stredy: `M${x} ${y - r}l${r} ${r * 1.8}h${-2 * r}z`, kolmo: `M${x - r} ${y + r}h${2 * r}M${x} ${y + r}v${-2 * r}`,
     priesecnik: `M${x - r} ${y - r}l${2 * r} ${2 * r}M${x + r} ${y - r}l${-2 * r} ${2 * r}`,
-    hrany: `M${x - r} ${y - r}h${2 * r}l${-2 * r} ${2 * r}h${2 * r}z`, vodiace: `M${x - 3.5} ${y}h7M${x} ${y - 3.5}v7`}[druh];
+    hrany: `M${x - r} ${y - r}h${2 * r}l${-2 * r} ${2 * r}h${2 * r}z`, vodiace: `M${x - 3.5} ${y}h7M${x} ${y - 3.5}v7`,
+    stred: kruzok(y, r), kvadrant: `M${x} ${y - r}l${r} ${r}l${-r} ${r}l${-r} ${-r}z`, dotycnica: kruzok(y + 1, 4) + `M${x - r} ${y - 3}h${2 * r}`,
+    predlzenie: `M${x - r} ${y + 2}l3 -1.2M${x - 1.7} ${y + 0.7}l3 -1.2M${x + 1.7} ${y - 0.7}l3 -1.2`, rovnobezne: `M${x - r} ${y + 3}l6 -8M${x - 1} ${y + r}l6 -8`}[druh];
   return d ? s('path', {d, class: 'rz-znacka'}) : null;
 }
 

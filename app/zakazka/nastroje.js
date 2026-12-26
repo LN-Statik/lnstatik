@@ -2,7 +2,7 @@
 //   Poradie je také, ako sa stavia (23. 12. používateľ: „najprv si poskladám hlavné prvky.. potom do nich idem osadiť otvory.. potom dokončím nosníky.. a potom sa ešte pozriem na doplnky“): hlavné prvky | otvory | nosníky a komín | doplnky; v streche strecha | väzníky a ich stuženie | klasický krov | doplnky.
 //   Miesto = jedna ikona; keď má viac nástrojov (Stena: murovaná a drevená), vyberá sa medzi nimi druhom v lište nástroja (volbyNastroja.js).
 //   N = {kľúč: [názov, popis, skratka?]}; popis = krátky návod, kroky oddelené bodkočiarkou (nápoveda ich dá pod seba). V stĺpci má každé miesto jedno krátke slovo (25. 12. „veľmi krátke, extra výstižné“).
-// Vlastník: tento súbor; zvonka CASTI [{k, n (názov), ik (ikona)}…], skupinyMiest('zaklady' | 'podlazie' | 'strecha' | 'kresba' | 'upravy') → [[{k (miesto, aj ikona), n, kratko, popis, skratka, nastroje: [kľúč…]}…]…], miestoNastroja(k) → miesto, nazovMiesta(miesto), navodNastroja(k) → návod, castNastroja(k) → 'stavba' | 'kresba' | 'upravy' | null,
+// Vlastník: tento súbor; zvonka CASTI [{k, n (názov), ik (ikona)}…], KOTY [[nástroj, krátky názov]…], skupinyMiest('zaklady' | 'podlazie' | 'strecha' | 'kresba' | 'upravy') → [[{k (miesto, aj ikona), n, kratko, popis, skratka, nastroje: [kľúč…]}…]…], miestoNastroja(k) → miesto, nazovMiesta(miesto), navodNastroja(k) → návod, castNastroja(k) → 'stavba' | 'kresba' | 'upravy' | null,
 //   urovenNastroja(k) → 'zaklady' | 'podlazie' | 'strecha' | 'nadzemna' (podlažie aj strecha) | null (robí sa na tej, ktorá je otvorená), sediNaUrovni(k, druh úrovne) → bool, vsetkyNastroje() → [nástroj {k, n, popis, skratka}…] (každý raz).
 export const CASTI = [{k: 'zaklady', n: 'Základy', ik: 'zaklady'}, {k: 'stavba', n: 'Stavba', ik: 'stavba'}, {k: 'strecha', n: 'Strecha', ik: 'strechaCast'}, {k: 'spoje', n: 'Spoje', ik: 'spoje'}];      // dookola od spodku
 const N = {
@@ -55,8 +55,9 @@ const N = {
   odsad: ['Odsadiť', 'klikni prvok, ukáž stranu; číslo + Enter = vzdialenosť'],
   rozdel: ['Rozdeliť', 'klikni prvok v mieste rozdelenia; číslo + Enter = od bližšieho konca'],
 };
+export const KOTY = [['kota', 'Kóta'], ['vyska', 'Výšková'], ['kotaU', 'Uhlová'], ['kotaR', 'Polomer']];      // krátke názvy do lišty nástroja
 // miesta s viacerými nástrojmi: [nástroje, názov]
-const MIESTA = {stena: [['stena', 'dstena'], 'Stena'], strop: [['sdoska', 'strop'], 'Strop'], otvorStropu: [['otvorStropu', 'vylez'], 'Otvor v strope'], stuz: [['stuzDp', 'stuzDd', 'stuzPd', 'stuzHp'], 'Stuženie väzníkov'], kota: [['kota', 'vyska', 'kotaU', 'kotaR'], 'Kóty']};
+const MIESTA = {stena: [['stena', 'dstena'], 'Stena'], strop: [['sdoska', 'strop'], 'Strop'], otvorStropu: [['otvorStropu', 'vylez'], 'Otvor v strope'], stuz: [['stuzDp', 'stuzDd', 'stuzPd', 'stuzHp'], 'Stuženie väzníkov'], kota: [KOTY.map(q => q[0]), 'Kóty']};
 const KRATKO = {zaklad: 'Pás', patka: 'Pätka', zdoska: 'Doska', otvorStropu: 'Otvor', oplast: 'Plášť', strecha: 'Rovina', panel: 'Rebrík', stuz: 'Kríže', krov: 'Krokva', vaznica: 'Väznica', stresneOkno: 'Okno'};      // kde sa celý názov do stĺpca nezmestí
 const SKUPINY = {
   zaklady: [['zaklad', 'patka', 'zdoska']],

@@ -17,6 +17,10 @@ let sem = 11; const nahoda = (a, b) => { sem = (sem * 1103515245 + 12345) % 2147
   const d = {P: [0, 0], u: [Math.cos(0.4285), Math.sin(0.4285)], n: [-Math.sin(0.4285), Math.cos(0.4285)], k0: -22.5, k1: 22.5}, stred = [1000 * d.u[0], 1000 * d.u[1]], r = rovinaRezu([0, 0], [0, 1], stred), roh = k => (vDreve(r, d.P, d.u, d.n)[2] - vDreve(r, d.P, d.u, d.n)[1] * k) / vDreve(r, d.P, d.u, d.n)[0], od = Math.min(roh(-22.5), roh(22.5));
   for (const posun of [0, 1e-12, -1e-12, 1e-9, -1e-9, 1e-6, -1e-6, 1e-4]) { const s0 = od + posun, C = chybyTelesa({...d, B: [[s0, 0], [3000, 1700], [3000, 1870], [s0, 170]], rezy: [r]}); chk('rez presne na roh (posun ' + posun + ' mm): čelo je celé', !C.length, C); }
 }
+{ // väzník o 1 mm šikmo na celej dĺžke: koniec orezáva takmer rovnobežná rovina a čelo je pre zaokrúhlenie o tisícinu milimetra šikmé (26. 12. náhodné ovládanie)
+  const zlych = []; for (const uhol of [1e-4, 2.88e-4, 1e-3, -2.88e-4]) for (const rozdiel of [0, 0.001, 0.0023, 0.009, -0.0023]) for (const o of [-0.02, -0.0065, 0, 0.0065, 0.02]) { const u = [Math.cos(uhol), Math.sin(uhol)], d = {P: [-550, 8027], u, n: [-u[1], u[0]], k0: -22.5, k1: 22.5, B: [[688, 2920], [871, 2920], [3470.2, 5179.5], [3470.2 - rozdiel, 5338.5]], rezy: [{n: [1, 0], d: -550 + 3470.2 * u[0] + o}]}, C = chybyTelesa(d); if (C.length) zlych.push([uhol, rozdiel, o, C.join()]); }
+  chk('koniec takmer rovnobežný s rezom: teleso je uzavreté', !zlych.length, [zlych.length, zlych.slice(0, 4)]);
+}
 // všetky drevá skúšobných domov a striech
 const drevaDomu = m0 => { const m = doplnModel({model: JSON.parse(J(m0))}).model; return drevaModelu(m.prvky, m.typy, m.podlazia).flatMap(x => (x.dreva || []).map(d => [x.p.id + ' ' + (d.meno || d.d || ''), d])); };
 { // väzník opretý šikmo o bok iného: úkos zoberie z konca len pár milimetrov – horný pás tam nesmie dostať zub (26. 12. náhodné ovládanie)

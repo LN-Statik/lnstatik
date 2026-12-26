@@ -1,13 +1,14 @@
-// Prichytenie na liste – rovnaké pri kreslení aj pri ťahaní úchopu: v pohľade na body toho, čo na ňom vidno (rohy, stredy, priesečníky, hrany), na papieri na rám listu, okraje pohľadov, tabuliek a pečiatky; vždy aj na kresbu v tej istej rovine.
+// Prichytenie na liste – rovnaké pri kreslení aj pri ťahaní úchopu: v pohľade na body toho, čo na ňom vidno (rohy, stredy, priesečníky, hrany), na papieri na rám listu, okraje pohľadov, tabuliek a pečiatky; vždy aj na kresbu v tej istej rovine a na pomocné čiary celého listu.
 //   R = pohľad alebo PAPIER (kresbaListu.js). Voľný bod sa zaokrúhli: v pohľade na celé mm modelu, na papieri na desatiny mm; chytený bod ostáva presný.
 //   Druhy prichytenia, orto, uhol, vodiace čiary, Shift a Ctrl sú tie isté ako na ploche (zakazka/vodiace.js, voľby kreslenie.pomocky).
 // Vlastník: tento súbor; zvonka chytanie(A) → {bod(R, px, py, {a, zamok, bez, body, stopa}) → {q, znak, vod}, hrana(px, py) → [P, Q] v mm papiera | null (najbližšia hrana pod kurzorom), poloha(R, kota, px, py, bez) → {q, znak, vod}, naPx(R, q)}; a = predošlý bod, body = rozkreslené body, stopa = zapamätané chytené body, bez = id ťahaného prvku (pri polohe kóty zoznam id jej reťaze), q = bod roviny R, znak a vod = značka a vodiace čiary [[bod, bod]…] pri kurzore.
-import {osKoty} from '../model/kresbaTvary.js';
+import {osKoty, bodyTvaru} from '../model/kresbaTvary.js';
+import {ciaryKresby} from '../model/kresba.js';
 import {uroven} from '../model/koty.js';
 import {odcitaj, plus, priesecnik, naUsecke} from '../model/rovina.js';
 import {bodPriKurzore, stopa as novaStopa, DOSAH} from '../zakazka/vodiace.js';
 import {PREDVOLENE} from '../model/vykresy/udaje.js';
-import {PAPIER} from '../model/vykresy/kresbaListu.js';
+import {PAPIER, pomocnaNaListe} from '../model/vykresy/kresbaListu.js';
 import {cieleBodov, kVrcholu} from '../model/vykresy/body.js';
 import {naPapier, zPapiera} from '../model/vykresy/pohlad.js';
 import {ramListu} from '../model/vykresy/peciatka.js';
@@ -20,8 +21,12 @@ export function chytanie(A) {
   function cieleRoviny(R, bez) {
     if (ciele && ciele.R === R && ciele.v === A.verzia() && ciele.bez === bez) return ciele.C; const C = jePohlad(R) ? cieleBodov(A.G(R), R) : {body: [], hrany: [], kruhy: []}, hrana = (P, Q) => { C.hrany.push([P, Q, 0]); C.body.push([(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2, 0, 'stredy']); };
     if (!jePohlad(R)) for (const r of [ramListu(A.l()), ...A.vrstvy().filter(w => ['pohlad', 'tabulka', 'peciatka'].includes(w.typ)).map(w => w.ram)]) { const V = obdlznik(r).map(q => zPapiera(PAPIER, q)); V.forEach((P, i) => { C.body.push([...P, 0, 'koncove']); hrana(P, V[(i + 1) % 4]); }); }
-    for (const p of A.l().prvky) if (p.id !== bez && p.body && (p.pd || null) === (jePohlad(R) ? R.id : null) && (p.typ === 'ciara' || p.typ === 'srafa')) p.body.forEach((q, i) => { C.body.push([...q, 0, 'koncove']); if (i || p.zavreta || p.typ === 'srafa') hrana(p.body[(i || p.body.length) - 1], q); });
-    for (const p of A.l().prvky) if (p.id !== bez && p.typ === 'kruh' && (p.pd || null) === (jePohlad(R) ? R.id : null)) { C.kruhy.push([p.s, p.r, 0]); C.body.push([...p.s, 0, 'stred'], ...[[1, 0], [0, 1], [-1, 0], [0, -1]].map(([x, y]) => [p.s[0] + x * p.r, p.s[1] + y * p.r, 0, 'kvadrant'])); }
+    for (const p of A.l().prvky) {
+      const pomocna = p.typ === 'pomocna', r = p.pd ? A.prvok(p.pd) || PAPIER : PAPIER, tu = r.id === R.id; if (p.id === bez || !tu && !pomocna) continue; const sem = q => tu ? q : zPapiera(R, naPapier(r, q));
+      if (p.typ === 'ciara' || p.typ === 'srafa') { p.body.forEach((q, i) => { C.body.push([...q, 0, 'koncove']); if (i || p.zavreta || p.typ === 'srafa') hrana(p.body[(i || p.body.length) - 1], q); }); continue; }
+      if (!pomocna && p.typ !== 'kruh' && p.typ !== 'obluk') continue; const T = bodyTvaru(p); C.body.push(...T.body.map(([x, y, d]) => [...sem([x, y]), 0, d])); C.kruhy.push(...T.kruhy.map(([s, k]) => [s, k, 0]));
+      const B = pomocna ? pomocnaNaListe(p.body, r, A.l()) : p.typ === 'obluk' ? ciaryKresby(p)[0][0] : null; if (B) for (let i = 1; i < B.length; i++) C.hrany.push([sem(B[i - 1]), sem(B[i]), 0]);
+    }
     ciele = {R, v: A.verzia(), bez, C}; return C;
   }
   // priesečníky hrán pri kurzore (počítajú sa len tie, ktoré sú na dosah)

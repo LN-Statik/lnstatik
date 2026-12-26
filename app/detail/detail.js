@@ -9,6 +9,7 @@ import {h, s, vymen} from '../spolocne/ui.js';
 import {volne} from '../obal/volne.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {druhKolieska} from '../zakazka/koliesko.js';
+import {jePrst, prstyKresby} from '../zakazka/prsty.js';
 import {riadokMiery} from '../zakazka/mieryKladenia.js';
 import {zapamatajDetail, zabudniDetail} from '../zakazka/pamatStien.js';
 import {pisCislo} from '../rez/kotaPis.js';
@@ -17,7 +18,7 @@ import {novyDetail, nahrad} from '../model/vlastneDetaily.js';
 import {stenovy} from './stenovy.js';
 import {otvorovy} from './otvorovy.js';
 
-const CHYT_PX = 10, DOSAH_PX = 9, POHNUTE_PX = 4, DVOJKLIK_MS = 400, K_MIN = 0.1, K_MAX = 8;      // px, ms, px na mm
+const CHYT_PX = 10, DOSAH_PX = 9, DOSAH_PRSTA = 18, POHNUTE_PX = 4, DVOJKLIK_MS = 400, K_MIN = 0.1, K_MAX = 8;      // px, ms, px na mm
 const mm = v => Math.round(v).toLocaleString('sk-SK'), podpis = q => JSON.stringify(q, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);      // rovnaké kusy bez ohľadu na poradie údajov
 
 export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false, naZavri, naZmenu = () => {}, ...ine}) {
@@ -67,22 +68,27 @@ export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false
 
   // ── myš: bodku alebo kus chytím klikom a ďalším klikom položím, alebo držím a pustím
   const naPlatne = ev => { const r = obraz.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
-  function uchopPod(px, py) { let naj = DOSAH_PX, out = null; for (const u of D.uchopy(K, vyber)) { const d = Math.hypot(V.X(u.x) - px, V.Y(u.y) - py) + (u.tichy ? 2 : 0); if (d < naj) { naj = d; out = u; } } return out; }
+  function uchopPod(px, py, prst = false) { let naj = prst ? DOSAH_PRSTA : DOSAH_PX, out = null; for (const u of D.uchopy(K, vyber)) { const d = Math.hypot(V.X(u.x) - px, V.Y(u.y) - py) + (u.tichy ? 2 : 0); if (d < naj) { naj = d; out = u; } } return out; }
   function tahaj(ev) { const [px, py] = naPlatne(ev); if (!tah.zacal && Math.hypot(px - tah.px, py - tah.py) < 3) return; tah.zacal = true; pisane = ''; Object.assign(tah, D.tahaj(tah, zPx(px, py), dosah())); kresli(); }
   function poloz() { const K1 = tah.K, v = tah.v; tah = null; tip.hidden = true; if (K1) zmen(K1, v); else kresli(); }
   function zrusTah() { tah = null; pisane = ''; tip.hidden = true; kresli(); }
   obraz.addEventListener('contextmenu', ev => ev.preventDefault()); obraz.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
-  obraz.addEventListener('pointerdown', ev => { posledny = ev; if (document.activeElement && bok.contains(document.activeElement)) document.activeElement.blur(); const [px, py] = naPlatne(ev);
+  obraz.addEventListener('pointerdown', ev => { posledny = ev; if (document.activeElement && bok.contains(document.activeElement)) document.activeElement.blur(); if (jePrst(ev)) return;
     if (ev.button) { const t = ev.timeStamp; if (ev.button === 1) { if (t - stredne < DVOJKLIK_MS) { stredne = 0; return cely(); } stredne = t; } posunO = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, tl: ev.button}; obraz.setPointerCapture(ev.pointerId); return; }
-    if (nastroj !== 'vyber') { kurzor = zPx(px, py); return vloz(); } if (tah) { tahaj(ev); return poloz(); }
-    const e = ev.target.closest('[data-miera]'); if (e) { ev.preventDefault(); return pisMieru(e); } const u = uchopPod(px, py), v = u ? D.vyberZ(u) : ev.target.dataset && ev.target.dataset.kus ? D.vyberZ({...ev.target.dataset, i: +ev.target.dataset.kus}) : null; vyber = v; akt = null; if (v) { tah = {...D.zacni(K, v, u, zPx(px, py)), K0: K, K: null, px, py, zacal: false, stlacene: true, zBodky: !!u}; obraz.setPointerCapture(ev.pointerId); } vsetko(); });
-  obraz.addEventListener('pointermove', ev => { posledny = ev; const [px, py] = naPlatne(ev); if (posunO) { V.x -= (ev.clientX - posunO.x) / V.k; V.y += (ev.clientY - posunO.y) / V.k; posunO.x = ev.clientX; posunO.y = ev.clientY; return kresli(); } if (tah) return tahaj(ev); if (nastroj !== 'vyber') { kurzor = zPx(px, py); pisane = ''; return kresli(); } const u = uchopPod(px, py); model.querySelectorAll('.rz-uzol').forEach(e => e.classList.toggle('nad', !!u && e.dataset.uchop === u.co + ':' + u.i + (u.S || ''))); });
+    stlac(ev); });
+  function stlac(ev) {      // ľavé tlačidlo, pero alebo ťuknutie
+    const [px, py] = naPlatne(ev); if (nastroj !== 'vyber') { kurzor = zPx(px, py); return vloz(); } if (tah) { tahaj(ev); return poloz(); }
+    const e = ev.target.closest('[data-miera]'); if (e) { ev.preventDefault(); return pisMieru(e); } const u = uchopPod(px, py, jePrst(ev)), v = u ? D.vyberZ(u) : ev.target.dataset && ev.target.dataset.kus ? D.vyberZ({...ev.target.dataset, i: +ev.target.dataset.kus}) : null; vyber = v; akt = null; if (v) { tah = {...D.zacni(K, v, u, zPx(px, py)), K0: K, K: null, px, py, zacal: false, stlacene: true, zBodky: !!u}; if (!jePrst(ev)) obraz.setPointerCapture(ev.pointerId); } vsetko(); }
+  obraz.addEventListener('pointermove', ev => { if (jePrst(ev)) return; posledny = ev; const [px, py] = naPlatne(ev); if (posunO) { V.x -= (ev.clientX - posunO.x) / V.k; V.y += (ev.clientY - posunO.y) / V.k; posunO.x = ev.clientX; posunO.y = ev.clientY; return kresli(); } if (tah) return tahaj(ev); if (nastroj !== 'vyber') { kurzor = zPx(px, py); pisane = ''; return kresli(); } const u = uchopPod(px, py); model.querySelectorAll('.rz-uzol').forEach(e => e.classList.toggle('nad', !!u && e.dataset.uchop === u.co + ':' + u.i + (u.S || ''))); });
   const pusti = ev => { if (posunO) { const klik = ev.type === 'pointerup' && posunO.tl === 2 && Math.hypot(ev.clientX - posunO.x0, ev.clientY - posunO.y0) < POHNUTE_PX; posunO = null; if (klik) ukonci(); return; } if (!tah || !tah.stlacene) return; tah.stlacene = false; if (tah.zacal && tah.K && Math.hypot(naPlatne(ev)[0] - tah.px, naPlatne(ev)[1] - tah.py) >= POHNUTE_PX) return poloz(); if (!tah.zBodky) zrusTah(); };      // klik na telo kusa len vyberie, klik na bodku ju zoberie
-  obraz.addEventListener('pointerup', pusti); obraz.addEventListener('pointercancel', pusti);
+  for (const t of ['pointerup', 'pointercancel']) obraz.addEventListener(t, ev => { if (!jePrst(ev)) pusti(ev); });
   // klik na číslo miery = napíš iné
   function pisMieru(e) { const A = aktivna(D.miery(K, vyber, null)); if (!A) return; pisCislo({plocha: koren, kde: e, text: String(Math.round(Math.abs(A.d))), hotovo: kresli, uloz: v => { if (!(v >= 0)) return false; zmen(D.cislom(K, vyber, A, v, null)); return true; }}); }
-  let pri = null; const priblizenie = (f, px, py) => { const [a, b] = zPx(px, py); V.k = Math.max(Math.min(K_MIN, kCely / 2), Math.min(K_MAX, V.k / f)); const [c, d] = zPx(px, py); V.x += a - c; V.y += b - d; kresli(); }, PL = plynule(f => { if (pri) priblizenie(f, ...pri); });
+  let pri = null; const priblizNa = ([a, b], f, px, py) => { V.k = Math.max(Math.min(K_MIN, kCely / 2), Math.min(K_MAX, V.k / f)); const [c, d] = zPx(px, py); V.x += a - c; V.y += b - d; kresli(); }, priblizenie = (f, px, py) => priblizNa(zPx(px, py), f, px, py), PL = plynule(f => { if (pri) priblizenie(f, ...pri); });
   obraz.addEventListener('wheel', ev => { ev.preventDefault(); const d = ev.deltaMode ? 33 : 1, k = druhKolieska(ev), P = naPlatne(ev); if (k === 'posun') { V.x += ev.deltaX * d / V.k; V.y -= ev.deltaY * d / V.k; kresli(); } else if (k === 'priblizenie') priblizenie(Math.exp(Math.max(-0.5, Math.min(0.5, ev.deltaY * 0.01))), ...P); else { pri = P; PL.pridaj(Math.max(-3, Math.min(3, ev.deltaY * d / 100)) * ZAREZ); } }, {passive: false});
+  // tablet: rovnaké pohyby prstov ako v 2D; dvojité ťuknutie mimo kusov = celý detail
+  prstyKresby(obraz, {zastav: () => PL.zastav(), posun(dx, dy) { V.x -= dx / V.k; V.y += dy / V.k; kresli(); }, bod: zPx, drz: priblizNa, klik(ev) { posledny = ev; stlac(ev); pusti(ev); },
+    dvojtuk(ev) { const {kus} = ev.target.dataset || {}; if (nastroj === 'vyber' && !tah && kus == null && !uchopPod(...naPlatne(ev), true)) return cely(); posledny = ev; stlac(ev); pusti(ev); }});
   ['pointerdown', 'pointerup', 'wheel', 'dblclick', 'click'].forEach(t => koren.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));      // nič sa nedostane na plochu ani do rezu pod oknom
 
   // ── klávesy: okno ich berie pred všetkým pod sebou, Ctrl + Z a podobné púšťa ďalej
