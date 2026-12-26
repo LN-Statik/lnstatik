@@ -5,7 +5,7 @@ import {h, vymen} from '../spolocne/ui.js';
 import {ikonaNastroja} from './ikony.js';
 import {sleduj, tl} from './sleduj.js';
 
-export const hlavicka = (prve, rozbal, ikona = ikonaNastroja('sjNovy', 14)) => h('div', {trieda: 'hlavicka'}, prve && tl(prve, prve.klik, null, ikona), rozbal && tl(rozbal, rozbal.klik, null, ikonaNastroja('panel', 14)));
+export const hlavicka = (prve, rozbal, ikona = ikonaNastroja('sjNovy', 16)) => h('div', {trieda: 'hlavicka'}, prve && tl(prve, prve.klik, null, ikona), rozbal && tl(rozbal, rozbal.klik, null, ikonaNastroja('panel', 16)));
 export function karta(V) {
   const prvok = h('div', {trieda: 'sklo zbalene', role: 'group'});
   const teraz = sleduj(V, () => V.karta(), q => {

@@ -40,7 +40,7 @@ export function volbyNastroja({K, S, dreva}) {
   }
   // drevená stena a drevený strop: druhy sú ich typy
   const typy = (miesto, d, akt) => rozmery(d, M()[d.volby], S.p.model).L.map((r, j) => ({k: 'typ' + j, n: r.n + ' – ' + r.t, kratko: r.n, on: akt && r.je, klik() { if (!akt) zvolDruh(miesto, d); zmen(d)(r.daj); }}));
-  const obrazok = d => !d.vzor ? null : d.vzor[0] === 'ciara' ? () => ciaraSvg(d.vzor[1], 32, 20) : () => srafaSvg(d.vzor[1], 32, 24);
+  const obrazok = d => !d.vzor ? null : d.vzor[0] === 'ciara' ? () => ciaraSvg(d.vzor[1], 26, 20) : () => srafaSvg(d.vzor[1], 26, 20);
   // vybraté prvky rovnakého druhu: ponuka rozmerov, keď majú všetky ten istý; líce, keď sú to steny
   function vybrate() {
     const ids = new Set(K.vybrane()), m = S.p.model, P = m.prvky.filter(p => ids.has(p.id)), [p] = P; if (!ids.size) return null; const rovnake = P.length === ids.size && P.every(q => q.typ === p.typ), zapis = fn => S.zmen(M => M.prvky.filter(q => ids.has(q.id)).forEach(q => fn(M, q)));

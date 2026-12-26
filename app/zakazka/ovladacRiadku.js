@@ -4,4 +4,4 @@ import {h} from '../spolocne/ui.js';
 import {znak} from '../obal/ikony.js';
 
 export const ovladac = (id, [vid, len, zam], [menVid, menLen, menZam]) => h('span', {trieda: 'lp-tri'}, [['vid', vid, vid ? 'skryť' : 'ukázať', 'oko', menVid], ['len', len, len ? 'ukázať všetko' : 'len tento', 'sam', menLen], ['zamok', zam, zam ? 'odomknúť' : 'zamknúť – nedá sa vybrať', 'zamok', menZam]].map(([k, zap, title, ik, zmen]) =>
-  h('button', {type: 'button', ['data-' + k]: id, trieda: zap ? 'on' : '', title, 'aria-pressed': String(zap), onclick: ev => { ev.stopPropagation(); zmen(!zap); }}, znak(ik, 15))));
+  h('button', {type: 'button', ['data-' + k]: id, trieda: zap ? 'on' : '', title, 'aria-pressed': String(zap), onclick: ev => { ev.stopPropagation(); zmen(!zap); }}, znak(ik, 18))));

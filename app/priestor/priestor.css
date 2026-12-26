@@ -12,4 +12,4 @@ body{display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none
 .panel label{display:grid;grid-template-columns:1fr 112px;align-items:center;min-height:var(--rad);padding:0 10px;color:var(--popis)}.panel label input{height:var(--pole);padding:0 10px;text-align:center;font-weight:650;border-radius:9px;background:var(--dotyk)}
 .panel>input{width:100%;height:var(--rad);margin-bottom:4px;padding:0 10px;border-radius:9px;background:var(--dotyk)}
 .panel .pridat{display:block;width:100%;height:var(--rad);margin-top:4px;border-radius:9px;color:var(--popis)}.panel .pridat:hover{background:var(--dotyk);color:var(--text)}
-.pozn{display:flex;align-items:center;min-height:44px;padding:6px 0 6px 10px;gap:6px}.pozn span{flex:1;overflow-wrap:anywhere}.pozn button{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--tlm)}.pozn .zn{width:14px;height:14px}
+.pozn{display:flex;align-items:center;min-height:44px;padding:6px 0 6px 10px;gap:6px}.pozn span{flex:1;overflow-wrap:anywhere}.pozn button{width:44px;height:44px;flex:none;display:grid;place-items:center;color:var(--tlm)}

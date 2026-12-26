@@ -1,7 +1,8 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
 //   Každý riadok je buď parameter (pravý panel), alebo úprava – tou sa prvok kreslí a modeluje: rozmer, posun, natočenie, za čo sa drží, rozdelenie, zmazanie (26. 12. 11:52 „teda dole modelovanie, kreslenie, upravovanie.. a vpravo budú podrobné nastavenia, povedzme ako keby pre BIM“). Úpravu označí dole(riadok) a ukáže sa v spodnom paneli.
 // Vlastník: tento súbor; zvonka dole(riadok, co?) → ten istý riadok, upravy(…riadky) → zoznam označených (co = čo nahradí lišta sama: 'druh' | 'miera' | 'drz'; 'viac' = zriedkavé; 'zmaz' = zmazanie; null = patrí doprava), roztried(riadky, {druh?, miera?, drz? (má ich už lišta sama), zmiesane? (rôzne druhy prvkov)}) → {dole: [riadok…], vpravo: [riadok…]}, mmT, pole, poleTextu, dvojica, seg (popis '' = bez popisu), lica(meno?) (voľby os / ľavý / pravý s ikonami), cast, nadpis(názov, značka?, vedľa?, kratší názov do spodného panela?), tlacidlo(text, data-atribút, onclick, ikona?), mriezkaBodu(akt, vyber(bod)) a riadokBodu(voľby, daj(fn)) (bod vloženia stĺpa a pätky), rozdelenie(rozdel(mm od začiatku | null = v strede)) → riadok „Rozdeliť v“, hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
-import {h, s} from '../spolocne/ui.js';
+import {h} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {BODY, STRED} from '../model/bodVlozenia.js';
 
 export const dole = (e, co = 'uprava') => { if (e) e.dole = co; return e; }, upravy = (...R) => R.flat(Infinity).filter(Boolean).map(e => dole(e));
@@ -33,11 +34,11 @@ export const seg = (popis, hodnota, moz, ulozit, znak = 'data-ref') => h('div', 
 // rozdelenie kusa: vzdialenosť od začiatku (prázdne = v strede) a tlačidlo
 export function rozdelenie(rozdel) {
   const i = h('input', {value: '', inputmode: 'numeric', placeholder: 'v strede', 'aria-label': 'rozdeliť vo vzdialenosti'}), potvrd = () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t) rozdel(null); else if (+t > 0) rozdel(+t); else i.value = ''; }; i.addEventListener('keydown', ev => { if (ev.key === 'Enter') potvrd(); ev.stopPropagation(); });
-  return dole(h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Rozdeliť v'), i, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', 'data-rozdel': '', title: 'rozdeliť', 'aria-label': 'rozdeliť', onclick: potvrd}, s('svg', {viewBox: '0 0 16 16', width: 14, height: 14, class: 'ik', 'aria-hidden': 'true'}, s('path', {d: 'M1.5 5.5h5v5h-5zM9.5 5.5h5v5h-5z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round'}))))));
+  return dole(h('div', {trieda: 'rp-r rp-posun'}, h('span', {}, 'Rozdeliť v'), i, h('div', {trieda: 'rp-seg'}, h('button', {type: 'button', 'data-rozdel': '', title: 'rozdeliť', 'aria-label': 'rozdeliť', onclick: potvrd}, obrazok(16, 16, 'M1 5h5v6H1zM10 5h5v6h-5z')))));
 }
 // časť panelu: malý nadpis, voliteľne prepínač (zapnuté / vypnuté) vpravo
 // po čom sa kreslí: tri malé ikony (os / ľavý / pravý líc alebo kraj), názov v bubline → voľby pre seg()
-export const lica = (meno = 'líc') => [['os', 6, 'Os'], ['l', 2, 'Ľavý ' + meno], ['p', 10, 'Pravý ' + meno]].map(([k, y, n]) => [k, s('svg', {viewBox: '0 0 18 12', width: 18, height: 12, 'aria-hidden': 'true'}, s('rect', {x: 1, y: 2, width: 16, height: 8, fill: 'none', stroke: 'currentColor', 'stroke-opacity': 0.45}), s('line', {x1: 1, x2: 17, y1: y, y2: y, stroke: 'currentColor', 'stroke-width': 1.8})), n]);
+export const lica = (meno = 'líc') => [['os', 6, 'Os'], ['l', 2, 'Ľavý ' + meno], ['p', 10, 'Pravý ' + meno]].map(([k, y, n]) => [k, obrazok(18, 12, '~M1 2h16v8H1z', `M1 ${y}h16`), n]);
 export const cast = (nazov, prepinac = null) => {
   const p = prepinac && h('input', {type: 'checkbox', trieda: 'rp-prep', role: 'switch', 'aria-label': nazov, checked: prepinac.zap === true, 'data-prepinac': nazov, onchange: ev => prepinac.zmen(ev.target.checked)});
   if (p) p.indeterminate = prepinac.zap == null;      // pri výbere viacerých: niektoré áno, niektoré nie

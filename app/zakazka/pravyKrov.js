@@ -159,7 +159,7 @@ export function vyberKrovu({S, K, spolu, naRez}, W, zmiesane) {
   // dole: dĺžka, presah a úpravy
   if (jeden && miestaDreva(jeden)) { const u = uchopyKrovu(jeden.p, 0, jeden)[2], kus = P => JSON.stringify(P.find(p => p.id === jeden.p.id)); out.push(dole(pole('Dĺžka', u.dlzka, 'mm', v => { const P = navrhPrvkuKrovu(m.prvky, u, u.bod, v, m); if (kus(P) === kus(m.prvky)) return false; S.zmen(M => { M.prvky = P; }); }, {min: 100}))); }      // koniec má miesto, od ktorého sa nepohne (podpera, odkvap): pole sa vráti na skutočnú dĺžku
   if (druh === 'vaznik') out.push(dole(riadokPresahu(W, V, kazdy)));
-  if (jeden && maRez(jeden.p)) out.push(dole(tlacidlo('Upraviť v reze', 'data-do-rezu', () => naRez(jeden.p.id), ikonaNastroja('vaznik', 18))));
+  if (jeden && maRez(jeden.p)) out.push(dole(tlacidlo('Upraviť v reze', 'data-do-rezu', () => naRez(jeden.p.id), ikonaNastroja('vaznik'))));
   if (druh === 'vaznik' && V.some(x => !x.orez && ukonceny(m, x.p))) out.push(dole(tlacidlo('Ukončiť na nosnom väzníku', 'data-ukoncit', () => kazdy((p, M) => { const r = ukonceny(M, p); if (r) for (const k of ['a', 'b', 'ra', 'rb']) if (r[k] == null) delete p[k]; else p[k] = r[k]; }))));
   if (pred === 'V') { const KP = V.flatMap(x => kratkePomurnice(m, x)); if (KP.length) out.push(dole(tlacidlo('Predĺžiť pomúrnice po väzník', 'data-predlz-pom', () => S.zmen(M => predlzPom(M, KP))))); }
   if (jeden && (druh === 'vaznik' || druh === 'krov')) out.push(...castKoncov(jeden, uprav));
@@ -178,7 +178,7 @@ export function vyberKrovu({S, K, spolu, naRez}, W, zmiesane) {
   if (pred === 'UK' && W.some(p => medziVaznikmi(m, p))) out.push(dole(tlacidlo('Rozdeliť medzi väzníky', 'data-rozdel-uzlabnu', () => { let N = []; S.zmen(M => { N = ids.flatMap(id => { const L = rozdelUzlabnu(M, id); return L.length ? L : [id]; }); }); K.vyber(N); })));
   if (roz !== undefined) out.push(dole(poleRozostupu(roz == null ? medzery(W) : roz, v => uprav((M, P) => posunKusy(M, P, () => novyRozostup(P, v))))));
   if (roz !== undefined && W.length > 2 && W.every(p => predpona(p.tid) === 'K')) out.push(...upravy(plneVybrate(S, W)));
-  if (rovnakych.length > ids.length) out.push(dole(tlacidlo('Vybrať všetky · ' + rovnakych.length, 'data-vsetky', () => K.vyber(rovnakych), znak('prvky', 18))));
+  if (rovnakych.length > ids.length) out.push(dole(tlacidlo('Vybrať všetky · ' + rovnakych.length, 'data-vsetky', () => K.vyber(rovnakych), znak('prvky', 20))));
   // vpravo: rezivo, opláštenie, výkaz
   if (pred) out.push(...castZnacky()); if (druh === 'vaznik') out.push(...castOplasteniaVaznika(W, jeden, kazdy));
   return [...out, cast('Výkaz'), jeden ? hodnota(druh === 'vaznica' ? 'Dĺžka' : 'Dĺžka × výška', mm(jeden.tvar.S[1] - jeden.tvar.S[0]) + (druh === 'vaznica' ? '' : ' × ' + mm((jeden.tvar.vrch || Math.max(...jeden.tvar.H.map(q => q[1]))) - (jeden.tvar.zU == null ? jeden.tvar.z0 : jeden.tvar.zU)))) : null, hodnota('Rezivo', objemDreva(V.flatMap(x => x.dreva || [])).toLocaleString('sk-SK', {minimumFractionDigits: 3, maximumFractionDigits: 3}) + ' m³')].filter(Boolean);

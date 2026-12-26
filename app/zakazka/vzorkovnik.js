@@ -1,19 +1,23 @@
 // Vzorkovník typov čiar a šráf: v paneli tlačidlo s ukážkou, vedľa panela okno so skupinami a skutočnými vzormi (ten istý výpočet ako na ploche a na papieri); okno má v každej skupine rovnakú veľkosť.
-// Vlastník: tento súbor; zvonka ciaraSvg(typ, šírka, výška), srafaSvg(vzor, šírka, výška, mm na px?) → ukážka, vyberCiary(akt, vyber), vyberSrafy(akt, vyber, popis?) → riadok panela (akt null = rôzne hodnoty vybratých), skupinyVzorov({akt, skupiny: [[názov, [[kľúč, názov, opis?]…]]…], znak (data-…), polozka(vzor) → tlačidlo, trieda, vyber(kľúč)}) → [skupiny, vzory] do okna (oknoVedla.js).
+// Vlastník: tento súbor; zvonka ciaraSvg(typ, šírka, výška, hrúbka?), srafaSvg(vzor, šírka, výška, mm na px?) → ukážka, vyberCiary(akt, vyber), vyberSrafy(akt, vyber, popis?) → riadok panela (akt null = rôzne hodnoty vybratých), skupinyVzorov({akt, skupiny: [[názov, [[kľúč, názov, opis?]…]]…], znak (data-…), polozka(vzor) → tlačidlo, trieda, vyber(kľúč)}) → [skupiny, vzory] do okna (oknoVedla.js).
 import {h, s} from '../spolocne/ui.js';
+import {hrubka, naBody} from '../spolocne/ostre.js';
 import {SKUPINY_CIAR, ukazka, opakovanie} from '../model/typyCiar.js';
 import {SKUPINY_SRAF, ciarySrafy} from '../model/srafy.js';
 import {oknoVedla} from './oknoVedla.js';
 
 const cesta = L => L.map(B => 'M' + B.map(q => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join('L')).join(''), svg = (w, v, ...d) => s('svg', {viewBox: `0 0 ${w} ${v}`, width: w, height: v, 'aria-hidden': 'true'}, ...d);
 // čiara: mierka taká, aby bolo vidno aspoň jedno a pol opakovania vzoru
-export function ciaraSvg(typ, w, v) {
-  const k = Math.min(1.7, (w - 4) / Math.max(12, 1.5 * opakovanie(typ))), T = ukazka(typ, (w - 4) / k), na = L => L.map(B => B.map(([x, y]) => [2 + x * k, v / 2 - y * k]));
-  return svg(w, v, s('path', {d: cesta(na(T.ciary)), fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}), T.plochy.length ? s('path', {d: na(T.plochy).map(B => cesta([B]) + 'Z').join(''), fill: 'currentColor'}) : null);
+export function ciaraSvg(typ, w, v, hr = 1) {
+  const sirka = hrubka(hr), os = naBody(v / 2, sirka), k = Math.min(1.7, (w - 4) / Math.max(12, 1.5 * opakovanie(typ))), T = ukazka(typ, (w - 4) / k), na = L => L.map(B => B.map(([x, y]) => [2 + x * k, os - y * k]));
+  return svg(w, v, s('path', {d: cesta(na(T.ciary)), fill: 'none', stroke: 'currentColor', 'stroke-width': sirka, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'}), T.plochy.length ? s('path', {d: na(T.plochy).map(B => cesta([B]) + 'Z').join(''), fill: 'currentColor'}) : null);
 }
+// čiara vzoru leží na bodoch obrazovky (spolocne/ostre.js): vodorovná a zvislá na ich stredoch, šikmá pod 45° ide presne cez ich rohy – inak by bola každá iná
+const rovna = (U, i) => U.every(q => Math.abs(q[i] - U[0][i]) < 0.01), sikma = ([a, b]) => { const [x, y] = [b[0] - a[0], b[1] - a[1]]; return Math.abs(Math.abs(x) - Math.abs(y)) < 0.01 && Math.sign(x * y); };
+function rovne(U) { for (const i of [0, 1]) if (rovna(U, i)) return U.map(q => q.map((x, j) => j === i ? naBody(x, hrubka(1)) : x)); const z = U.length === 2 && sikma(U); if (!z) return U; const c = U[0][0] - z * U[0][1], d = naBody(c) - c; return U.map(([x, y]) => [x + d, y]); }
 export function srafaSvg(vzor, w, v, k = 9) {
   const B = [[0, 0], [w * k, 0], [w * k, v * k], [0, v * k]], L = vzor === 'plna' ? null : ciarySrafy({vzor, roz: 100, uhol: 0}, [B]);
-  return svg(w, v, L ? s('path', {d: cesta(L.map(U => U.map(([x, y]) => [x / k, v - y / k]))), fill: 'none', stroke: 'currentColor', 'stroke-width': 0.9, 'stroke-linecap': 'round'}) : s('rect', {width: w, height: v, fill: 'currentColor', 'fill-opacity': 0.75}));
+  return svg(w, v, L ? s('path', {d: cesta(L.map(U => U.map(([x, y]) => [x / k, v - y / k])).map(rovne)), fill: 'none', stroke: 'currentColor', 'stroke-width': hrubka(1), 'stroke-linecap': 'round'}) : s('rect', {width: w, height: v, fill: 'currentColor', 'fill-opacity': 0.75}));
 }
 
 // okno: hore skupiny, pod nimi vzory; polozka(typ) → tlačidlo vzoru

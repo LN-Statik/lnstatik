@@ -1,6 +1,7 @@
 // Panel okna detailu: hore nastavenia vybratého kusa alebo celého detailu, pod nimi údaje (z čoho detail je, od čoho sa ktorý kus meria, na čom držia dosky, kam sa dostane izolácia, kde je použitý).
 // Vlastník: tento súbor; zvonka udaje(c) a nastavenia(c) → riadky; c = {m (model), druh, kluc, nazov, vlastny, K, vyber (číslo kusa), nastroj, volby (nového kusa), zvol(i | null), zmen(K), premenuj(text), kopia(), zmaz(), zmazKus(), nastavVolby(zmeny) (detail.js), D (upravyDetailu.js), typy: [id, id], typ(poradie, id) (stenovy.js)}.
-import {h, s} from '../spolocne/ui.js';
+import {h} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {cast, hodnota, nadpis, pole, seg} from '../zakazka/polia.js';
 import {mm, velke, riadokMiesta, riadkyDetailu, riadkyPouzitia} from './riadky.js';
 import {doskyDetailu, dutiny} from '../model/podorysDetailu.js';
@@ -25,7 +26,7 @@ export function udaje(c) {
     ...riadkyPouzitia(c)];
 }
 
-const ikona = d => s('svg', {viewBox: '0 0 18 12', width: 18, height: 12, 'aria-hidden': 'true'}, s('path', {d: 'M1 1h16M1 11h16', stroke: 'currentColor', 'stroke-opacity': 0.45, fill: 'none'}), s('path', {d, fill: 'currentColor'}));
+const ikona = d => obrazok(18, 12, '~M1 1h16M1 11h16', '*' + d);
 const OTOCENIE = [['v', ikona('M7 1h4v10H7z'), 'Na výšku steny'], ['l', ikona('M4 1h10v4H4z'), 'Naležato pri líci']], LICA = [['von', 'Zvonka'], ['stred', 'Stred'], ['dnu', 'Zvnútra']];
 // od čoho sa kus meria: pri druhej stene a pri lícach samo o presah, aby mala doska pod okrajom drevo
 const miesto = (c, k, co, n) => { const {K, D} = c; return riadokMiesta({nazov: n, co, L: miesta(K, D, k.st, k.i), P: merane(K, D, k.i).find(q => q.co === co), hrana: h => h === 'l' ? 'začiatok' : 'koniec', samo: N => ['stena', 'lic1', 'lic2'].includes(N.r) && co !== 'str' ? {o: 'presah'} : {}, zmen: m => c.zmen(zmenMiesto(K, D, k.i, co, m))}); };

@@ -1,12 +1,12 @@
 // Prút na obrazovke: dva body v priestore – výška ide z chyteného bodu, alebo ju určí číslo v paneli. Bez chyteného bodu je druhý koniec v rovnakej výške ako prvý. Model: app/model/prut.js.
-import {s} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {noveId} from '../projekt/model.js';
 import {PRUT0, KONCE, osPruta} from '../model/prut.js';
 import {odcitaj, plus, jednotkovy} from '../model/rovina.js';
 import {cast, dvojica, pole, seg, spolocne, hodnota, dole, upravy} from '../zakazka/polia.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), PD0 = {z: 0}, stred = p => [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2];
-const ik = d => s('svg', {viewBox: '0 0 20 14', width: 20, height: 14, 'aria-hidden': 'true'}, s('path', {d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+const ik = d => obrazok(20, 14, '-' + d);
 const IKONY = {k: 'M18 1 8 7.5l3 4.5L20 6M8 7.5l3 4.5', z: 'M18 1 7 8v5.5L19 6', v: 'M16 1 4 11h8l8-7', d: 'M4 1v12M18 1 4 9.5M20 5.5 4 13'}, NAVOD = {k: 'kolmo na prút', z: 'zvislý rez', v: 'vodorovný rez', d: 'po drevo, ktoré mu stojí v ceste'};
 const konce = (h, daj) => upravy([['Rez na začiatku', 'ka'], ['Rez na konci', 'kb']].map(([n, k]) => seg(n, h[k], KONCE.map(([z]) => [z, ik(IKONY[z]), NAVOD[z]]), v => daj(p => { p[k] = v; }), 'data-' + k)));
 const prierez = (h, daj) => [cast('Výkaz'), dole(dvojica('Šírka × výška', [['šírka', h.s0, v => daj(p => { p.s = [v, p.s[1]]; })], ['výška', h.s1, v => daj(p => { p.s = [p.s[0], v]; })]]), 'miera'), dole(pole('Natočenie', h.u, '°', v => daj(p => { p.u = v; }), {min: -360, max: 360}))];

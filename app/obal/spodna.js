@@ -7,6 +7,6 @@ import {sleduj, tl} from './sleduj.js';
 
 export function spodna(V) {
   const prvok = h('nav', {trieda: 'sklo spodna', 'aria-label': '2D kreslenie a úpravy'});
-  const teraz = sleduj(V, () => V.spodna(), q => { prvok.hidden = !q.length; vymen(prvok, q.map((P, s) => h('div', {trieda: 'pol'}, P.map((L, i) => h('div', {}, L.map((o, j) => tl({...o, data: {'data-nastroj': o.k, ...o.data}}, () => teraz()[s][i][j].klik(), null, ikonaNastroja(o.ik, 18)))))))); });
+  const teraz = sleduj(V, () => V.spodna(), q => { prvok.hidden = !q.length; vymen(prvok, q.map((P, s) => h('div', {trieda: 'pol'}, P.map((L, i) => h('div', {}, L.map((o, j) => tl({...o, data: {'data-nastroj': o.k, ...o.data}}, () => teraz()[s][i][j].klik(), null, ikonaNastroja(o.ik)))))))); });
   return prvok;
 }

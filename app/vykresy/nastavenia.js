@@ -1,6 +1,7 @@
 // Nastavenia v reporte: listu (formát, rám, pečiatka, čiary a písmo), vybratého (pohľad, kresba, tabuľka alebo viac vecí naraz) a zapnutého nástroja. Kde sa ukážu, rozhodne ľavý panel (listy.js).
 // Vlastník: tento súbor; zvonka nastavenia(A, obnov (nakresliť panel znova)) → {listu() → [riadky], vybrate() → [nadpis (polia.js), ...riadky] | null (nič nie je vybraté ani zapnuté, alebo nástroj nemá čo nastaviť)}.
-import {h, s} from '../spolocne/ui.js';
+import {h} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {cast, nadpis, pole, seg, spolocne} from '../zakazka/polia.js';
 import {stylKresby} from '../zakazka/stylKresby.js';
 import {DRUHY} from '../zakazka/zobrazenie.js';
@@ -21,8 +22,7 @@ import {NASTROJE} from './kresli.js';
 
 const RYCHLE = [5, 10, 20, 25, 50, 75, 100, 200], REZ = 1000, FARBY = ['#000000', '#5F6670', '#C22F38', '#8A6D12', '#217A5C', '#2456B8', '#6A4FB3'], VYPLNE = ['#D9DDE2', '#B9C0C9', '#F0DDBB', '#CFE0F5', '#D3EAD8', '#F5D3D3', '#FFF0B3'], S_VYPLNOU = new Set(['ciara', 'obdlznik', 'kruh']);      // farby čiar a výplní na biely papier; nástroje, z ktorých môže byť uzavretý tvar
 const NAZOV = Object.fromEntries(NASTROJE.map(([k, n]) => [k, n])), S_TEXTOM = new Set(['kota', 'kotaU', 'kotaR', 'text', 'popis', 'vyska']), mm = v => Math.round(v).toLocaleString('sk-SK');
-const ikona = (...d) => s('svg', {viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true'}, ...d.map(x => s('path', {d: x, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4})));
-const ZAROVNAJ = [['l', ['M2 2v12', 'M4.5 4h9v3h-9zM4.5 9.5h6v3h-6z'], 'zarovnať ľavé okraje'], ['sx', ['M8 1.5v13', 'M3.5 4h9v3h-9zM5 9.5h6v3H5z'], 'zarovnať stredy zvislo'], ['p', ['M14 2v12', 'M2.5 4h9v3h-9zM5.5 9.5h6v3h-6z'], 'zarovnať pravé okraje'], ['h', ['M2 2h12', 'M4 4.5h3v9H4zM9.5 4.5h3v6h-3z'], 'zarovnať horné okraje'], ['sy', ['M1.5 8h13', 'M4 3.5h3v9H4zM9.5 5h3v6h-3z'], 'zarovnať stredy vodorovne'], ['d', ['M2 14h12', 'M4 2.5h3v9H4zM9.5 5.5h3v6h-3z'], 'zarovnať dolné okraje']];
+const ZAROVNAJ = [['l', ['M2 1v14', '*M5 3h10v4H5zM5 9h6v4H5z'], 'zarovnať ľavé okraje'], ['sx', ['M8 1v14', '*M3 3h10v4H3zM5 9h6v4H5z'], 'zarovnať stredy zvislo'], ['p', ['M14 1v14', '*M1 3h10v4H1zM5 9h6v4H5z'], 'zarovnať pravé okraje'], ['h', ['M1 2h14', '*M3 5h4v10H3zM9 5h4v6H9z'], 'zarovnať horné okraje'], ['sy', ['M1 8h14', '*M3 3h4v10H3zM9 5h4v6H9z'], 'zarovnať stredy vodorovne'], ['d', ['M1 14h14', '*M3 1h4v10H3zM9 5h4v6H9z'], 'zarovnať dolné okraje']];
 
 export function nastavenia(A, obnov) {
   const ST = stylKresby({farby: FARBY, vyplne: VYPLNE, roz: PREDVOLENE.srafa});
@@ -31,7 +31,7 @@ export function nastavenia(A, obnov) {
     const {V, l} = A.polia(), zmen = fn => A.zmen(fn), sirka = l.s >= l.v, format = (f, na = sirka) => { const [a, b] = rozmer(f, na); A.akcie.format(f, a, b); }, POLE = k => { const p = A.poleP(k); return text(POLIA.find(q => q[0] === k)[1], p.rucne, p.auto, p.uloz, {'data-pole': k}); };
     return [cast('Formát'), h('div', {trieda: 'rp-seg rp-seg-cela', 'data-formaty': ''}, [...Object.keys(FORMATY), 'vlastny'].map(f => h('button', {type: 'button', trieda: l.f === f ? 'on' : '', 'data-format': f, onclick: () => f === 'vlastny' ? zmen(q => { q.f = 'vlastny'; }) : format(f)}, f === 'vlastny' ? 'Iný' : f))),
       cisla('Šírka × výška', [['šírka listu', l.s, v => A.akcie.format('vlastny', v, l.v), 50, 5000], ['výška listu', l.v, v => A.akcie.format('vlastny', l.s, v), 50, 5000]], '×'),
-      h('div', {trieda: 'rp-r'}, h('span', {}, 'Otočenie'), h('div', {trieda: 'rp-seg vk-dva'}, [[true, 'M1.5 4h13v8h-13z', 'na šírku'], [false, 'M4 1.5h8v13H4z', 'na výšku']].map(([na, d, n]) => h('button', {type: 'button', trieda: na === sirka ? 'on' : '', title: n, 'aria-label': n, 'data-otoc': na ? 'sirka' : 'vyska', onclick: () => { if (na !== sirka) A.akcie.format(l.f, l.v, l.s); }}, ikona(d))))),
+      h('div', {trieda: 'rp-r'}, h('span', {}, 'Otočenie'), h('div', {trieda: 'rp-seg vk-dva'}, [[true, 'M1 3h14v10H1z', 'na šírku'], [false, 'M3 1h10v14H3z', 'na výšku']].map(([na, d, n]) => h('button', {type: 'button', trieda: na === sirka ? 'on' : '', title: n, 'aria-label': n, 'data-otoc': na ? 'sirka' : 'vyska', onclick: () => { if (na !== sirka) A.akcie.format(l.f, l.v, l.s); }}, obrazok(16, 16, d))))),
       cast('Rám', {zap: l.ram, zmen: z => zmen(q => { q.ram = z; })}), l.ram ? cisla('Okraj vľavo · inde', [['okraj vľavo', l.okraj[0], v => zmen(q => { q.okraj[0] = v; }), 0, 99], ['ostatné okraje', l.okraj[1], v => zmen(q => { q.okraj[1] = v; }), 0, 99]]) : null,
       cast('Názov hore', {zap: l.nadpis, zmen: z => zmen(q => { q.nadpis = z; })}), cast('Pečiatka', {zap: !!l.pec, zmen: z => zmen(q => { q.pec = z ? 'plna' : null; })}), ...(l.pec ? [h('div', {trieda: 'rp-seg rp-seg-cela'}, [['plna', 'Plná'], ['mala', 'Malá']].map(([k, n]) => h('button', {type: 'button', trieda: l.pec === k ? 'on' : '', 'data-peciatka': k, onclick: () => zmen(q => { q.pec = k; })}, n))), ...['projekt', 'cislo', 'klient', 'miesto', 'projektant', 'mierka', 'datum'].map(POLE), logo(V)] : []),
       ...dalsie('list', obnov, () => [...(l.pec === 'plna' ? ['kontroloval', 'stupen', 'revizia'].map(POLE) : []), cast('Čiary a písmo'), h('div', {trieda: 'rp-seg rp-seg-cela'}, CIARY.map(([k, n, c]) => h('button', {type: 'button', trieda: c.every((q, i) => q === V.ciary[i]) ? 'on' : '', 'data-ciary': k, onclick: () => A.zmenV(q => { q.ciary = c.slice(); })}, n))),
@@ -84,7 +84,7 @@ export function nastavenia(A, obnov) {
   function vybrate() {
     const n = A.nastroj(), ids = A.vybrate(), P = ids.map(i => A.prvok(i)).filter(Boolean); if (n !== 'vyber') return panelNastroja(n); if (!P.length) return null; const pohlady = P.filter(p => p.typ === 'pohlad'), K = P.filter(jeKresba), {V, l} = A.polia();
     const O = pohlady.length === P.length ? panelPohladu(P) : K.length === P.length ? panelKresby(P) : P.length === 1 ? panelTabulky(P[0]) : [nadpis('Vybraté', String(P.length))];
-    if (P.length - K.length > 1) O.push(cast('Zarovnať'), h('div', {trieda: 'rp-seg rp-seg-cela vk-zar'}, ZAROVNAJ.map(([k, d, t]) => h('button', {type: 'button', title: t, 'aria-label': t, 'data-zarovnaj': k, onclick: () => A.akcie.zarovnaj(ids, k)}, ikona(...d)))));
+    if (P.length - K.length > 1) O.push(cast('Zarovnať'), h('div', {trieda: 'rp-seg rp-seg-cela vk-zar'}, ZAROVNAJ.map(([k, d, t]) => h('button', {type: 'button', title: t, 'aria-label': t, 'data-zarovnaj': k, onclick: () => A.akcie.zarovnaj(ids, k)}, obrazok(16, 16, ...d)))));
     if (V.listy.length > 1 && P.some(p => !jeKresba(p) || !p.pd)) O.push(cast('List'), vyberZo('Na liste', l.id, V.listy.map((q, i) => [q.id, (q.oz || i + 1) + ' – ' + q.n]), v => A.akcie.presun(ids, v), {'data-na-list': ''}));
     if (P.length === 1 && P[0].typ === 'pohlad' && P[0].druh !== '3d') O.push(tlacidlo('Popísať prvky', () => A.akcie.popisatPohlad(P[0].id), {'data-popisat': '', title: 'každé označenie raz, vedľa pohľadu'}));
     O.push(h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať', () => A.zapni('kopia'), {'data-kopiruj': '', title: 'kopírovať (C)'}), tlacidlo('Zmazať', () => A.akcie.zmaz(ids), {'data-zmaz': '', title: 'zmazať (Delete)'}, true))); return O;

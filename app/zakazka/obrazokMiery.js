@@ -2,23 +2,25 @@
 //   Bordová je os, kraj alebo bod, za ktorý sa prvok drží; klik na iné miesto ho zmení. Číslo pod obrázkom je koliesko rozmerov (obal/lista.js).
 // Vlastník: tento súbor; zvonka obrazokMiery(údaje (udajeObrazka.js), drz ({typ, akt, L, daj(hodnota)} | null)) → svg.
 import {s} from '../spolocne/ui.js';
+import {hrubka, naBody, cesta} from '../spolocne/ostre.js';
 import {profil, plechy} from '../model/profily.js';
 import {srafaSvg, ciaraSvg} from './vzorkovnik.js';
 
 const D = 140, C = D / 2, HORE = 22, DNO = 66, KOTA = 81;      // px: priemer kruhu a jeho stred, kde sa začína a končí kresba, kótovacia čiara
 const medze = (v, a, b) => Math.max(a, Math.min(b, v)), r = v => Math.round(v * 10) / 10;
 
-// ── kreslenie: hm = hmota, hr = hrana, ko = kóta a tenká čiara, os = za čo sa drží, sr = šrafa
-const p = (d, c) => s('path', {d, class: c}), bodka = (x, y, on) => s('circle', {cx: r(x), cy: r(y), r: on ? 4 : 3, class: on ? 'zap' : 'bo'}), obd = (x, y, w, v) => `M${r(x)} ${r(y)}h${r(w)}v${r(v)}h${r(-w)}z`;
+// ── kreslenie: hm = hmota, hr = hrana, ko = kóta a tenká čiara, os = za čo sa drží, sr = šrafa; hrúbky čiar v px, čo tu nie je, je len plocha
+const HRUBKA = {hr: 2, os: 2, kr: 3, sk: 2, zv: 2, ko: 1, krt: 1, du: 1};
+const p = (d, c) => { const w = HRUBKA[c] ? hrubka(HRUBKA[c]) : 0; return s('path', {d: cesta(d, {w}), class: c, 'stroke-width': w || null}); }, bodka = (x, y, on) => s('circle', {cx: naBody(x), cy: naBody(y), r: on ? 4 : 3.5, class: on ? 'zap' : 'bo', 'stroke-width': on ? null : hrubka(1)}), obd = (x, y, w, v) => `M${r(x)} ${r(y)}h${r(w)}v${r(v)}h${r(-w)}z`;
 const kota = (x0, x1, y = KOTA) => p(`M${r(x0)} ${y - 5}v10M${r(x1)} ${y - 5}v10M${r(x0 - 6)} ${y}H${r(x1 + 6)}M${r(x0 - 3)} ${y + 3}l6-6M${r(x1 - 3)} ${y + 3}l6-6`, 'ko');
-function srafy(vzor, x, y, w, v, k = 6) { if (!vzor) return null; const e = srafaSvg(vzor, Math.max(1, Math.round(w)), Math.max(1, Math.round(v)), k); for (const [a, b] of [['x', r(x)], ['y', r(y)], ['class', 'sr']]) e.setAttribute(a, b); return e; }
+function srafy(vzor, x, y, w, v, k = 6) { if (!vzor) return null; const e = srafaSvg(vzor, Math.max(1, Math.round(w)), Math.max(1, Math.round(v)), k); for (const [a, b] of [['x', naBody(x)], ['y', naBody(y)], ['class', 'sr']]) e.setAttribute(a, b); return e; }
 // držanie po osi alebo po kraji: čiara a tri bodky nad ňou
 const osi = (x0, x1, y0, y1, drz) => { const X = {l: x0, os: (x0 + x1) / 2, p: x1}, D3 = drz && drz.typ === 'lice' ? drz : null; return D3 ? [D3.akt == null ? null : p(`M${r(X[D3.akt])} ${r(y0 - 4)}V${r(y1 + 5)}`, 'os'), ...D3.L.map(([k]) => bodka(X[k], y0 - 9, k === D3.akt))] : [p(`M${C} ${r(y0 - 4)}V${r(y1 + 5)}`, 'os')]; };
 const KRESBY = {
   pas({w, srafa}, drz) { const a = medze(26 + w * 0.133, 30, 84), x = C - a / 2, v = DNO - HORE; return {x: [x, x + a], y: [HORE, DNO], prvky: [p(obd(x, HORE, a, v), 'hm'), srafy(srafa, x, HORE, a, v), p(`M${r(x)} ${HORE}v${v}M${r(x + a)} ${HORE}v${v}`, 'hr'), ...osi(x, x + a, HORE, DNO, drz), kota(x, x + a)]}; },
   prierez({a, b, srafa, kruh, pf, duty, otvor, bod}, drz) {
     const P = pf && profil(pf), [w0, v0] = P ? [P.b, P.h] : [a, b], k = Math.min(46 / v0, 74 / w0), w = w0 * k, v = v0 * k, x = C - w / 2, y = 45 - v / 2, K = [];
-    if (P && P.tvar !== 'R') K.push(...plechy(P).map(q => p(obd(C + q.x0 * k, 45 - q.y1 * k, (q.x1 - q.x0) * k, (q.y1 - q.y0) * k), 'oc'))); else if (kruh || P) K.push(s('circle', {cx: C, cy: 45, r: r(v / 2), class: 'hm'}), s('circle', {cx: C, cy: 45, r: r(v / 2), class: 'hr'}));
+    if (P && P.tvar !== 'R') K.push(...plechy(P).map(q => p(obd(C + q.x0 * k, 45 - q.y1 * k, (q.x1 - q.x0) * k, (q.y1 - q.y0) * k), 'oc'))); else if (kruh || P) K.push(s('circle', {cx: C, cy: 45, r: naBody(v / 2), class: 'hm'}), s('circle', {cx: C, cy: 45, r: naBody(v / 2), class: 'hr', 'stroke-width': hrubka(2)}));
     else K.push(p(obd(x, y, w, v), 'hm'), srafy(srafa, x, y, w, v), duty ? p(obd(x + w * 0.24, y + v * 0.24, w * 0.52, v * 0.52), 'du') : null, otvor ? p(`M${r(x)} ${r(y)}l${r(w)} ${r(v)}M${r(x + w)} ${r(y)}l${r(-w)} ${r(v)}`, 'ko') : null, p(obd(x, y, w, v), 'hr'));
     return {x: [x, x + w], y: [y, y + v], bod, prvky: [...K, ...(bod ? drz ? drz.L.map(([i]) => bodka(x + i % 3 * w / 2, y + Math.floor(i / 3) * v / 2, i === drz.akt)) : [] : drz ? osi(x, x + w, y, y + v, drz) : []), kota(x, x + w)]};
   },
@@ -28,7 +30,7 @@ const KRESBY = {
     return {cele: true, prvky: [p(`${obd(-2, y - k, x0 + 2, k)}${obd(x1, y - k, D - x1 + 2, k)}`, 'hm'), p(`M-2 ${y - k}H${r(x0)}v${k}H-2M${D + 2} ${y - k}H${r(x1)}v${k}H${D + 2}`, 'ko'), ...(kr === 1 ? list(ruka === 'p' ? x1 : x0, ruka === 'p' ? -1 : 1, L) : kr === 2 ? [...list(x0, 1, a / 2 - 1), ...list(x1, -1, a / 2 - 1)] : kr === 's' ? [p(`M${r(x0 + 4)} ${y - k / 2}H${r(x1 + 26)}`, 'kr')] : []), kota(x0, x1, 84)]}; },
   strecha({u, presah}) { const t = Math.tan(medze(u, 3, 75) * Math.PI / 180), dx = Math.min(80, 48 / t), dy = dx * t, x = C - dx / 2 + 6, y = 72, o = medze(presah * 0.04, 0, 26), R = Math.min(26, dx * 0.45), a = Math.atan(t); return {prvky: [p(`M${r(x)} ${y}h${r(dx)}v${r(-dy)}z`, 'hm'), p(`M${r(x)} ${y}h${r(dx)}M${r(x + R)} ${y}A${r(R)} ${r(R)} 0 0 0 ${r(x + R * Math.cos(a))} ${r(y - R * Math.sin(a))}`, 'ko'), p(`M${r(x - o)} ${r(y + o * t)}L${r(x + dx)} ${r(y - dy)}`, 'hr'), p(`M${r(x)} ${y - 15}v29`, 'os')]}; },
   rad({rad, l, p: q}, drz) { const w = 11, R = 48, tu = i => !i || rad || (i < 0 ? l : q) != null, K = [-1, 0, 1].filter(tu).flatMap(i => { const x = C + i * R, y = i ? 36 : HORE, v = i ? 34 : 50; return [p(obd(x - w / 2, y, w, v), 'hm'), p(`M${x - w / 2} ${y}v${v}M${x + w / 2} ${y}v${v}`, i ? 'ko' : 'hr')]; }); return {x: [C - w / 2, C + w / 2], y: [HORE, 72], prvky: [...K, ...osi(C - w / 2, C + w / 2, HORE, 72, drz), ...[-1, 1].filter(tu).map(i => kota(Math.min(C, C + i * R), Math.max(C, C + i * R), 86))]}; },
-  ciara({typ, w}) { const e = ciaraSvg(typ, 104, 24); for (const q of e.querySelectorAll('[stroke-width]')) q.setAttribute('stroke-width', r(medze(w * 6, 0.8, 9))); for (const [a, b] of [['x', 18], ['y', 38], ['class', 'vz']]) e.setAttribute(a, b); return {prvky: [e]}; },
+  ciara({typ, w}) { const e = ciaraSvg(typ, 104, 24, medze(w * 6, 1, 9)); for (const [a, b] of [['x', 18], ['y', 38], ['class', 'vz']]) e.setAttribute(a, b); return {prvky: [e]}; },
   srafa({vzor, roz}) { const e = srafy(vzor, 22, HORE, 96, 52, medze(1400 / roz, 5, 28) / 2); e.setAttribute('class', 'vz'); return {prvky: [e, p(obd(22, HORE, 96, 52), 'ko')]}; },
   plast({t}) { const h = medze(t * 0.55, 5, 16), y = 36; return {prvky: [p(`${obd(30, y + h, 14, 34)}${obd(96, y + h, 14, 34)}`, 'hm'), srafy('drevoPriecne', 30, y + h, 14, 34), srafy('drevoPriecne', 96, y + h, 14, 34), p(`${obd(30, y + h, 14, 34)}${obd(96, y + h, 14, 34)}`, 'ko'), p(obd(16, y, 108, h), 'zv')]}; },
   kopia({n}) { const N = medze(n, 1, 4), R = Math.min(22, 84 / N), x = C - N * R / 2 - 8; return {prvky: Array.from({length: N + 1}, (_, i) => p(obd(x + i * R, 32 + (i ? 0 : 0), 16, 30), i ? 'zv' : 'hm')).concat(p(obd(x, 32, 16, 30), 'hr'))}; },

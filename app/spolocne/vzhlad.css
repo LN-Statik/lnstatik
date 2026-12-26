@@ -25,9 +25,8 @@ input::placeholder,textarea::placeholder{color:var(--tlm);font-weight:inherit;op
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.kol:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:9px}
 [hidden]{display:none!important}
 kbd{font:inherit}
-/* ikony: všade čiara 2 px (26. 12. „výraznejšie texty a ikony“) – nástroje (.ni) a znaky (.zn) */
-.zn{width:22px;height:22px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2}.zn .p{fill:currentColor;stroke:none}
-.ni{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:2}.ni .s{opacity:.72}
+/* ikony: všade čiara 2 px (26. 12. „výraznejšie texty a ikony“) – nástroje (.ni) a znaky (.zn); veľkosť a hrúbku dáva obal/ikony.js, aby bola ikona ostrá (spolocne/ostre.js) */
+.zn,.ni{display:block;flex:none;fill:none;stroke:currentColor}.zn .p{fill:currentColor;stroke:none}.ni .s{opacity:.72}
 .sklo{position:absolute;border-radius:14px}
 .logo>path:nth-of-type(1){stroke:var(--text)}.logo>path:nth-of-type(2){stroke:var(--znak)}
 .pocet{position:absolute;right:5px;top:6px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--zapnute);color:#FFF;font:normal 650 10px/15px Geist,sans-serif;text-align:center}

@@ -1,13 +1,13 @@
 // Riadky klasického krovu v pravom paneli aj v reze: typ väzby (K), krokvy / námetkovej (KR), nárožnej (NK), úžľabnej (UK) a väznice (P); rad s plnými väzbami.
 //   Každá časť väzby má prepínač pri názve, zapnutá vedľa neho rozmer a pod ním svoje čísla. Tvar krokvy (hrebeň, koniec, dovolený zárez) je zriedkavý – v paneli až po rozbalení, v reze pri vybratej krokve hneď.
 // Vlastník: tento súbor; zvonka riadkyKlasiky(typ, {r, rozmer, zap, prepinac, daj, ine(k) (vybraté kusy ho majú rôzne)}, jednaCast) → {názov časti: () => riadky}, radPlnych({S, K}, typ, rad) → riadky nástroja, plneVybrate(S, W) → riadky vybratého radu, konceVaznice(S, W) → [riadok Presah cez štít | null, tlačidlo Po okraj strechy | null] vybratých väzníc.
-import {s} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {predpona} from '../model/druhy.js';
 import {typPlnej, zalozPlnu, vzorRadu, zadajRad} from '../model/plneVazby.js';
 import {presahyVaznice, predlz} from '../model/vaznica.js';
 import {pole, dvojica, seg, dalsie, tlacidlo, spolocne} from './polia.js';
 
-const ik = d => s('svg', {viewBox: '0 0 20 14', width: 20, height: 14, 'aria-hidden': 'true'}, s('path', {d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'}));
+const ik = d => obrazok(20, 14, '-' + d);
 const HREBEN = [['z', ik('M1 11 10 3l9 8M1 14.5l9-8 9 8M10 3v3.5'), 'Zvislý rez – krokvy sa stretnú v hrebeni'], ['v', ik('M1 11 8 4.6M12 4.6 19 11M1 14.5l7-6.2M12 8.3l7 6.2M8 2.5h4v8H8z'), 'Na väznici – krokvy končia na bokoch hrebeňovej väznice'], ['p', ik('M1 11 12.2 1.2M19 11 7.8 1.2M1 14.5 14 3M19 14.5 6 3'), 'Preplátovanie – krokvy idú cez seba na polovicu hrúbky']];
 const KONIEC = [['z', ik('M4 5v7.5M4 5 18-6M4 12.5l14-11'), 'Zvislý rez'], ['k', ik('M3 6l5 6.3M3 6l15-12M8 12.3l11-8.8'), 'Kolmo na krokvu'], ['v', ik('M3 6v5h7M3 6l15-12M10 11l9-7'), 'Zvislé čelo a vodorovný podrez']];
 const NIE = {prazdne: true, min: 0};

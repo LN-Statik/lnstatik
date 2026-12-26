@@ -10,7 +10,8 @@
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
 // Každý riadok ide na svoje miesto: úpravy a kreslenie do spodného panela (spodnyPanel.js), parametre ostanú tu (26. 12. 11:52).
 // Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie, spoje, naRez(id), naSkladbu(id) (skladba na karte Projekt), naDetail (okno detailu rohu a styku), naUkaz(ids), naKontrolu(), lista() (čo ukazuje lišta – volbyNastroja.js)}) → {prvok, dole (spodnyPanel), bezUdajov() → nástroj má všetko v lište (kartu nemá), upravuje() → je čo ukázať dole, zrus()}.
-import {h, s, vymen} from '../spolocne/ui.js';
+import {h, vymen} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {odZaciatku} from '../obal/panely.js';
 import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka, skalar} from '../model/rovina.js';
@@ -45,11 +46,9 @@ import {vsetkyNastroje} from './nastroje.js';
 import {bezVyberu} from './bezVyberu.js';
 import {spodnyPanel} from './spodnyPanel.js';
 import {kartaPrvku} from './kartaPrvku.js';
-const ikonaHrany = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d: {sklon: 'M1 11 8 2l7 9', stit: 'M3 11V2h10v9', polvalba: 'M1 11l3-5h8l3 5M4 6V2h8v4'}[d], fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
 // ako sa kreslia steny: po bodoch za sebou, alebo celý obdĺžnik dvoma rohmi (23. 12. používateľ: „rýchle kreslenie prvkov“)
-const ikonaTvaru = d => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, s('path', {d, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'}));
-const TVARY_STIEN = [['retaz', ikonaTvaru('M1 10 6 3h9'), 'Po bodoch'], ['obdlznik', ikonaTvaru('M2 2h12v8H2z'), 'Obdĺžnik – dva protiľahlé rohy; šírka, Tab, výška']];
-const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
+const TVARY_STIEN = [['retaz', obrazok(16, 12, 'M1 10 6 3h9'), 'Po bodoch'], ['obdlznik', obrazok(16, 12, 'M2 2h12v8H2z'), 'Obdĺžnik – dva protiľahlé rohy; šírka, Tab, výška']];
+const DRUHY_HRAN = [['sklon', obrazok(16, 12, 'M1 11 8 2l7 9'), 'Sklon'], ['stit', obrazok(16, 12, 'M3 11V2h10v9'), 'Štít'], ['polvalba', obrazok(16, 12, 'M1 11l3-5h8l3 5M4 6V2h8v4'), 'Polvalba']];
 
 export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naSkladbu, naDetail, naUkaz, naKontrolu, lista}) {
   const dolny = spodnyPanel(), druhVyberu = id => jePom(id) ? 'pom' : jePlocha(id) ? 'plocha' : jeOtvor(id) ? 'otvor' : jeCast(id) ? 'cast' : (p => p ? p.typ + (jeDrevena(p) ? ' d' : '') : '')(S.p.model.prvky.find(q => q.id === id));

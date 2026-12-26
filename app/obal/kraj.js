@@ -9,7 +9,7 @@ export function kraj(V) {
   const prvok = h('div', {trieda: 'kraj'});
   const teraz = sleduj(V, () => V.kraj(), q => {
     prvok.className = q.some(L => L.some(o => o.kratko)) ? 'kraj sklo slova' : 'kraj';
-    vymen(prvok, q.map((L, i) => [i ? h('hr') : null, L.map((o, j) => { const u = {...o, data: {'data-okraj': o.k, ...o.data}}, klik = () => teraz()[i][j].klik(); return o.kratko ? tl(u, klik, 'nas', ikonaNastroja(o.ik, 16), o.kratko) : tl(u, klik, null, znak(o.ik || o.k), o.pocet ? h('i', {trieda: 'pocet'}, o.pocet > 99 ? '99+' : String(o.pocet)) : null); })]));
+    vymen(prvok, q.map((L, i) => [i ? h('hr') : null, L.map((o, j) => { const u = {...o, data: {'data-okraj': o.k, ...o.data}}, klik = () => teraz()[i][j].klik(); return o.kratko ? tl(u, klik, 'nas', ikonaNastroja(o.ik), o.kratko) : tl(u, klik, null, znak(o.ik || o.k), o.pocet ? h('i', {trieda: 'pocet'}, o.pocet > 99 ? '99+' : String(o.pocet)) : null); })]));
   });
   return prvok;
 }

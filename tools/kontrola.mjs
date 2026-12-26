@@ -32,6 +32,9 @@ for (const f of F) {
 // 15. farby a rozmery zo štýlov: čo sa používa, je aj zadané (26. 12.: po prerobení vzhľadu ostala v prepínači farba, ktorá už nebola – prehliadač to nepovie, len ju vynechá)
 { const css = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'vendor' ? [] : css(p)) : n.endsWith('.css') ? [readFileSync(p, 'utf8')] : []; }), C = css(path.join(ROOT, 'app')).join(''), J = F.filter(f => rel(f).startsWith('app/')).map(f => readFileSync(f, 'utf8')).join(''), najdi = (t, re) => [...t.matchAll(re)].map(m => m[1]);
   const zadane = new Set([...najdi(C, /(--[\w-]+)\s*:/g), ...najdi(J, /setProperty\('(--[\w-]+)'/g)]); for (const v of new Set(najdi(C + J, /var\((--[\w-]+)/g))) if (!zadane.has(v)) { chyb++; console.log('✗ štýly: ' + v + ' sa používa, ale nikde nie je zadané'); } }
+// 16. veľkosť ani hrúbku ikony nedáva štýl – zmenšený alebo zväčšený obrázok je rozmazaný (26. 12. používateľ: „musí to byť s vysokým rozlíšením“); zadáva sa v obal/ikony.js a na body ju položí spolocne/ostre.js
+{ const css = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'vendor' ? [] : css(p)) : n.endsWith('.css') ? [p] : []; });
+  for (const c of css(path.join(ROOT, 'app'))) for (const m of readFileSync(c, 'utf8').matchAll(/([^{}]*\.(?:ni|zn)\b[^{}]*)\{([^}]*)\}/g)) if (/(^|;)\s*(width|height|stroke-width|zoom|scale)\s*:/.test(m[2])) zle(c, 'veľkosť ikony v štýle: ' + m[1].trim().slice(-60)); }
 // 6. stránka: prísna ochrana obsahu (CSP) musí ostať
 const ix = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';/.test(ix)) { chyb++; console.log('✗ index.html: chýba prísna CSP'); }

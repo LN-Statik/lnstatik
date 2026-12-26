@@ -23,7 +23,7 @@ export function lista(A, plocha) {
   function druhy(n) {
     const O = A.volby, nastav = (o, k) => v => { o[k] = v; A.ozvi(); };
     if (KOTY.some(q => q[0] === n)) return jedna(KOTY, n, k => { if (k !== n) A.zapni(k); }); if (n === 'detail') return jedna(DETAIL, O.detail, nastav(O, 'detail'));
-    if (n === 'srafa') return zoSkupin(SKUPINY_SRAF, O.srafa.vzor, nastav(O.srafa, 'vzor'), k => srafaSvg(k, 32, 24)); return ['ciara', 'obdlznik', 'kruh', 'obluk'].includes(n) ? zoSkupin(SKUPINY_CIAR, O.styl.ciara, nastav(O.styl, 'ciara'), k => ciaraSvg(k, 32, 20)) : [];
+    if (n === 'srafa') return zoSkupin(SKUPINY_SRAF, O.srafa.vzor, nastav(O.srafa, 'vzor'), k => srafaSvg(k, 26, 20)); return ['ciara', 'obdlznik', 'kruh', 'obluk'].includes(n) ? zoSkupin(SKUPINY_CIAR, O.styl.ciara, nastav(O.styl, 'ciara'), k => ciaraSvg(k, 26, 20)) : [];
   }
   const rozbalene = () => panelPrvku('listy'), zbal = on => { ulozPanelPrvku('listy', !on); A.ozvi(); A.doMiesta(); }, novy = {n: 'Nový list – formát a pečiatku prevezme z tohto', data: {'data-list-pridat': ''}, klik: () => A.akcie.novyList()};
   const V = {k: 'report', kruh: false, miesto, stlpec: () => null,

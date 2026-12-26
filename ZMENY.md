@@ -1,6 +1,12 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-26 17:01 – Ostré ikony, kruh a obrázky na všetkých lištách a paneloch pri každom zväčšení stránky („musí to byť s vysokým rozlíšením, aby to bolo ostré a nie rozmazané“)
+- Nové `app/spolocne/ostre.js`: hrúbka čiary je celý počet bodov obrazovky, rohy ležia presne na nich a pri zmene zväčšenia sa obrázky prekreslia. Ide cez neho `app/obal/ikony.js` (veľkosť ikony sa zadáva tu, nie štýlom), `kruh.js` (kreslí sa 1 : 1 podľa skutočnej veľkosti, predtým bol zväčšený o 18 %), `app/zakazka/obrazokMiery.js`, `vzorkovnik.js` a drobné obrázky v paneloch (polia, pravy, pravyKlasika, stylKresby, prut, nastavenia výkresu, detail). Dotýka sa: každá ikona a drobný obrázok v lištách, paneloch a reporte.
+- `app/obal/obal.css`, `spolocne/vzhlad.css`: veľkosti a hrúbky ikon preč zo štýlov, žiara len pri znakoch priamo na modeli, zastávky podlaží presne na čiare.
+- Kontrola (bod 16) stráži, aby veľkosť ikony nedával štýl; nová skúška `ostrost.test.mjs`. Hlavná skúška čaká na ustálený obraz plochy jedným spôsobom.
+- Jadro prihlásenia a server bez zmeny.
+
 ## 2026-12-26 15:56 – Nový vzhľad celej appky podľa vybratej ukážky (Dva kruhy, prvky a lišta ako jedna sklená plocha okolo kruhu): obrázok umiestnenia a veľkosti v strede, tmavá lišta 2D, podlažia ako výťah; dole sa kreslí a upravuje, vpravo je tabuľka parametrov v kartách Prvok, Podlažie, Prvky, Hladiny a Kontrola; 2D, rez a stena na čisto bielom
 - Obal: `app/obal/` – nové `podklad.js` (sklo stĺpca a lišty okolo kruhu), `podlazia.js` (podlažia ako výťah), `tvary.js`; prepísané `lista.js`, `koliesko.js`, `spodna.js`, `obal.css`, menšie zmeny horna, kraj, karta, volne, ikony; `app/spolocne/vzhlad.css` (tmavý aj svetlý vzhľad, čisto biele pozadie v 2D). Dotýka sa: každá obrazovka (3D, 2D, rez, stena, detail, report, /test) a každá veľkosť okna, tablet a telefón.
 - Obrázok v kruhu: nové `app/zakazka/obrazokMiery.js` (kreslí), `udajeObrazka.js` (čo má ukázať – prierez, miesto čiary, úchop). Dotýka sa: Ctrl a Shift + koliesko pri kreslení, vložiť za roh alebo hranu.
@@ -592,10 +598,4 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/priecinok.js`
 - `app/spolocne/styl.css`
 - `app/zakazka/projektKarta.js` → dotýka sa: app/obrazovky/nastavenia.js, app/spolocne/styl.css, app/zakazka/spravca.js
-- `app/zakazka/zakazka.js`
-
-## 2026-12-21 21:54 – Ľavá lišta A: úzka lišta s podlažiami ako čipmi, vysúvacia karta; dolná lišta v strede plochy; popis Hrúbka · mierka
-- `app/spolocne/styl.css`
-- `app/zakazka/lavy.js`
-- `app/zakazka/pravy.js`
 - `app/zakazka/zakazka.js`

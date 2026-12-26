@@ -1,13 +1,13 @@
 // Vzhľad kresby v pravom paneli (plocha aj výkresy): typ čiary, hrúbka, mierka typu, farba, druh šrafy, výplň uzavretej čiary a výška písma.
 // Vlastník: tento súbor; zvonka stylKresby({farby, vyplne (farby výplne), roz (predvolený rozostup šrafy)}?) → {riadkyStylu(hodnoty, nastav(fn), srafa?), castVyplne([{vypln, farba}…], nastav) (výplň uzavretých – kresba.js), castSrafy(hodnoty, nastav) (pri nástroji aj ako sa kreslí – hodnoty.tvar), vyskaPisma(vp, nastav), druhaStrana(prvky, nastav) (čiara so značkami len na jednej strane), oznacenie(prvky, nastav) (popis viazaný na prvok)} – riadky panela; null = rôzne hodnoty vybratých.
-import {h, s} from '../spolocne/ui.js';
+import {h} from '../spolocne/ui.js';
+import {obrazok} from '../spolocne/ostre.js';
 import {HRUBKY, FARBY as FARBY_PLOCHY} from '../model/kresba.js';
 import {jednostranna} from '../model/typyCiar.js';
 import {vyberCiary, vyberSrafy} from './vzorkovnik.js';
 import {pole, cast, seg, tlacidlo, spolocne, dole} from './polia.js';
 
-const ikonaTvaru = (...D) => s('svg', {viewBox: '0 0 16 12', width: 16, height: 12, 'aria-hidden': 'true'}, ...D.map(([d, vypln]) => s('path', {d, fill: vypln ? 'currentColor' : 'none', stroke: vypln ? 'none' : 'currentColor', 'stroke-width': 1.5, 'stroke-linejoin': 'round'})));
-const TVARY_SRAFY = () => [['plocha', ikonaTvaru(['M2 1.5h12v9H2z'], ['M8 4a2 2 0 1 0 .01 0z', true]), 'Klik dovnútra – celá uzavretá plocha aj s otvormi'], ['obrys', ikonaTvaru(['M2 9.5 4.5 2.5l9 1-2 7z'], ['M.8 8.3h2.4v2.4H.8zM3.3 1.3h2.4v2.4H3.3zM12.3 2.3h2.4v2.4h-2.4z', true]), 'Obrys po bodoch']];
+const TVARY_SRAFY = () => [['plocha', obrazok(16, 12, 'M2 1h12v10H2z', '*M6 4h4v4H6z'), 'Klik dovnútra – celá uzavretá plocha aj s otvormi'], ['obrys', obrazok(16, 12, '-M2 10 5 2l8 1', '*M0 8h4v4H0zM3 0h4v4H3zM11 1h4v4h-4z'), 'Obrys po bodoch']];
 const VYPLNE_PLOCHY = ['#3A4149', '#6F7A86', '#8A6B3E', '#2F5C94', '#2F6E57', '#7A3442', '#8A7A2E'], DRUHY_VYPLNE = [['bez', 'Bez'], ['farba', 'Farba'], ['srafa', 'Šrafa']], druhVyplne = p => !p.vypln ? 'bez' : p.vypln.vzor === 'plna' ? 'farba' : 'srafa';
 export function stylKresby({farby: FARBY = FARBY_PLOCHY, vyplne = VYPLNE_PLOCHY, roz = 100} = {}) {      // na papieri iné farby ako na tmavej ploche
   // vzhľad kresby: typ, hrúbka · mierka typu čiary (vždy – 21. 12. používateľ: „chýba mierka typu čiary“), farba
