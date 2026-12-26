@@ -26,7 +26,7 @@ app/
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
     zakazka.js              spája časti: obal, scénu, kreslenie, rez, report a okná; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
     volba.js                čo je zvolené a čo má obal ukázať (V): časť kruhu, podlažia, nástroje, lišta, panely, príkaz; rez, detail a report sem dajú svoj priestor · volbyNastroja.js lišta nástroja: materiál → druh → rozmer → poloha · pomocky.js chytanie, rovno, po uhloch, vodiace čiary
-    domov.js                panely obalu: domov.js projekt, zadanie, skladby, spoje · oznamenia.js čo čaká na schválenie a čo je zle · prehlad.js čo je nakreslené · poznamky.js poznámky uložené v projekte · stavbaPanel.js Podlažia · Prvky · Hladiny · kontrolaPanel.js kolízie a chyby, oprava jedným klikom
+    oznamenia.js            panely obalu: oznamenia.js čo čaká na schválenie a čo je zle · prehlad.js čo je nakreslené · poznamky.js poznámky uložené v projekte · stavbaPanel.js Podlažia · Prvky · Hladiny · kontrolaPanel.js kolízie a chyby, oprava jedným klikom
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
     materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany · farbyPlochy.js farby plochy v tmavom a svetlom vzhľade · zem.js sieť bodiek a os v 0, 0, 0
     povrchy.js              povrch dreva, betónu, OSB, peny a ocele počítaný v grafickej karte · textury.js bohatý vzhľad materiálov (druhá sada, chystá sa popri práci; obrázky v app/textury/ kreslí tools/textury.mjs)
@@ -44,8 +44,8 @@ app/
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
     prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica · hranyPriKurzore.js všetko, čo pri kurzore vidno: rohy a hrany kusov a miesta, kde sa dva kusy krížia (tvary dáva model/hranyKusov.js)
     nastaveniaPomocok.js    okno nad pomôckami (pravé tlačidlo alebo podržanie prsta): na čo sa kurzor chytá a krok uhla
-    projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby
-    skladbyKarta.js         skladby na karte Projekt: zoznam, úprava vrstiev, poradie ťahaním
+    projektKarta.js         nastavenia projektu (okno z domčeka): Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby · Spoje
+    skladbyKarta.js         skladby v nastaveniach projektu: zoznam, úprava vrstiev, poradie ťahaním
     ponukaSkladieb.js       ponuka skladieb s obrázkami (projekt, pripravené, uložené v počítači), tlačidlo so skladbou v paneli prvku
     obrazokSkladby.js       obrázok rezu skladbou
     oplastenie3d.js         dosky po kusoch, debnenie, obklad, laty a rošty na ploche
@@ -205,7 +205,7 @@ app/
     kolizie.js              všetky plné telesá modelu + kontrola prenikania (teleso v telese = chyba, s dôvodom)
     zmazanie.js             zmazanie vybratých prvkov (steny, strechy, kusy pomúrnice) – jeden vlastník pre Delete aj tlačidlo · rohObrysu.js pridanie a zmazanie rohu obrysu, či sa nekríži · zmazaneKusy.js kusy väzby zmazané v reze
     vykresy/                výkresy – čisté výpočty: udaje.js (čo je v projekte, formáty, mierky, čiary) · zdroj.js → podorys.js, prvok.js, priestor.js (geometria pohľadu; zakryvanie.js poradie, body.js body na kótovanie)
-                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby, doskyListu.js = nákres a výkaz dosiek, rezný plán, murivoListu.js = vence, preklady, základy a šrafy stien, stuzenieListu.js = čiary, rezy a výpis stuženia, popiskyCiar.js = značky pozdĺž čiar bez prekrytia, popisyListu.js = popisy prvkov na liste, oblastListu.js = hranice šrafy klikom), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať) → obrazovka alebo pdf.js
+                            → pohlad.js, kresbaListu.js, tabulka.js (skladbyListu.js = skladby, doskyListu.js = nákres a výkaz dosiek, rezný plán, murivoListu.js = vence, preklady, základy a šrafy stien, stuzenieListu.js = čiary, rezy a výpis stuženia, popiskyCiar.js = značky pozdĺž čiar bez prekrytia, popisyListu.js = popisy prvkov na liste, oblastListu.js = hranice šrafy klikom), peciatka.js (tvary v mm papiera; styl.js vzhľad, pismo.js šírky textu, tvary.js) → list.js (vrstvy listu; miesto.js kam ich dať, nazov.js názov a mierka nad pohľadom) → obrazovka alebo pdf.js
   projekt/                  ── SÚBOR PROJEKTU (.lns) – vlastný tvar LNStatik, otvorí ho len appka
     zadanie.js              zadanie projektu (údaje karty Projekt) – kontrola hodnôt, súčet tiaže skladby; bez hodnôt z noriem
     subor.js                zbal / rozbal: hlavička „LNS“, verzia, SHA-256 (poškodenie), obsah gzip + premiešaný
@@ -283,7 +283,7 @@ app/spoje/
   zoznam.js                ľavý panel Spoje: knižnica, legenda, počty a kontrola v jednom · rodiny.js rodiny detailov v stĺpci a ich značky v lište · ikona.js značka ako obrázok
   panel.js                 pravý panel spoja, značky v ruke, miesta bez spoja a nového detailu · novy.js skladanie nového detailu
   plocha.js                značky v pôdoryse a kovanie v 3D · tvaryKovania.js tvary kusov · ponuka.js pás „aj na rovnakých – Enter“
-  okno.js                  okno Spoje (montáž): výpis, miesta bez spoja a čo nesedí
+  okno.js                  výpis spojov (montáž) – karta Spoje v nastaveniach projektu: výpis, miesta bez spoja a čo nesedí
   hladanie.js              čo je pod myšou, čo je rovnaké, čo chýba a nesedí (hlavné vlákno, do 1 ms)
   polohy.js                kde sa značky a ich čísla nakreslia: po svojom dreve, bez prekrytia
   zvyky.js                 čo dáva používateľ na aké miesto (tento počítač)

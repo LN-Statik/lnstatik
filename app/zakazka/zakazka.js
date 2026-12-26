@@ -18,7 +18,6 @@ import {kreslenie} from './kreslenie.js';
 import {stavbaPanel} from './stavbaPanel.js';
 import {pravyPanel} from './pravy.js';
 import {kontrolaPanel} from './kontrolaPanel.js';
-import {domov} from './domov.js';
 import {oznamenia} from './oznamenia.js';
 import {prehlad} from './prehlad.js';
 import {poznamky} from './poznamky.js';
@@ -43,12 +42,11 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   const celyDom = () => SC.domov(P ? P.m3.obal() : null), mriezka = on => { pamat(MK, on ? '1' : '0'); SC.mriezka(on); };
   // ── obsah panelov okolo plochy
   const okna = {
-    domov: {n: 'Domov', daj: () => domov({projekt: () => P && P.S.p, naSpravcu: k => otvorOkno('spravca', k), naZadanie: () => otvorOkno('zadanie'), naSkladby: () => otvorOkno('zadanie', 'skladby'), naSpoje: () => otvorOkno('spoje')})},
     oznamenia: {n: 'Oznámenia', daj: () => oznamenia({S: P && P.S, caka: () => caka, naZariadenia: () => { location.hash = '#/nastavenia'; }, naKontrolu: () => { V.otvor('vlavo', null); V.otvor('vpravo', 'kontrola'); }})},
     prehlad: {n: 'Prehľad', daj: () => prehlad(P)}, spravy: {n: 'Poznámky', daj: () => poznamky(P)},
     podlazia: {n: 'Podlažia, prvky a hladiny', daj: () => SB.daj()}, spoje: {n: 'Spoje', daj: () => zoznamSpojov({stav: P.S, zobrazenie: P.Z, kreslenie: P.K, spoje: P.SP})},
     kontrola: {n: 'Kontrola', daj: () => kontrolaPanel({S: P.S, Z: P.Z, naUkaz: ids => { if (VY || R) nastav('plocha'); P.K.vyber(ids); SC.domov(P.m3.obal(ids)); }})}, sklad: {n: 'Sklad', daj: () => skladKarta({stav: P.S, spoje: P.SP})}};
-  const V = volba({menu: [['Načítať najnovšiu verziu', () => location.reload()], ['Odhlásiť sa', naOdhlasenie]], spravca, okna, naPohlad: k => nastav(k), naMriezku: mriezka, naVzhlad: prepniVzhlad, naCely: celyDom, naSpat: () => spat(), naDopredu: () => dopredu()}), O = obal(V);
+  const V = volba({menu: [['Načítať najnovšiu verziu', () => location.reload()], ['Odhlásiť sa', naOdhlasenie]], spravca, cislo, okna, naOkno: k => otvorOkno(k), naPohlad: k => nastav(k), naMriezku: mriezka, naVzhlad: prepniVzhlad, naCely: celyDom, naSpat: () => spat(), naDopredu: () => dopredu()}), O = obal(V);
   vymen(koren, h('div', {trieda: 'zk-obr'}, O.hore, plocha)); const SC = scena(plocha), platno = plocha.querySelector('canvas'); plocha.append(...O.okolo);
   { const on = pamat(MK) !== '0'; SC.mriezka(on); V.mriezka(on); } V.cakanie(caka); SC.vzhlad(vzhlad()); const odhlasVzhlad = naVzhlad(k => { SC.vzhlad(k); if (P) P.m3.vzhlad(); });
   SC.naDvojklikKolieska(celyDom);      // dvojklik kolieskom = celý dom (ako ikona vpravo)
@@ -66,14 +64,15 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   function nastav(k) { if (k === 'vykres') return otvorVykresy(); if (VY || R) zavriPriestor(); if (k !== 'plocha') pohlad = k; if (P) P.D.krok('pohlad', {k: pohlad}); pamat(PK, pohlad); SC.pohlad(pohlad); V.nastavPohlad(pohlad); if (P) P.Z.nastav(st => { st.pohlad = pohlad; }); }
   nastav(pohlad);
 
-  // ── okná nad plochou (vždy najviac jedno): správca projektu, zadanie stavby, výpis spojov; to isté znova okno zavrie
+  // ── veľké okná nad plochou (vždy najviac jedno): domček = nastavenia projektu (stavba … skladby, spoje), číslo vedľa neho = projekt (údaje, otvoriť iný, import, umiestnenia)
   let otvorene = null;      // {k, p}
   const zatvor = () => otvorOkno(null);
   function otvorOkno(k, karta) {
     if (otvorene && otvorene.k === 'spravca' && !P && k !== 'spravca') return;      // bez projektu ostáva Správca otvorený
-    if (otvorene) { otvorene.p.zavri(); otvorene = null; } if (k && V.otvorene('vlavo') === 'domov') V.otvor('vlavo', null);
+    if (otvorene) { otvorene.p.zavri(); otvorene = null; } if (k) V.zavriLavy();
     if (k === 'spravca') { otvorene = {k, p: spravcaOkno(plocha, {projekt: P && {S: P.S, subor: P.subor}, jeSpravca: spravca, pripravene: zoznam, naZavri: zatvor, ...(karta ? {karta} : {})})}; zoznam = null; }      // pripravený zoznam len pri prvom otvorení
-    else if (k && P) { const o = k === 'zadanie' ? projektKarta({stav: P.S, skladba: karta}) : spojeKarta({stav: P.S, spoje: P.SP, naUkaz: ukazSpoje, naBez: () => { V.spoje(); P.SP.nastav({bez: true}); zatvor(); }}), p = panel(plocha, {kluc: k, nazov: k === 'zadanie' ? 'Zadanie stavby' : 'Spoje', hlava: false, telo: o.prvok, naZavri: zatvor}); otvorene = {k, p: {zavri() { o.zrus(); p.zavri(); }}}; }
+    else if (k && P) { const o = projektKarta({stav: P.S, skladba: karta, spoje: () => spojeKarta({stav: P.S, spoje: P.SP, naUkaz: ukazSpoje, naBez: () => { V.spoje(); P.SP.nastav({bez: true}); zatvor(); }})}), p = panel(plocha, {kluc: k, nazov: 'Nastavenia projektu', hlava: false, telo: o.prvok, naZavri: zatvor}); otvorene = {k, p: {zavri() { o.zrus(); p.zavri(); }}}; }
+    V.okno(otvorene && otvorene.k);
   }
   // spoje z okna na ploche: zatvorí okno (aj report), prepne na ich podlažie a vyberie ich
   function ukazSpoje(ids) { const p = P.S.p.model.prvky.find(q => q.id === ids[0]); if (!p) return; zatvor(); if (VY || R) nastav('plocha'); V.spoje(); const U = P.Z.urovne().filter(u => u.pd === p.pd && u.druh !== 'zaklady'); if (U.length) P.Z.nastav(st => { st.uroven = (U.find(u => u.druh === 'strecha') || U[0]).id; }); P.K.nastroj('vyber'); P.K.vyber(ids); }
@@ -98,8 +97,8 @@ export function zakazka(koren, {cislo, spravca, caka, zoznam = null, naOdhlaseni
   const pismeno = ev => { if (!P || ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey || !/^\p{L}$/u.test(ev.key) || !P.K.naPlochu(ev) || !P.K.volny()) return; ev.preventDefault(); O.prikaz(ev.key); };
   // Esc patrí najprv kresleniu, výberu a ponuke spojov; keď nie je čo zrušiť, zavrie otvorený panel
   const esc = ev => { if (ev.key !== 'Escape' || R || VY || DT || otvorene || document.querySelector('.ok') || (ev.target.closest && ev.target.closest('input, select, textarea')) || P && (P.K.aktivny() !== 'vyber' || !P.K.volny() || P.K.vybrane().length)) return; if (V.zavriJeden()) ev.stopImmediatePropagation(); };
-  // klik na plochu (nie otáčanie) zavrie Domov, Oznámenia, Prehľad a Poznámky
-  let dole = null; platno.addEventListener('pointerdown', ev => { dole = [ev.clientX, ev.clientY]; }, true); platno.addEventListener('pointerup', ev => { if (dole && Math.hypot(ev.clientX - dole[0], ev.clientY - dole[1]) < KLIK_PX) V.klikNaPlochu(); dole = null; }, true);
+  // klik na plochu (nie otáčanie) zavrie Oznámenia, Prehľad a Poznámky
+  let dole = null; platno.addEventListener('pointerdown', ev => { dole = [ev.clientX, ev.clientY]; }, true); platno.addEventListener('pointerup', ev => { if (dole && Math.hypot(ev.clientX - dole[0], ev.clientY - dole[1]) < KLIK_PX) V.zavriLavy(); dole = null; }, true);
   const skryta = () => { if (document.hidden && casovac) ulozTeraz(); };      // karta ide do pozadia – uložiť hneď
   document.addEventListener('visibilitychange', skryta);
 

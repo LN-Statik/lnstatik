@@ -3,7 +3,7 @@
 //   stena.fb   pevnosť murovacích prvkov (N/mm²), stena.malta (MALTY) – len do označenia na výkrese, nepovinné
 //   stena.ven  veniec (veniec.js) – v hornej časti steny, vrch venca = vrch steny
 //   stena.pk   true = preklady nad otvormi podľa materiálu; otvor.pk = vlastný preklad (preklady.js)
-// Vlastník: tento súbor (čistý výpočet); zvonka NOSNA (mm), platneMurivo(w) (pri otvorení súboru), jeMurovana(w), stranaVonku(w, domy) → 1 | −1 | 0 (na ktorej strane osi je vonkajšok; 0 = vnútorná), nosneSteny(steny podlažia, od hrúbky) → [stena…] (obvodové a hrubé vnútorné),
+// Vlastník: tento súbor (čistý výpočet); zvonka NOSNA (mm), platneMurivo(w) (pri otvorení súboru), jeMurovana(w), druhTelesa(teleso) (s čím sa teleso muriva zapína a skrýva: izolácia s tým, pred čím je, základová stena s pásom), stranaVonku(w, domy) → 1 | −1 | 0 (na ktorej strane osi je vonkajšok; 0 = vnútorná), nosneSteny(steny podlažia, od hrúbky) → [stena…] (obvodové a hrubé vnútorné),
 //   telesaMuriva(prvky, zPod) → [{w, id, druh: 'veniec' | 'preklad' | 'izolacia' (pri: 'veniec' | 'preklad' – pred ktorým je zvonka) | 'zaklad' | 'dt', mat (materiály.js), B, z0, z1, o?, pr? (otvor a preklad – preklady.js), stena? (veniec: nad ktorou stenou je), i?, q? (veniec a základ: časť pozdĺž steny a jej údaje; w = stena, strop alebo voľný prvok), sirka? (venca)}] (vnútri steny, stropu a pod nimi; do kolízií nejdú, stena ich obsahuje), odpojVeniec(m, id steny) → [id voľného venca…], stenaPodVencom(prvky, p) → stena | null, naviazVeniec(m, id venca) → id steny | null.
 import {odcitaj, jednotkovy, kolmy, plus, dlzka, orez, skalar, vObryse} from './rovina.js';
 import {telesaStien} from './steny.js';
@@ -25,6 +25,7 @@ export function platneMurivo(w) {
   if (!Object.hasOwn(MURIVO, w.mat || '')) delete w.mat; if (w.pk !== true) delete w.pk; if (typeof w.nos !== 'boolean') delete w.nos; if (!(Number.isFinite(w.fb) && w.fb > 0 && w.fb <= 100)) delete w.fb; if (!MALTY.includes(w.malta)) delete w.malta; for (const o of w.otvory || []) if (o.pk && !(typeof o.pk === 'object' && (!o.pk.d || DRUHY.includes(o.pk.d)))) delete o.pk;
   if (w.ven) w.ven = platnyVeniec(w.ven); else delete w.ven;
 }
+export const druhTelesa = k => k.pri || (k.druh === 'dt' ? 'zaklad' : k.druh);
 export function stranaVonku(w, domy) { const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), S = plus(w.a, odcitaj(w.b, w.a), 0.5), [l, p] = [1, -1].map(k => !!domPod(domy, plus(S, n, k * (w.t / 2 + VEDLA)))); return l === p ? 0 : l ? -1 : 1; }
 
 // od = od akej hrúbky je nosná vnútorná murovaná stena; typy = typy projektu (drevená stena to má v type)

@@ -4,6 +4,7 @@
 // Vlastník: tento súbor (čistý výpočet); zvonka kusyNaPloche({dreva, telesa, murivo, prvky} (telesá modelu z model3d.js), {viditelny(prvok, druh), zPod(id podlažia) → mm, v2d}) → [{p, D | B, z0, z1, stena?, priesvitny?}…] (všetko, čo má na ploche hrany, aj okná a dvere), hranyPriKurzore(kusy [{D | B, z0, z1, stena?, priesvitny?}…] (hranyKusov.js), {f (bod v mm → [px, px, hĺbka]), oko ([x, y, z] v mm | null = pôdorys), px (dosah), por (poradie medzi cieľmi, 0 = ako ostatné), ciary: [[P, Q]…] (viditeľné čiary, s ktorými sa hľadá kríženie)}, mx, my) → {body: [[x, y, z, druh, por, true]…], hrany: [[A, B, z, true, por, , true]…]} (rovnaké ako v prichytenie.js; posledné true = len vidno – nenakriví, čo ide rovno).
 import {obal, zhora, vPriestore} from '../model/hranyKusov.js';
 import {poleOtvoru} from '../model/znackaOtvoru.js';
+import {druhTelesa} from '../model/murivo.js';
 
 const NAJVIAC = 40, VIDITELNYCH = 6, TOL = 1, VEDLA = 0.02;      // hrán pri kurzore; v 3D stačí toľko najbližších, ktoré vidno; mm: dotyk; sin uhla, pri ktorom sú hrany ešte rovnobežné (nekrížia sa)
 const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], krat = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], kriz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], na = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
@@ -30,7 +31,7 @@ const ZAKLAD = new Set(['zaklad', 'dt']), PRIESVITNE = new Set(['stena', 'sdoska
 export function kusyNaPloche({dreva, telesa, murivo, prvky}, {viditelny, zPod, v2d}) {
   const hranol = (p, druh, {B, z0, z1}) => ({p, B, z0, z1, ...(PRIESVITNE.has(druh) ? {priesvitny: true} : {})});
   return [...dreva.filter(x => x.dreva && x.dreva.length && viditelny(x.p, x.p.typ === 'stena' ? 'dstena' : x.p.typ)).map(x => ({p: x.p, D: x.dreva, stena: x.p.typ === 'stena'})), ...telesa.filter(k => viditelny(k.w, k.druh)).flatMap(k => [k, ...(v2d ? [] : (k.casti || []).filter(q => q.pata))].map(q => hranol(k.w, k.druh, q))),
-    ...murivo.filter(k => (!v2d || ZAKLAD.has(k.druh)) && viditelny(k.w, k.pri || (k.druh === 'dt' ? 'zaklad' : k.druh))).map(k => hranol(k.w, k.druh, k)),
+    ...murivo.filter(k => (!v2d || ZAKLAD.has(k.druh)) && viditelny(k.w, druhTelesa(k))).map(k => hranol(k.w, k.druh, k)),
     ...prvky.filter(w => w.typ === 'stena' && w.otvory && viditelny(w, 'otvor')).flatMap(w => w.otvory.map(o => ({p: w, B: poleOtvoru(w, o), z0: zPod(w.pd) + o.p, z1: zPod(w.pd) + o.p + o.h, priesvitny: true})))];
 }
 

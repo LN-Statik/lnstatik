@@ -1,6 +1,6 @@
 // Pohľad na liste: geometria roviny (zdroj.js) v mierke 1 : m ako tvary v mm papiera okolo bodu o (kde na papieri leží počiatok roviny) a operácie s pohľadom – mierka, posun, výrez, obsah pod výrezom.
 //   Mierka je pevná: mení ju len zmenMierku; výrez ani posun ju nezmenia. Pri zmene mierky ostane na mieste stred výrezu a kresba viazaná na pohľad ide s ním (kóty mimo obrysu si držia odstup na papieri).
-// Vlastník: tento súbor (čisté výpočty); zvonka naPapier(v, bod), zPapiera(v, bod), vyrezPohladu(G, v) → [x0, y0, x1, y1] (mm modelu), ramPohladu(G, v) → to isté na papieri, tvaryPohladu(Z, V, v) → {T (vnútri výrezu, okolo o), druhy, G} | {chyba}, tvaryNavrchu(G, V, v, výrez, {retaze, detaily}) → [tvary], orezava(v) (výrez sa oreže), vidno(kus, v, Set skrytých) (kus sa na pohľade kreslí),
+// Vlastník: tento súbor (čisté výpočty); zvonka naPapier(v, bod), zPapiera(v, bod), vyrezPohladu(G, v) → [x0, y0, x1, y1] (mm modelu), ramPohladu(G, v) → to isté na papieri, tvaryPohladu(Z, V, v) → {T (vnútri výrezu, okolo o), druhy, G, vlavo? (mm modelu: kde sa zľava začína nakreslený prvok – výrez má okolo neho voľný pás)} | {chyba}, tvaryNavrchu(G, V, v, výrez, {retaze, detaily}) → [tvary], orezava(v) (výrez sa oreže), vidno(kus, v, Set skrytých) (kus sa na pohľade kreslí),
 //   zmenMierku(l, v, m, G), posunPohlad(v, d), posunObsah(v, d, G), zmenVyrez(v, c) (d = mm papiera, c = mm modelu), najblizsiaMierka(potrebná) → mierka zo zoznamu.
 import {pomocneKot, sCislami, vyrovnaj} from '../koty.js';
 import {RAD_CISEL} from '../kresbaTvary.js';
@@ -39,10 +39,10 @@ function kotyUzlov(G, V, m, retaze, c) {
 function znackyDetailov(D, m, V) {
   const vp = em(V.pismo[1]) * m; return D.flatMap(({p, c, kruh}) => { const sx = (c[0] + c[2]) / 2, sy = (c[1] + c[3]) / 2, r = (c[2] - c[0]) / 2; return [cesta([kruh ? kruznica([sx, sy], r) : obdlznik(c)], {zav: true, w: V.ciary[1]}), ...textNaPapieri({t: p, p: kruh ? [sx + r * 0.75 + 0.8 * m, sy + r * 0.75 + 0.4 * m] : [c[2] + 0.8 * m, c[3] - vp * 0.7], vp, zar: 'vlavo'}, m, {rez: 600})]; }); }
 // tvary vnútri výrezu; závisia od modelu, mierky a vzhľadu, nie od výrezu ani miesta na liste – pri ťahaní sa nič neprepočítava
-const DPI = 300, NAJ_PX = 4096;
+const DPI = 300, NAJ_PX = 4096, HRANA_PX = 3;      // čiara na kraji modelu je na obrázku celá, nie prerezaná napoly
 export function tvaryPohladu(Z, V, v) {
   const G = Z.geometria(v); if (G.chyba) return {chyba: G.chyba}; const m = v.m, styl = v.styl === 'farba' ? 'farba' : 'cb', skry = new Set(v.skry), T = [], druhy = G.druhy || new Set(G.kusy.filter(k => !k.nad || v.nad).map(k => k.druh));
-  if (v.druh === '3d') { const g = G.vyrez, bod = m * 25.4 / DPI, cely = Math.max(g[2] - g[0], g[3] - g[1]) / bod <= NAJ_PX - 2, c = (cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i]))).map((q, i) => cely ? (i < 2 ? Math.floor : Math.ceil)(q / bod) * bod : q);      // body obrázka vždy v tej istej mriežke – čo sa nemení, je bod po bode rovnaké
+  if (v.druh === '3d') { const bod = m * 25.4 / DPI, g = G.vyrez.map((q, i) => q + (i < 2 ? -1 : 1) * HRANA_PX * bod), cely = Math.max(g[2] - g[0], g[3] - g[1]) / bod <= NAJ_PX - 2, c = (cely || !v.c ? g : v.c.map((q, i) => i < 2 ? Math.max(q, g[i]) : Math.min(q, g[i]))).map((q, i) => cely ? (i < 2 ? Math.floor : Math.ceil)(q / bod) * bod : q);      // body obrázka vždy v tej istej mriežke – čo sa nemení, je bod po bode rovnaké
     return {T: c[2] > c[0] && c[3] > c[1] ? [{obraz: JSON.stringify({smer: v.smer, skry: [...skry].sort(), styl, pd: v.pd || null, c, m}), m, p: [c[0] / m, c[1] / m], s: (c[2] - c[0]) / m, v: (c[3] - c[1]) / m}] : [], druhy, G}; }
   const vp = em(V.pismo[0]) * m, K = G.kusy.filter(k => vidno(k, v, skry)), koty = sCislami(K.filter(k => k.kresba && k.kresba.typ === 'kota').map(k => zModelu(k.kresba, m, V, styl === 'cb')[0]), sirka), hore = new Map(koty.map(q => [q.id, q.hore])), slabe = koty.length ? pomocneKot(koty) : new Map();
   const suSpoje = v.druh === 'podorys' && maSpoje(Z, v.pd), spoje = suSpoje && !skry.has('spoj') ? znackySpojov(Z, v) : undefined; if (suSpoje) druhy.add('spoj');
@@ -55,7 +55,7 @@ export function tvaryPohladu(Z, V, v) {
     else if (k.napis) T.push(...napisKusa(k.napis, m, vp));
     else { const [prvy, ...dalsie] = vzhladKusu(k, m, styl, V.ciary); T.push(...(v.srafy && k.srafa ? sosrafou(k, m, V, styl, prvy) : [prvy]), ...dalsie); } }
   if (spoje) T.push(...tvarySpojov(v, spoje, styl)); for (const z of popiskyCiar(K, T, m, vp, spoje)) T.push(...textNaPapieri(z, m, {rez: 600}));
-  return {T: zmensi(T, m), druhy, G};
+  const telesa = K.filter(k => k.o && !k.kresba), vlastne = telesa.filter(k => k.vlastne); return {T: zmensi(T, m), druhy, G, vlavo: telesa.length ? Math.min(...(vlastne.length ? vlastne : telesa).map(k => k.o[0])) : null};
 }
 // rezaná hmota so šrafou materiálu: výplň, šrafa, obrys navrchu
 function sosrafou(k, m, V, styl, prvy) {

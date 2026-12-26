@@ -6,6 +6,7 @@
 // Vlastník: tento súbor (čistý výpočet); zvonka overPohlad(Z, G, v, {bodov}?) → {bodov (koľko sa porovnalo), zle: [{p: [x, y] (rovina pohľadu), vykres, model (opis kusu alebo null), kolko}]}, vetaOverenia(zle, meno(id)) → veta pre človeka | null.
 import {skalar, odcitaj, vektorovy} from '../rovina.js';
 import {telesoDreva} from '../telesoDreva.js';
+import {druhTelesa} from '../murivo.js';
 import {menaKusov} from './body.js';
 import {OKRAJ} from './prvok.js';
 
@@ -47,7 +48,7 @@ function hladac(L) {
 
 export function overPohlad(Z, G, v, {bodov = 1500} = {}) {
   if (!G || G.chyba || v.druh === '3d' || v.dosky || !G.kusy) return {bodov: 0, zle: []}; const os = osPohladu(Z, G, v), {h0, h1} = os, dotyk = v.druh === 'podorys' ? 0 : DOSADA, skry = new Set(v.skry || []);
-  const T = telesa(Z, G, v, os).filter(t => !skry.has(t.druh === 'dt' ? 'zaklad' : t.pri || t.druh)).map(t => ({...t, cez: !t.vlastne && Number.isFinite(h0) && Number.isFinite(h1) && (t.murovane || t.h[0] <= h0 + TOL && t.h[1] >= h1 - TOL), trci: Number.isFinite(h0) && t.h[0] < h0 - TOL})), naModeli = hladac(T), K = G.kusy.map((k, i) => ({k, i})).filter(({k}) => k.vypln && !k.nad && k.tr !== 'otvorPole' && k.druh !== 'stuz' && !skry.has(k.druh)).map(({k, i}) => ({k, i, o: obal(k.vypln.flat())})), naVykrese = hladac(K);
+  const T = telesa(Z, G, v, os).filter(t => !skry.has(druhTelesa(t))).map(t => ({...t, cez: !t.vlastne && Number.isFinite(h0) && Number.isFinite(h1) && (t.murovane || t.h[0] <= h0 + TOL && t.h[1] >= h1 - TOL), trci: Number.isFinite(h0) && t.h[0] < h0 - TOL})), naModeli = hladac(T), K = G.kusy.map((k, i) => ({k, i})).filter(({k}) => k.vypln && !k.nad && k.tr !== 'otvorPole' && k.druh !== 'stuz' && !skry.has(k.druh)).map(({k, i}) => ({k, i, o: obal(k.vypln.flat())})), naVykrese = hladac(K);
   // čo je v bode vidno v 3D: každé teleso, ktoré tam je, s hĺbkou; [0] = najbližšie k oku (rez je vždy vpredu); ostatné sú za ním
   const os0 = (h0 + h1) / 2, model = (x, y) => { const out = []; let hrana = 0; for (const t of naModeli(x, y)) { if (x < t.o[0] || x > t.o[2] || y < t.o[1] || y > t.o[3]) continue; const H = []; for (const p of t.P) if (vnutri(p.B, x, y)) H.push(p.h(x, y)); if (H.length % 2) return undefined; H.sort((a, b) => a - b); const o = {id: t.id, druh: t.druh, kus: t.kus, murovane: t.murovane};
     for (let i = 0; i < H.length; i += 2) { const [a, b] = [H[i], H[i + 1]]; if (t.cez) { if (a >= os0 + TOL || b <= os0 - TOL) continue; if (a > os0 - TOL || b < os0 + TOL) hrana |= a > os0 - TOL ? 1 : 2; else hrana = 3; out.push({...o, h: h0 - 1, po: h1, rez: true}); break; } if (!t.vlastne && a < h0 - TOL && b > h0 + dotyk && b <= h0 + TOL + DOSADA) return undefined; const od = Math.max(a, h0), po = Math.min(b, h1); if (po - od <= TOL && !(a < h0 - TOL && b > h0 + dotyk)) continue; const rez = !t.vlastne && t.trci; out.push({...o, h: rez ? h0 - 1 : od, po, rez}); break; } }

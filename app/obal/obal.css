@@ -1,6 +1,6 @@
 /* Obal okolo priestoru – vlastník: app/obal/. Matná tmavá bez obrysov; farbu má len to, čo je zapnuté. Všetko leží na ploche, hore lišta nad ňou. Farby: spolocne/vzhlad.css. */
 /* ── horná lišta: vľavo znak a ikony, príkaz presne v strede okna, vpravo ikony */
-.pas{position:relative;flex:none;height:calc(var(--pas) + var(--hore));display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,560px) minmax(max-content,1fr);align-items:end;gap:10px;padding:0 calc(6px + var(--vp)) 0 calc(6px + var(--vl));background:var(--tvar);opacity:.999;z-index:6;-webkit-user-select:none;user-select:none}      /* .999: pod úplne nepriehľadnou lištou prehliadač priestor vynechá a pritom mu dole chýba rovnaký pruh */
+.pas{position:relative;flex:none;height:calc(var(--pas) + var(--hore));display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,clamp(180px,100vw - 740px,560px)) minmax(max-content,1fr);align-items:end;gap:10px;padding:0 calc(6px + var(--vp)) 0 calc(6px + var(--vl));background:var(--tvar);opacity:.999;z-index:6;-webkit-user-select:none;user-select:none}      /* .999: pod úplne nepriehľadnou lištou prehliadač priestor vynechá a pritom mu dole chýba rovnaký pruh */
 .pas-l,.pas-p{display:flex;align-items:center;height:var(--pas)}.pas-l{padding-left:6px}.pas-p{justify-content:flex-end;grid-column:3}
 .pas-l>button,.pas-p>button{position:relative;width:var(--kus);height:var(--pas);flex:none;display:grid;place-items:center;color:var(--ikona)}
 .pas-l>button>svg,.pas-p>button>svg{position:relative;width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
@@ -9,6 +9,9 @@
 .pas-l>button[aria-current],.pas-p>button[aria-current]{color:#FFF}
 .pas-l>button[aria-current]::before,.pas-p>button[aria-current]::before{content:"";position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
 .pas button[aria-pressed=false] svg{opacity:.4}      /* mriežka vypnutá */
+/* slovo medzi ikonami (číslo projektu): patrí k ikone vľavo od neho; otvorené má bordovú čiarku ako 3D · 2D · Report */
+.pas-l>button.pas-slovo{width:auto;max-width:130px;padding-right:9px;color:var(--text);font-weight:650}.pas-slovo span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pas-l>button.pas-slovo[aria-current]::before{left:calc(50% - 15.5px);top:auto;bottom:7px;width:22px;height:2px;border-radius:0;background:var(--znak)}
 .pas-text{margin-right:10px;color:var(--popis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pas-ln{position:relative;margin-right:14px}.pas-znak{width:48px;height:var(--pas);display:grid;place-items:center;flex:none}
 /* svetlé na čiernom vyzerá hrubšie ako čierne na bielom, preto je LN na čiernom o vlások tenšie (17:13 „na čiernom je to také tučko.. rob to narovnako“); posun drží hrany na celých bodoch */

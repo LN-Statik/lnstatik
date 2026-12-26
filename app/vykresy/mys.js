@@ -1,4 +1,5 @@
 // Výber a ťahanie na liste: klik = výber (Shift pridá), ťahanie = posun s prichytením k iným pohľadom, úchopy na okrajoch pohľadu = výrez, stredový úchop alebo dvojklik do pohľadu = posun obsahu pod výrezom (mierka sa nikdy nemení), úchopy kresby ako na ploche.
+//   Názov pohľadu sa ťahá sám (aj s mierkou), pohľad ostane na mieste; vrátený na pôvodné miesto ide zasa sám.
 //   Shift alebo Ctrl pri ťahaní = rovno v smere kurzora ako pri kreslení. Úchop sa dá ťahať, alebo klik zoberie a ďalší klik položí (ako všade v appke); Esc vráti. Prázdne miesto + ťahanie = výber oknom (zľava celé vnútri, sprava aj dotyk).
 // Vlastník: tento súbor; zvonka mys(A, pisanie, chytanie) → {dolu(ev), pohyb(ev), hore(ev), dvojklik(ev), zrus() → true (niečo sa zrušilo), klaves(ev) → true, pustene(ev), znacky() → prvky náhľadu, tip(), obsah() → id pohľadu, ktorého obsah sa posúva, nadId() (čo je pod kurzorom), vRuke() → {id, k} (ťahaný bod kresby) | null, zabudni() – iný list}, vZasahu(A, px, py) → vrstva | null.
 import {s} from '../spolocne/ui.js';
@@ -12,6 +13,7 @@ import {kluceKresby} from '../model/vykresy/body.js';
 import {naPapier, zPapiera, vyrezPohladu, posunObsah, zmenVyrez} from '../model/vykresy/pohlad.js';
 import {cielePohladu, prichyt} from '../model/vykresy/miesto.js';
 import {rohyTextu} from '../model/vykresy/tvary.js';
+import {naNazve, prichytNazov, posunNazov} from '../model/vykresy/nazov.js';
 import {vnutri} from '../model/vykresy/zakryvanie.js';
 import {PAPIER} from '../model/vykresy/kresbaListu.js';
 import {vObryse, naUsecke} from '../model/rovina.js';
@@ -19,12 +21,12 @@ import {vObryse, naUsecke} from '../model/rovina.js';
 const DOSAH = 6, UCHOP = 8, PRST = 18, POHYB = 4, CHYT = 7, KRAJ = 5;      // px: zásah kresby, úchopu, úchopu prstom, začiatok ťahania, prichytenie; najmenší výrez v mm papiera
 const mm = v => (Math.round(v * 10) / 10).toLocaleString('sk-SK');
 const vRame = ([x, y], r, o = 0) => x >= r[0] - o && x <= r[2] + o && y >= r[1] - o && y <= r[3] + o;
-// kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom šrafa a vyplnená kresba v celej svojej ploche a najmenší pohľad pod kurzorom
+// kresba podľa vzdialenosti od čiar a textov, ostatné podľa obdĺžnika; navrchu pečiatka, tabuľky, kresba, potom šrafa a vyplnená kresba v celej svojej ploche, názov pohľadu a najmenší pohľad pod kurzorom
 export function vZasahu(A, px, py) {
   const P = A.zPx(px, py), o = DOSAH / A.k(), L = [...A.vrstvy()].reverse(); for (const w of L) { if (w.typ === 'ram' || w.typ === 'pohlad' || !vRame(P, w.ram, o)) continue; if (w.typ !== 'kresba') return w; if (w.p && w.p.typ === 'srafa') continue; const q = [P[0] - w.o[0], P[1] - w.o[1]];
     if (w.T.some(t => t.spodok ? false : t.t != null ? vnutri([rohyTextu(t)], q, 0) : t.w > 0 && t.cesty.some(B => B.some((a, i) => i ? naUsecke(B[i - 1], a, q)[1] <= o : t.zav && naUsecke(B[B.length - 1], a, q)[1] <= o)))) return w; }
   for (const w of L) { const O = w.typ === 'kresba' && w.p && vRame(P, w.ram, o) && vnutroKresby(w.p); if (!O) continue; const q = zPapiera(w.p.pd ? A.prvok(w.p.pd) || PAPIER : PAPIER, P); if (vObryse(O[0], q) && !O.slice(1).some(D => vObryse(D, q))) return w; }
-  const plocha = w => (w.ram[2] - w.ram[0]) * (w.ram[3] - w.ram[1]); return L.filter(w => w.typ === 'pohlad' && (vRame(P, w.ram, o) || (w.nazov && w.nazov.some(t => vnutri([rohyTextu(t)], [P[0] - w.o[0], P[1] - w.o[1]], 0))))).sort((a, b) => plocha(a) - plocha(b))[0] || null;
+  const plocha = w => (w.ram[2] - w.ram[0]) * (w.ram[3] - w.ram[1]); return L.find(w => naNazve(w, P)) || L.filter(w => w.typ === 'pohlad' && vRame(P, w.ram, o)).sort((a, b) => plocha(a) - plocha(b))[0] || null;
 }
 
 export function mys(A, pisanie, CH) {
@@ -59,6 +61,10 @@ export function mys(A, pisanie, CH) {
     const hlavna = W.filter(w => w.typ !== 'kresba'), ram = hlavna.length ? hlavna.reduce((o, w) => [Math.min(o[0], w.ram[0]), Math.min(o[1], w.ram[1]), Math.max(o[2], w.ram[2]), Math.max(o[3], w.ram[3])], [1e9, 1e9, -1e9, -1e9]) : null, C = ram && hlavna.length === 1 ? cielePohladu(A.l(), A.vrstvy(), hlavna[0].id) : null, o0 = hlavna.length === 1 && hlavna[0].typ === 'pohlad' ? hlavna[0].o : null;
     zacni(px, py, D => { const os = smerZamku(zamok, ...D), d = [os === 'y' ? 0 : D[0], os === 'x' ? 0 : D[1]]; let e = d; vod = []; if (C && !zamok) { const n = prichyt(ram.map((q, i) => q + d[i % 2]), o0 && [o0[0] + d[0], o0[1] + d[1]], C, CHYT / A.k()); e = [d[0] + n.d[0], d[1] + n.d[1]]; vod = n.ciary; } return l => A.akcie.posun(l, ids, e); }); }
 
+  function tahajNazov(w, px, py) {
+    zacni(px, py, D => { const os = smerZamku(zamok, ...D), B = [w.nazov.bod[0] + (os === 'y' ? 0 : D[0]), w.nazov.bod[1] + (os === 'x' ? 0 : D[1])], n = zamok ? {bod: B, ciary: []} : prichytNazov(w, A.vrstvy(), B, CHYT / A.k()); vod = n.ciary; return l => posunNazov(l.prvky.find(p => p.id === w.id), w, n.bod); }, {lenTahom: true});
+  }
+
   const prepocitaj = () => { const {P, P0} = tah; tah.zmena = tah.uprav([P[0] - P0[0], P[1] - P0[1]], P); A.nahlad(tah.zmena); };
   const poloz = () => { const t = tah; tah = null; zamok = null; vod = []; znak = null; pisane = ''; popis = ''; A.svetlo(null); A.nahlad(null); if (t && t.zmena) A.zmen(t.zmena, true); };
   return {
@@ -69,12 +75,12 @@ export function mys(A, pisanie, CH) {
       const u = najblizsi(uchopyPohladu(), px, py, dosah); if (u) return tahajUchop(u, px, py); const g = najblizsi(uchopyPrvku(), px, py, dosah); if (g) return tahajKresbu(g, px, py);
       klik = {id: w && w.id, pred: klik};
       if (!w) { if (!ev.shiftKey) A.vyber([]); okno = {od: [px, py], po: null}; return; }
-      const V = A.vybrate(); if (ev.shiftKey) { A.vyber(V.includes(w.id) ? V.filter(i => i !== w.id) : [...V.filter(i => i !== 'peciatka'), w.id]); return; } if (!V.includes(w.id)) A.vyber([w.id]); if (w.id !== 'peciatka') { tahajVybrane(px, py); if (tah) tah.lenTahom = true; }
+      const V = A.vybrate(); if (ev.shiftKey) { A.vyber(V.includes(w.id) ? V.filter(i => i !== w.id) : [...V.filter(i => i !== 'peciatka'), w.id]); return; } if (!V.includes(w.id)) A.vyber([w.id]); if (naNazve(w, A.zPx(px, py))) return tahajNazov(w, px, py); if (w.id !== 'peciatka') { tahajVybrane(px, py); if (tah) tah.lenTahom = true; }
     },
     pohyb(ev) {
       const [px, py] = A.px(ev); if (okno) { if (Math.hypot(px - okno.od[0], py - okno.od[1]) > POHYB) okno.po = [px, py]; return A.znacky(); }
       if (tah) { if (!tah.pohlo && Math.hypot(px - tah.od[0], py - tah.od[1]) < POHYB) return; tah.pohlo = true; if (tah.svetlo) A.svetlo(tah.svetlo); tah.P = A.zPx(px, py); zamok = zamokKlaves(ev); return prepocitaj(); }
-      const w = vZasahu(A, px, py), u = najblizsi([...uchopyPohladu(), ...uchopyPrvku()], px, py), n = u ? null : w && w.id, k = u ? u.k : null; if (n !== (nad && nad.id) || k !== (nad && nad.k)) { nad = {id: n, k}; A.znacky(); }
+      const w = vZasahu(A, px, py), u = najblizsi([...uchopyPohladu(), ...uchopyPrvku()], px, py), n = u ? null : w && w.id, k = u ? u.k : w && naNazve(w, A.zPx(px, py)) ? 'nazov' : null; if (n !== (nad && nad.id) || k !== (nad && nad.k)) { nad = {id: n, k}; A.znacky(); }
     },
     hore() {
       if (okno) { const o = okno; okno = null; if (o.po) { const [a, b] = [A.zPx(...o.od), A.zPx(...o.po)], r = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], dotyk = o.po[0] < o.od[0]; A.vyber(A.vrstvy().filter(w => w.typ !== 'ram' && w.typ !== 'peciatka' && (dotyk ? w.ram[0] < r[2] && w.ram[2] > r[0] && w.ram[1] < r[3] && w.ram[3] > r[1] : vRame([w.ram[0], w.ram[1]], r) && vRame([w.ram[2], w.ram[3]], r))).map(w => w.id)); } return A.znacky(); }
@@ -83,7 +89,7 @@ export function mys(A, pisanie, CH) {
     dvojklik(ev) {
       const [px, py] = A.px(ev), w = vZasahu(A, px, py); if (tah) { tah = null; A.nahlad(null); } if (!w) return; const P = A.zPx(px, py), p = A.prvok(w.id);
       if (w.typ === 'peciatka') { const b = w.bunky.find(q => vRame(P, q.r)); if (b) A.pisPole(b); return; } if (p.typ === 'text' || p.typ === 'popis') return A.pisText(p);
-      if (w.typ === 'pohlad' && !w.chyba) { if (!vRame(P, w.ram)) return A.pisNazov(p, w); obsahId = p.id; A.vyber([p.id]); A.svetlo(p.id); }
+      if (w.typ === 'pohlad' && !w.chyba) { if (naNazve(w, P)) return A.pisNazov(p, w); obsahId = p.id; A.vyber([p.id]); A.svetlo(p.id); }
     },
     koniecObsahu() { nad = null; if (!obsahId) return false; obsahId = null; A.svetlo(null); return true; },
     zrus() { if (tah) { tah = null; zamok = null; vod = []; znak = null; pisane = ''; A.svetlo(obsahId); A.nahlad(null); return true; } if (okno) { okno = null; A.znacky(); return true; } if (this.koniecObsahu()) return true; if (A.vybrate().length) { A.vyber([]); return true; } return false; },
@@ -94,7 +100,7 @@ export function mys(A, pisanie, CH) {
     zabudni() { nad = null; tah = null; zamok = null; okno = null; obsahId = null; znak = null; vod = []; },
     znacky() {
       const N = [], ramik = (r, trieda) => { const [x0, y0] = A.naPx([r[0], r[3]]), [x1, y1] = A.naPx([r[2], r[1]]); return s('rect', {x: x0.toFixed(1), y: y0.toFixed(1), width: (x1 - x0).toFixed(1), height: (y1 - y0).toFixed(1), class: trieda}); }, bod = (P, trieda, r = 4) => { const [x, y] = A.naPx(P); return s('circle', {cx: x.toFixed(1), cy: y.toFixed(1), r, class: trieda}); };
-      if (nad && nad.id && !tah) { const w = A.vrstva(nad.id); if (w && w.typ !== 'kresba' && !A.vybrate().includes(w.id)) N.push(ramik(w.ram, 'vk-nad')); } for (const i of A.vybrate()) { const w = A.vrstva(i); if (w && w.typ !== 'kresba') N.push(ramik(w.ram, 'vk-ram' + (obsahId === i ? ' obsah' : ''))); }
+      if (nad && nad.id && !tah) { const w = A.vrstva(nad.id); if (nad.k === 'nazov' && w && w.nazov) N.push(ramik(w.nazov.ram, 'vk-nad')); else if (w && w.typ !== 'kresba' && !A.vybrate().includes(w.id)) N.push(ramik(w.ram, 'vk-nad')); } for (const i of A.vybrate()) { const w = A.vrstva(i); if (w && w.typ !== 'kresba') N.push(ramik(w.ram, 'vk-ram' + (obsahId === i ? ' obsah' : ''))); }
       for (const [a, b] of vod) { const p = A.naPx(a), q = A.naPx(b); N.push(s('path', {d: `M${p}L${q}`, class: 'vk-vod'})); } if (znak && tah && tah.pohlo) { const e = znackaRezu(znak[0], A.naPx(znak[1])); if (e) N.push(e); } if (A.nastroj() === 'vyber' && (!tah || tah.pohlo === false)) { for (const u of uchopyPohladu()) N.push(u.k === 'stred' ? s('path', {d: (([x, y]) => `M${x - 6} ${y}h12M${x} ${y - 6}v12`)(A.naPx(u.P)), class: 'vk-stred' + (nad && nad.k === 'stred' ? ' nad' : '')}) : bod(u.P, 'vk-uchop' + (nad && nad.k === u.k ? ' nad' : ''))); for (const u of uchopyPrvku()) N.push(bod(u.P, 'vk-uchop' + (nad && nad.k === u.k ? ' nad' : ''), 3.5)); }
       if (okno && okno.po) { const [a, b] = [okno.od, okno.po]; N.push(s('rect', {x: Math.min(a[0], b[0]), y: Math.min(a[1], b[1]), width: Math.abs(a[0] - b[0]), height: Math.abs(a[1] - b[1]), class: 'vk-okno' + (b[0] < a[0] ? ' dotyk' : '')})); } return N;
     },

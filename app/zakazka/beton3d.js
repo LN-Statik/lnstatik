@@ -7,13 +7,14 @@ import * as THREE from '../vendor/three.module.min.js';
 import {obrysyTelies} from '../model/obrys.js';
 import {plocha, jednotkovy, odcitaj} from '../model/rovina.js';
 import {idTelesa} from '../model/liatyBeton.js';
+import {druhTelesa} from '../model/murivo.js';
 import {poleNosnikov} from '../model/stropDoska.js';
 import {hranol, zber} from './murivo3d.js';
 import {PISMO} from './popisy3d.js';
 import {tvar} from './tvary.js';
 import {suradnice} from './textury.js';
 
-const SIRKA_NOSNIKA = 160, NAVRCH = 500, DRUH = {dt: 'zaklad'}, NA_STOTINU = B => B.map(q => q.map(v => Math.round(v * 100) / 100));      // mm: šírka keramického nosníka; podfarbenie nad pomúrnicou; susedné časti majú v škáre presne tie isté body
+const SIRKA_NOSNIKA = 160, NAVRCH = 500, NA_STOTINU = B => B.map(q => q.map(v => Math.round(v * 100) / 100));      // mm: šírka keramického nosníka; podfarbenie nad pomúrnicou; susedné časti majú v škáre presne tie isté body
 // hranol s dierami: každá slučka má svoje boky
 function doska({B, diery = [], z0, z1}) {
   const Z = zber(), S = [plocha(B) > 0 ? B : [...B].reverse(), ...diery.map(D => plocha(D) < 0 ? D : [...D].reverse())], V = S.map(L => L.map(q => new THREE.Vector2(q[0], q[1]))), W = S.flat();
@@ -25,9 +26,9 @@ const ciary = (H, z) => H.flatMap(([a, b]) => [...a, z, ...b, z]).map(v => v * 0
 export function kresliBeton(c) {
   // plné teleso má aj po vybratí len hrany, ktoré naozaj vidno – skryté by presvitali cez dosku nad ním (23. 12. používateľ: „a tu je tiež nejaká anomália“)
   const {MAT, HRANA} = c, v2d = c.pohlad === '2d', hrana = (id, zaklad, plne = !v2d) => c.vyber(id) ? plne ? HRANA.vyberDreva : HRANA.vyber : c.zle(id) ? HRANA.kolizia : c.nad(id) ? HRANA.nad : zaklad;
-  const pas = k => k.druh === 'zaklad' || k.druh === 'dt', G = new Map(); for (const k of c.murivo) { const druh = k.pri || DRUH[k.druh] || k.druh, id = idTelesa(k); if (!c.viditelny(k.w, druh) || v2d && k.pri || v2d && k.druh === 'veniec' && k.stena && !k.q.iz && !c.vyber(id) && !c.nad(id)) continue; const kl = [k.druh, k.w.pd, druh === 'preklad' ? k.w.id + k.o : ''].join('|'); (G.get(kl) || G.set(kl, []).get(kl)).push(k); }      // veniec cez celú šírku steny by v pôdoryse len zdvojil jej čiary
+  const pas = k => k.druh === 'zaklad' || k.druh === 'dt', G = new Map(); for (const k of c.murivo) { const druh = druhTelesa(k), id = idTelesa(k); if (!c.viditelny(k.w, druh) || v2d && k.pri || v2d && k.druh === 'veniec' && k.stena && !k.q.iz && !c.vyber(id) && !c.nad(id)) continue; const kl = [k.druh, k.w.pd, druh === 'preklad' ? k.w.id + k.o : ''].join('|'); (G.get(kl) || G.set(kl, []).get(kl)).push(k); }      // veniec cez celú šírku steny by v pôdoryse len zdvojil jej čiary
   for (const K of G.values()) { const O = c.daj('b' + JSON.stringify(K.map(k => [k.B, k.z0, k.z1])), () => ({O: obrysyTelies(K)})).O;
-    K.forEach((k, i) => { const druh = k.pri || DRUH[k.druh] || k.druh, id = idTelesa(k), vyb = c.vyber(id), plny = v2d && (vyb || pas(k)), z = k.z1 + (vyb && !pas(k) ? NAVRCH : 0), smer = k.w.a && jednotkovy(odcitaj(k.w.b, k.w.a));
+    K.forEach((k, i) => { const druh = druhTelesa(k), id = idTelesa(k), vyb = c.vyber(id), plny = v2d && (vyb || pas(k)), z = k.z1 + (vyb && !pas(k) ? NAVRCH : 0), smer = k.w.a && jednotkovy(odcitaj(k.w.b, k.w.a));
       const T = v2d ? c.daj('c' + JSON.stringify([O[i].horne, k.z1, plny && [k.B, z]]), () => tvar({ciary: ciary(O[i].horne, k.z1), ...(plny ? {plochy: doska({B: k.B, z0: z - 1, z1: z}).plochy} : {})})) : c.daj('h' + JSON.stringify([k.B, k.z0, k.z1, O[i], smer]), () => { const t = tvar(hranol(NA_STOTINU(k.B), k.z0, k.z1, O[i])); suradnice(t.plochy, {smer: smer || undefined, z0: k.z0 * 0.001}); return t; });
       c.pridaj(T, vyb && !k.pri ? v2d ? MAT.vyberVyplne : MAT.vyberPom : MAT[k.mat], c.zle(k.w.id) && !vyb ? HRANA.kolizia : hrana(id, v2d && !pas(k) ? HRANA.zaRezom : HRANA[k.mat]), id, k.w, druh, {pod: v2d && !pas(k)}); }); }      // v pôdoryse je vybratý veniec podfarbený aj cez pomúrnicu nad ním; základy sú plné, veniec a preklad čiarkované
   for (const k of c.telesa) { if (k.druh !== 'patka' && k.druh !== 'zdoska' && k.druh !== 'sdoska' || !c.viditelny(k.w, k.druh)) continue; const strop = k.druh === 'sdoska', vyb = c.vyber(k.id), kl = JSON.stringify([k.B, k.diery, k.z0, k.z1]);

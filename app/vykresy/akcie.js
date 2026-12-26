@@ -2,7 +2,7 @@
 // Vlastník: tento súbor; zvonka akcie(A) → {…}; A = priestor výkresov (vykresy.js); dalsiePismeno(V) → voľné písmeno detailu.
 import {novyList, kopiaListu, NAJ_OZNACENIE, zmenFormat, noveId, JEDNOTKA, MIERKY, PREDVOLENE} from '../model/vykresy/udaje.js';
 import {vyrezPohladu, zmenMierku, posunPohlad} from '../model/vykresy/pohlad.js';
-import {navrhMiesta, miestoTabulky, doRadov} from '../model/vykresy/miesto.js';
+import {navrhMiesta, miestoTabulky, doRadov, NAZOV} from '../model/vykresy/miesto.js';
 import {roznePlochy} from '../model/vykresy/doskyListu.js';
 import {tvaryTabulky} from '../model/vykresy/tabulka.js';
 import {popisPohladu, rozostup} from '../model/vykresy/popisyListu.js';
@@ -37,15 +37,15 @@ export function akcie(A) {
     // detail: tá istá rovina ako pôvodný pohľad, len výrez c a väčšia mierka; písmeno sa dá samo
     vlozDetail(v, c, kruh) {
       const p = dalsiePismeno(A.V()), naj = Math.max(c[2] - c[0], c[3] - c[1]) / DETAIL_MM, m = MIERKY.filter(x => x >= naj - 1e-6 && x < v.m)[0] || Math.max(1, Math.round(v.m / 2));
-      const {id, o, posl, det, koty, ...zdroj} = JSON.parse(JSON.stringify(v)); return B.vlozPohlad({...zdroj, c: c.map(Math.round), kruh: kruh || undefined, n: null, det: {z: v.id, p}}, m);
+      const {id, o, posl, det, koty, kn, ...zdroj} = JSON.parse(JSON.stringify(v)); return B.vlozPohlad({...zdroj, c: c.map(Math.round), kruh: kruh || undefined, n: null, det: {z: v.id, p}}, m);
     },
     // každé rôzne označenie prvku na pohľade raz, vedľa pohľadu a bez prekrytia
     popisatPohlad(id) { const v = A.prvok(id), P = v ? popisPohladu({Z: A.Z(), V: A.V(), l: A.l(), vrstvy: A.vrstvy(), v, mierka: A.volby.styl.mierka}) : []; if (!P.length) return A.hlas('Na pohľade nie je čo popísať – všetko už popis má.'); const ids = []; A.zmen(l => P.forEach(p => { const n = noveId(l.prvky, 'k'); l.prvky.push({id: n, ...p}); ids.push(n); })); A.vyber(ids); },
     rozostupPopisy() { A.zmen(l => { rozostup({V: A.V(), l, vrstvy: A.vrstvy()}); }); },
     // celé opláštenie na nové listy (jeden krok späť): každá plocha raz s kótami a sponkami, výkaz a rezný plán
     vlozOplastenie() {
-      const Z = A.Z(), P = roznePlochy(Z), pec = A.vrstvy().find(w => w.typ === 'peciatka'), m = MIERKA_DOSIEK, k = PREDVOLENE.rozKot, dole = k * 2 + 8; if (!P.length) return A.hlas('V modeli zatiaľ nie sú žiadne dosky.'); let prvy = null;
-      const veci = [...P.map(p => { const p1 = {typ: 'pohlad', o: [0, 0], m, c: null, skry: [], styl: 'cb', n: null, druh: 'prvok', prvok: p.id, dosky: p.strana, koty: true}, G = A.G(p1), c = vyrezPohladu(G, p1), [s, v] = [(c[2] - c[0]) / m, (c[3] - c[1]) / m]; return {s: s + 2 * k, v: v + dole + (G.retaze.hore.length ? k : 0), daj: (x, y) => { naStred(p1, G, [x + 2 * k + s / 2, y + dole + v / 2]); return p1; }}; }),
+      const Z = A.Z(), P = roznePlochy(Z), pec = A.vrstvy().find(w => w.typ === 'peciatka'), m = MIERKA_DOSIEK, k = PREDVOLENE.rozKot, dole = k * 2; if (!P.length) return A.hlas('V modeli zatiaľ nie sú žiadne dosky.'); let prvy = null;
+      const veci = [...P.map(p => { const p1 = {typ: 'pohlad', o: [0, 0], m, c: null, skry: [], styl: 'cb', n: null, druh: 'prvok', prvok: p.id, dosky: p.strana, koty: true}, G = A.G(p1), c = vyrezPohladu(G, p1), [s, v] = [(c[2] - c[0]) / m, (c[3] - c[1]) / m]; return {s: s + 2 * k, v: v + dole + (G.retaze.hore.length ? k : 0) + NAZOV, daj: (x, y) => { naStred(p1, G, [x + 2 * k + s / 2, y + dole + v / 2]); return p1; }}; }),
         ...['dosky', 'rezny'].map(druh => { const t = {typ: 'tabulka', druh, pd: null}, {s, v} = tvaryTabulky(Z, A.V(), t); return {s, v, daj: (x, y) => ({...t, x: r2(x), y: r2(y + v)})}; })];
       A.zmenV(V => doRadov(A.l(), pec && pec.ram, veci).forEach((L, i) => { const l = novyList(V, A.l()); l.n = 'Opláštenie' + (i ? ' ' + (i + 1) : ''); prvy = prvy || l.id; V.listy.push(l); for (const {i, x, y} of L) { const p = veci[i].daj(x, y); l.prvky.push({id: noveId(l.prvky, p.typ === 'pohlad' ? 'v' : 'b'), ...p}); } })); A.prepni(prvy);
     },

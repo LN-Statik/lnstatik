@@ -1,6 +1,15 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-26 09:34 – Domček otvorí rovno nastavenia projektu, číslo vedľa neho projekt; výkres má v reporte vlastnú kartu; názvy pohľadov sú hore s mierkou pod nimi a dajú sa posúvať; 3D pohľad ukáže celý dom
+- Domček a číslo: `app/zakazka/volba.js`, `zakazka.js`, `app/obal/horna.js` (slovo medzi ikonami) a `obal.css`; okno `projektKarta.js` má navyše kartu Spoje (`app/spoje/okno.js`) a dlhý obsah sa v ňom posúva; panel `domov.js` zrušený. Dotýka sa: horná lišta na každej obrazovke (príkaz ostáva v strede), skladby otvorené z nastavení prvku, výpis spojov.
+- Report: `app/vykresy/listy.js` – výkres má vlastnú kartu, šípka vráti zoznam (nič sa nerozbaľuje pod riadkom).
+- Názvy pohľadov: nové `app/model/vykresy/nazov.js` (kde názov stojí, ťahanie, chytanie), `list.js`, `miesto.js` (miesto je hore, nie dole), `popisyListu.js`, `udaje.js` (pohľad.kn), `app/vykresy/mys.js`, `nastavenia.js`, `akcie.js`. Dotýka sa: všetky listy vrátane starších (názov sa sám presunie nad pohľad, bez miesta ostane pod ním), PDF, vkladanie pohľadov a opláštenia na listy.
+- Oprava: 3D pohľad na liste končil na podlahe – jeho okraj teraz obsiahne aj základy, nohy stien a vrstvy zo skladieb (`app/model/vykresy/priestor.js`, `pohlad.js`) a v „Ukázať“ sa dajú vypnúť. S čím sa teleso muriva zapína, má jedného vlastníka: `druhTelesa` v `app/model/murivo.js`.
+- Oprava: výkaz dosiek pri veľmi vysokom krove (omylom napísaná výška stien) zastavil appku na minúty – sponky sa pre každú dosku rátajú len v mieste dosky (`app/model/kladenie.js`; výsledok rovnaký do 1 mm). Dotýka sa: opláštenie stien, väzníkov, stropov a striech, sponky na výkrese a vo výkaze.
+- Oprava: nové zaťaženie v nastaveniach projektu je v projekte hneď také, aké bude po otvorení súboru (`app/zakazka/projektKarta.js`).
+- Jadro prihlásenia a server bez zmeny.
+
 ## 2026-12-26 07:39 – Report podľa používateľa: vľavo výkresy na celú výšku a pod otvoreným jeho nastavenia (dá sa zbaliť), vpravo namiesto ikon a panela stĺpec Vložiť s malým zoznamom, sivé okolie listu; v spodnej lište reportu ide všetko (oblúk, pomocná čiara, meranie, uhlová kóta, polomer, rozdeliť); pravý okraj a 3D · 2D · Report bez podkladu ako na /test; dva prsty na tablete aj v reze, detaile a reporte
 - Report: `app/vykresy/listy.js` (jediný panel, vľavo), nové `nastavenia.js` (namiesto zrušeného bok.js), `lista.js`, `ponuky.js` (malý zoznam pri stĺpci Vložiť), `vykresy.js`, `vykresy.css`. Obal dostal `X.vlavo`, `X.okraj` a `kruh: false` (`app/zakazka/volba.js`, `app/obal/` karta, kraj, kruh). Dotýka sa: každá obrazovka s obalom (3D, 2D, rez, stena, detail), nastavenie listov v počítači (skratky.js, panel listy).
 - Nástroje na liste: `kresli.js`, `upravyListu.js`, `chytanie.js`, `mys.js`, `app/model/vykresy/` body, kresbaListu, list, miesto, `app/model/kresbaTvary.js`, `app/prvky/meranie.js`. Dotýka sa: PDF (pomocné čiary v ňom nie sú), kóty zviazané s modelom, prichytenie ku kruhu, oblúku a pomocnej čiare aj na ploche.
@@ -596,14 +605,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/scena.js`
 - `app/zakazka/uchopyStrechy.js`
 - `app/zakazka/zakazka.js`
-
-## 2026-12-21 20:40 – Pamätá sa čiara steny; prichytenie na rohy a stredy všetkých prvkov (aj pomúrnica, v 3D vo svojej výške); vodiace čiary (voľba, predvolene vypnutá); nastavenia pomôcok pravým tlačidlom; značky prichytenia pri kurzore, kríž sa nemení nad úchopom; menšie úchopy; jemnejšia pomocná čiara; Posunúť (V)
-- `app/model/posun.js`
-- `app/spolocne/ikonyK.js`
-- `app/spolocne/skratky.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/dolna.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/materialy.js`
-- `app/zakazka/nastaveniaPomocok.js`
-- `app/zakazka/prichytenie.js`

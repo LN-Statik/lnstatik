@@ -1,22 +1,22 @@
-// Karta Projekt (21. 12. používateľ: „základné informácie o stavbe, zaťaženie snehom, vetrom, stále a premenné zaťaženia, skladby uložiť a neskôr použiť“).
-// Karty vľavo (ako Správca): Stavba · Sneh · Vietor · Stále zaťaženia · Premenné zaťaženia · Skladby. Riadky podľa DIZAJN.md (popis vľavo, hodnota vpravo).
-// Len zadanie (údaje projektu, krok späť ako každá zmena modelu); výpočty zaťažení budú na serveri. Skladby: skladbyKarta.js.
-// Vlastník: tento súbor; zvonka projektKarta({stav, skladba? (otvorí ju na úpravu)}) → {prvok, zrus}.
+// Nastavenia projektu – okno z domčeka (21. 12. používateľ: „základné informácie o stavbe, zaťaženie snehom, vetrom, stále a premenné zaťaženia, skladby uložiť a neskôr použiť“).
+// Karty vľavo (ako Správca): Stavba · Sneh · Vietor · Stále zaťaženia · Premenné zaťaženia · Skladby · Spoje. Riadky podľa DIZAJN.md (popis vľavo, hodnota vpravo).
+// Len zadanie (údaje projektu, krok späť ako každá zmena modelu); výpočty zaťažení budú na serveri. Skladby: skladbyKarta.js, výpis spojov: spoje/okno.js.
+// Vlastník: tento súbor; zvonka projektKarta({stav, spoje() → {prvky, zrus} (výpis spojov – počíta sa, len kým je jeho karta otvorená), skladba? (otvorí ju na úpravu)}) → {prvok, zrus}.
 import {h} from '../spolocne/ui.js';
 import {VOLBY, platneZadanie} from '../projekt/zadanie.js';
 import {najdiSkladbu, tiazVProjekte} from '../model/skladbyProjektu.js';
 import {skladbyKarta} from './skladbyKarta.js';
 import {noveId} from '../projekt/model.js';
 
-const KARTY = [['stavba', 'Stavba'], ['sneh', 'Sneh'], ['vietor', 'Vietor'], ['stale', 'Stále zaťaženia'], ['premenne', 'Premenné zaťaženia'], ['skladby', 'Skladby']];
+const KARTY = [['stavba', 'Stavba'], ['sneh', 'Sneh'], ['vietor', 'Vietor'], ['stale', 'Stále zaťaženia'], ['premenne', 'Premenné zaťaženia'], ['skladby', 'Skladby'], ['spoje', 'Spoje']];
 const des = (v, d = 2) => v == null ? '' : String(+v.toFixed(d)).replace('.', ',');
 
-export function projektKarta({stav: S, skladba = null}) {
-  let karta = skladba ? 'skladby' : 'stavba';
-  const taby = h('div', {trieda: 'sp-karty'}), obsah = h('div', {trieda: 'pk'}), nadpis = h('h1', {});
-  const prvok = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav'}, taby), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
+export function projektKarta({stav: S, spoje, skladba = null}) {
+  let karta = skladba ? 'skladby' : 'stavba', vypis = null;
+  const taby = h('div', {trieda: 'sp-karty'}), obsah = h('div', {trieda: 'pk'}), posun = h('div', {trieda: 'sp-obsah'}, obsah), nadpis = h('h1', {});
+  const prvok = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav'}, taby), h('div', {trieda: 'sp-telo'}, nadpis, posun));
   const Z = () => platneZadanie(S.p.model.zadanie);
-  const zmen = fn => S.zmen(M => { const z = platneZadanie(M.zadanie); fn(z); M.zadanie = z; });
+  const zmen = fn => S.zmen(M => { const z = platneZadanie(M.zadanie); fn(z); M.zadanie = platneZadanie(z); });      // v projekte je hneď to, čo by v ňom bolo po otvorení súboru
 
   // stavebné kocky (rovnaké ako pravý panel): text, číslo s jednotkou, výber, segmenty
   const kluc = el => { el.addEventListener('keydown', ev => { if (ev.key === 'Enter') el.blur(); ev.stopPropagation(); }); return el; };
@@ -64,12 +64,14 @@ export function projektKarta({stav: S, skladba = null}) {
   }
 
   const skladby = skladbyKarta({S, kocky: {text, cislo}, prekresli: () => kresli(), otvorena: skladba});
+  const pustiVypis = () => { if (vypis) vypis.zrus(); vypis = null; };
   function kresli() {
+    if (vypis && karta === 'spoje') return;      // obnovuje sa sám
     if (obsah.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;      // nerušiť písanie
     const z = Z(); nadpis.textContent = KARTY.find(k => k[0] === karta)[1];
-    taby.replaceChildren(...KARTY.map(([k, n]) => h('button', {type: 'button', trieda: k === karta ? 'on' : '', 'data-karta-pk': k, onclick: () => { karta = k; kresli(); }}, n)));
-    obsah.classList.toggle('pk-skladby', karta === 'skladby'); obsah.replaceChildren(...[karta === 'stavba' ? stavba(z) : karta === 'sneh' ? sneh(z) : karta === 'vietor' ? vietor(z) : karta === 'skladby' ? skladby.riadky() : zatazenia(z, karta)].flat().filter(Boolean));
+    taby.replaceChildren(...KARTY.map(([k, n]) => h('button', {type: 'button', trieda: k === karta ? 'on' : '', 'data-karta-pk': k, onclick: () => { karta = k; kresli(); posun.scrollTop = 0; }}, n)));
+    pustiVypis(); if (karta === 'spoje') vypis = spoje(); obsah.className = 'pk pk-' + karta; obsah.replaceChildren(...[vypis ? vypis.prvky : karta === 'stavba' ? stavba(z) : karta === 'sneh' ? sneh(z) : karta === 'vietor' ? vietor(z) : karta === 'skladby' ? skladby.riadky() : zatazenia(z, karta)].flat().filter(Boolean));
   }
   const odhlas = S.naZmenu(kresli); kresli();
-  return {prvok, zrus: odhlas};
+  return {prvok, zrus() { odhlas(); pustiVypis(); }};
 }

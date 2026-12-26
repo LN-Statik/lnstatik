@@ -1,6 +1,6 @@
 // Skúšobňa: celá obrazovka zákazky v prehliadači nad zadaným modelom – bez prihlásenia a bez servera (rýchla skúška kreslenia a snímky).
 //   Súbor projektu nahradí model v pamäti, ostatné je skutočná appka (lišty, panely, 2D aj 3D). Žiadne skutočné dáta zákaziek do repa.
-// Zvonka: vlozit(p, k) – v reporte klikne na položku stĺpca Vložiť; stranka({adresa, nahrady, sirka, vyska, pred, tablet (dotyková obrazovka)}) → {p, chyby, ziadosti [adresy, ktoré si stránka vypýtala], pockaj, zavri()} – ktorákoľvek stránka repa ako na webe
+// Zvonka: vlozit(p, k) – v reporte klikne na položku stĺpca Vložiť; naListy(p) – v ľavom paneli reportu sa vráti na zoznam výkresov; stranka({adresa, nahrady, sirka, vyska, pred, tablet (dotyková obrazovka)}) → {p, chyby, ziadosti [adresy, ktoré si stránka vypýtala], pockaj, zavri()} – ktorákoľvek stránka repa ako na webe
 //   skusobna({model, sirka, vyska, pohlad, panel (nastavenia prvku vidno aj pri kreslení – predvolene áno, aby ich test mal po ruke; false = ako u nového používateľa)}) → {p (stránka), chyby [chyby v konzole], model() , nastroj(k), pohlad('2d' | '3d'), px([x, y], z) → [x, y] na obrazovke, klik([x, y], z, volby), pohyb([x, y], z), klaves(k), pis(text), vyber(ids), vybrane(), cely(), snimka(cesta), pockaj(ms), zavri(), pohladSteny(id) → {px(s, z), pohyb(s, z), klik(s, z), nastroj(k), text() (nastavenia), udaje() (údaje a výpis kusov) – obe časti pravého panela} – pohľad na drevenú stenu, s po stene od bodu a, z od jej spodku}; body v mm, z = výška v mm.
 import http from 'http'; import {readFileSync, existsSync} from 'fs'; import path from 'path'; import puppeteer from 'puppeteer-core';
 const KOREN = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
@@ -20,7 +20,7 @@ export async function stranka({adresa = '/', nahrady = {}, sirka = 1400, vyska =
     s.writeHead(200, {'Content-Type': TYP[path.extname(u)] || 'application/octet-stream'}); s.end(typeof N === 'string' ? N : N ? N(readFileSync(f, 'utf8')) : readFileSync(f)); });
   await new Promise(ok => web.listen(0, '127.0.0.1', ok));
   const br = await puppeteer.launch({executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], headless: true});
-  const p = await br.newPage(), chyby = [], ziadosti = []; await p.setViewport({width: sirka, height: vyska, ...(tablet ? {deviceScaleFactor: 2, hasTouch: true, isMobile: true} : {})}); p.on('request', q => ziadosti.push(q.url())); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { if (m.type() === 'error') chyby.push(m.text()); });
+  const p = await br.newPage(), chyby = [], ziadosti = []; await p.setViewport({width: sirka, height: vyska, ...(tablet ? {deviceScaleFactor: 2, hasTouch: true, isMobile: true} : {})}); p.on('request', q => ziadosti.push(q.url())); p.on('pageerror', e => chyby.push(String(e.stack || e).split('\n').slice(0, 5).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← '))); p.on('console', m => { const u = m.location().url || ''; if (m.type() === 'error' && !(/^Failed to load resource: net::/.test(m.text()) && /^https:/.test(u))) chyby.push(m.text()); });      // náš server v skúšobni nie je – márna otázka naň nie je chyba stránky
   const pockaj = ms => new Promise(r => setTimeout(r, ms)), zavri = async () => { await br.close(); web.close(); };
   await p.evaluateOnNewDocument(() => { const povodna = console.error; console.error = (...a) => povodna.call(console, ...a, ' ← ' + String(new Error().stack).split('\n').slice(2, 8).map(r => r.replace(/https?:\/\/[^/]+/, '').trim()).join(' ← ')); });      // pri chybe v konzole aj miesto, odkiaľ prišla
   if (pred) await p.evaluateOnNewDocument(pred);
@@ -30,6 +30,8 @@ export async function stranka({adresa = '/', nahrady = {}, sirka = 1400, vyska =
 
 // report: stĺpec Vložiť na pravom okraji a v ňom položka k ('podorys' | 'prvok' | 'd3' | 'detail' | 'tabulka'); výber, čo presne, sa otvorí vedľa neho
 export async function vlozit(p, k) { await p.waitForSelector('.vk-papier'); await p.click(`[data-vloz=${k}]`); }
+// report: ľavý panel späť až na zoznam výkresov (karta vybratého prvku → karta výkresu → zoznam)
+export async function naListy(p) { while (await p.$('[data-na-listy]')) { await p.click('[data-na-listy]'); await new Promise(r => setTimeout(r, 60)); } }
 
 // bohato = plný vzhľad 3D aj bez grafickej karty (pomalé – len na snímky)
 export async function skusobna({model = {}, sirka = 1400, vyska = 860, pohlad = '2d', cislo = 'SKUSKA', bohato = false, panel = true, tablet = false} = {}) {

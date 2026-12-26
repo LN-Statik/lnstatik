@@ -1,6 +1,6 @@
-// Horná lišta (25. 12. 19:42 „skús dať hore, ako by to vyzeralo“, 20:07 názvy preč a „chcem naspäť ten domček“, 20:32 „hore ten príkaz daj na stred“): vľavo znak LN a ikony, príkaz presne v strede okna, vpravo ostatné ikony a celá obrazovka.
+// Horná lišta (25. 12. 19:42 „skús dať hore, ako by to vyzeralo“, 20:07 názvy preč a „chcem naspäť ten domček“, 20:32 „hore ten príkaz daj na stred“, 26. 12. 08:48 číslo projektu tučne vedľa domčeka): vľavo znak LN a ikony, príkaz presne v strede okna, vpravo ostatné ikony a celá obrazovka.
 //   Farbu má len ikona toho, čo je otvorené; políčka sa nikdy nepohnú. Číslo pri ikone = koľko vecí čaká.
-// Vlastník: tento súbor; zvonka horna(V) → {prvok, zacni(písmeno) – začne príkaz ním}. V.horna() → {menu: [[text, klik]…] (po kliknutí na znak), vlavo, vpravo: [{k (ikona), n, klik, on?, zap? (prepínač), pocet?}…], text? (napr. meno), prikaz: bool}, V.najdi(text) → [{n, ik? (ikona nástroja), klik}…].
+// Vlastník: tento súbor; zvonka horna(V) → {prvok, zacni(písmeno) – začne príkaz ním}. V.horna() → {menu: [[text, klik]…] (po kliknutí na znak), vlavo, vpravo: [{k (ikona), n, klik, on?, zap? (prepínač), pocet?, text? (slovo namiesto ikony)}…], text? (napr. meno), prikaz: bool}, V.najdi(text) → [{n, ik? (ikona nástroja), klik}…].
 import {h, vymen, logo} from '../spolocne/ui.js';
 import {ikona, ikonaNastroja, znak} from './ikony.js';
 import {sleduj, tl} from './sleduj.js';
@@ -22,7 +22,7 @@ export function horna(V) {
 
   const prvok = h('nav', {trieda: 'pas', 'aria-label': 'Horná lišta'}, vlavo, prikaz, vpravo);
   const teraz = sleduj(V, () => V.horna(), q => {
-    const ik = kde => q[kde].map((o, j) => tl({...o, data: {'data-pas': o.k, ...o.data}}, () => teraz()[kde][j].klik(), null, ikona(o.k), o.pocet ? h('i', {trieda: 'pocet'}, o.pocet > 9 ? '9+' : String(o.pocet)) : null));
+    const ik = kde => q[kde].map((o, j) => tl({...o, data: {'data-pas': o.k, ...o.data}}, () => teraz()[kde][j].klik(), o.text ? 'pas-slovo' : null, o.text ? h('span', {}, o.text) : ikona(o.k), o.pocet ? h('i', {trieda: 'pocet'}, o.pocet > 9 ? '9+' : String(o.pocet)) : null));
     znakLN.disabled = !q.menu.length; vymen(menu, q.menu.map(([t], j) => h('button', {type: 'button', onclick: () => { menu.hidden = true; teraz().menu[j][1](); }}, t))); vymen(vlavo, LN, ik('vlavo')); vymen(vpravo, q.text ? h('span', {trieda: 'pas-text'}, q.text) : null, ik('vpravo'), cela); prikaz.hidden = !q.prikaz;
   });
   return {prvok, zacni(p) { vstup.focus(); vstup.value = p; i = 0; ukaz(); }, zrus() { d.removeEventListener('pointerdown', mimo, true); }};

@@ -20,10 +20,10 @@
 .vk-cipy{display:flex;flex-wrap:wrap;gap:4px}.vk-cipy button{min-height:26px;padding:0 10px;border-radius:8px;background:var(--dotyk);color:var(--popis);font-weight:600}.vk-cipy button:hover{background:var(--dotyk2);color:var(--text)}.vk-cipy button.on{background:var(--dotyk2);color:var(--text);box-shadow:inset 0 -2px 0 var(--znak)}
 .rp .vk-cipy{margin:3px 10px 5px}.vk-cipy.cisla button{flex:1 0 21%;padding:0}
 @media(pointer:coarse){.vk-cipy button{min-height:34px}}
-/* ľavý panel: listy, nastavenia otvoreného listu alebo vybratého, dole PDF */
+/* ľavý panel: zoznam listov, karta otvoreného listu alebo vybratého, dole PDF */
 .panel .vk-hlava{gap:0;padding:0;justify-content:flex-start}.vk-hlava button{flex:none;width:36px;height:44px;display:grid;place-items:center;color:var(--popis)}.vk-hlava button:hover{color:var(--text)}.vk-hlava button:disabled{color:var(--popis);opacity:.35}.vk-hlava [data-rozbal]{color:var(--znak)}.vk-hlava>span{flex:1;padding-left:6px;font-weight:650}.vk-hlava b{font-weight:inherit}
 .vk-pata{flex:none}
-.vk-listy{display:flex;flex-direction:column;margin-bottom:6px}.panel .vk-listy .rad{touch-action:none}.vk-listy .taha{background:var(--dotyk2)}.vk-listy:has(.taha) .vk-list-udaje{display:none}.vk-list-udaje{display:flex;flex-direction:column;padding:2px 0 12px}.vk-list-udaje>*{flex:none}.panel .rad>.zn{transition:transform .15s}.panel .rad[aria-expanded=true]>.zn{transform:rotate(180deg)}
+.vk-listy{display:flex;flex-direction:column;margin-bottom:6px}.panel .vk-listy .rad{touch-action:none}.vk-listy .taha{background:var(--dotyk2)}
 .rp-r.vk-tr{grid-template-columns:78px minmax(0,1fr)}.rp-r.vk-tr input{text-align:left}.vk-riadky{width:100%;padding:7px 10px;border-radius:9px;background:var(--dotyk);font-weight:600;line-height:1.35;resize:none;overflow:hidden;white-space:pre}.vk-mierka i{padding-left:10px}.vk-zar button,.vk-dva button{padding:0}
 /* pohľad nesedí s 3D: ostane svietiť, kým sa to nenapraví; pod krátkymi hláseniami */
 .vk-nesedi{top:60px;max-width:min(640px,calc(100% - 640px))}.vk-zle{margin:0;padding:0;list-style:none;color:var(--popis);line-height:1.45}.vk-zle li+li{margin-top:8px}.vk-zle b{display:block;color:var(--text);font-weight:650}

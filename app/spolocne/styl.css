@@ -59,9 +59,8 @@
 
 /* ── okná nad plochou a potvrdenie */
 .zpn-tlm{position:absolute;inset:0;z-index:44;background:var(--clona)}
-.zpn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(980px,calc(100% - 32px));height:min(640px,calc(100% - 32px));display:flex;flex-direction:column;border-radius:18px;background:var(--okno);overflow:hidden;-webkit-user-select:text;user-select:text}.zpn-spoje{width:min(1080px,calc(100% - 32px));height:calc(100% - 32px)}
+.zpn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:45;width:min(980px,calc(100% - 32px));height:min(640px,calc(100% - 32px));display:flex;flex-direction:column;border-radius:18px;background:var(--okno);overflow:hidden;-webkit-user-select:text;user-select:text}
 .zpn-h{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 8px 24px}.zpn-h b{font-size:15px;font-weight:650}.zpn-telo{flex:1;min-height:0;display:grid;place-items:center}.zpn-telo.plne{display:block;place-items:normal;overflow:hidden}.zpn-telo p{color:var(--tlm)}
-.zpn .sk{height:100%;display:flex;flex-direction:column;padding:22px 24px}.zpn .sk h1{margin:0 0 10px;font-size:20px;font-weight:650}
 .ok{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:var(--clona)}.ok-karta{width:100%;max-width:380px;padding:28px;border-radius:18px;background:var(--okno);display:flex;flex-direction:column;gap:16px}.ok-karta h2{margin:0;font-size:18px;font-weight:650;text-align:center}.ok-karta .ns-text{text-align:center;color:var(--popis)}.ok-karta .pr-tl{display:flex;gap:10px}.ok-karta .pr-tl .tl{flex:1;min-height:40px}
 
 /* ── nápoveda po ukázaní na tlačidlo */
