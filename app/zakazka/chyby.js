@@ -1,5 +1,6 @@
 // Zber chýb modelu pre okno kontroly aj hlásenie hneď pri kreslení: kontrola kresby (model/kontrola.js) s hranicami používateľa + kolízie (model/kolizie.js). Dvojica, ktorá je v oboch, je raz – pri kolíziách, aj s opravou.
 // Vlastník: tento súbor; zvonka najdiChyby(m) → nálezy kontroly, chybyModelu(m) → {kolizie: [{ids, kto, text, oprava?}], ostatne: [{sekcia, ids, text, oprava?}]}.
+import {cisloId} from '../model/cisloPrvku.js';
 import {kontrola} from '../model/kontrola.js';
 import {kolizieTelies, telesaModelu} from '../model/kolizie.js';
 import {drevaModelu} from '../model/dreva.js';
@@ -11,7 +12,7 @@ import {volbyKontroly} from '../spolocne/skratky.js';
 
 const KTO = {vaznik: 'Väzník', krov: 'Priečna väzba', vaznica: 'Pozdĺžna väzba', panel: 'Panel', stena: 'Stena'}, velke = t => t[0].toUpperCase() + t.slice(1), dvojica = ids => ids.slice().sort().join();
 function menoPrvku(m, V) {
-  const T = new Map(m.prvky.map(p => [p.id, p.typ])), Z = new Map(V.map(x => [x.p.id, x.znacka])); return id => { if (jePom(id)) return 'Pomúrnica ' + rozlozId(id).stena.toUpperCase(); const typ = T.get(id); return (KTO[typ] || velke(PRVKY.has(typ) ? PRVKY.get(typ).meno : typ || '')) + ' ' + (Z.get(id) || id.toUpperCase()); };
+  const T = new Map(m.prvky.map(p => [p.id, p.typ])), Z = new Map(V.map(x => [x.p.id, x.znacka])); return id => { if (jePom(id)) return 'Pomúrnica ' + cisloId(m.prvky, id); const typ = T.get(id); return (KTO[typ] || velke(PRVKY.has(typ) ? PRVKY.get(typ).meno : typ || '')) + ' ' + (Z.get(id) || cisloId(m.prvky, id)); };
 }
 function telesa(m) { const pod = id => m.podlazia.find(x => x.id === id) || m.podlazia[0]; return {pod, V: drevaModelu(m.prvky, m.typy, m.podlazia), T: telesaModelu(m.prvky, id => pod(id).z)}; }
 function nalezy(m, {pod, V, T}) {

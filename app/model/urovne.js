@@ -3,9 +3,10 @@
 //     {id: 'p1', druh: 'podlazie'} steny, stĺpy, stropy… podlažia · {id: 'S:p1', druh: 'strecha'} strecha a krov nad ním (aj garáž má vlastnú) · {id: 'Z', druh: 'zaklady', pd = najnižšie podlažie} základy celej stavby. Spolu má každá {n (názov), sk (značka do lišty), pd (id podlažia)}.
 //   Pomúrnica, stĺpy, nosníky, komín, stropný výlez a spoje sú na podlaží aj v streche (krov na nich leží alebo okolo nich ide). Kresba patrí úrovni, v ktorej vznikla (prvok.ur: 'p' | 's' | 'z'); staršia bez ur je na podlaží aj v streche.
 //   Podklad = bledo vidno to, na čom úroveň stojí alebo čo na nej stojí: pod strechou steny jej podlažia, v základoch steny a stĺpy najnižšieho podlažia, na podlaží steny a stĺpy podlažia pod ním.
-// Vlastník: tento súbor (čistý výpočet); zvonka urovne(m, ukaz (id, ktoré má byť v zozname, aj keď je zatiaľ prázdne)?) → [úroveň…] zhora nadol, vychodzia(m) → id, vUrovni(u, m, p, druh) → bool, jePodklad(u, m, p, druh) → bool, prvkyUrovne(u, m) → [id…] (aj základ steny „s1:zak“), UR {druh: ur kresby}.
+// Vlastník: tento súbor (čistý výpočet); zvonka urovne(m, ukaz (id, ktoré má byť v zozname, aj keď je zatiaľ prázdne)?) → [úroveň…] zhora nadol, vychodzia(m) → id, vUrovni(u, m, p, druh) → bool, jePodklad(u, m, p, druh) → bool, prvkyUrovne(u, m) → [id…] (aj základ steny „s1:zak“), vyskaUrovne(u, m) → mm | null (podlaha, pri streche vrch stien, pri základoch ich spodok), vyskaM(mm) → „+2,800“, UR {druh: ur kresby}.
 import {jeKresba} from './kresba.js';
 import {idCasti} from './liatyBeton.js';
+import {spodokZakladov} from './zaklady.js';
 
 const STRECHA = new Set(['strecha', 'vaznik', 'krov', 'vaznica', 'panel', 'stresneOkno', 'prut', 'stuz']), ZAKLADY = new Set(['patka', 'zdoska', 'zpas']), OBOJE = new Set(['komin', 'spoj', 'stlp', 'nosnik', 'pom']);
 export const UR = {podlazie: 'p', strecha: 's', zaklady: 'z'};
@@ -27,3 +28,5 @@ export function jePodklad(u, m, p, druh = null) {
 }
 // čo je na podlaží aj v streche (stĺpy, nosníky, komín…), vyberie sa s podlažím, na ktorom stojí
 export const prvkyUrovne = (u, m) => m.prvky.flatMap(p => p.typ === 'spoj' ? [] : vUrovni(u, m, p) && (kam(p) !== 'oboje' || u.druh === 'podlazie' || jeKresba(p)) ? [p.id] : u.druh === 'zaklady' && p.zak ? [idCasti(p, 'zak')] : []);
+export const vyskaM = mm => Math.round(mm) ? (mm > 0 ? '+' : '−') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',') : '±0,000';
+export function vyskaUrovne(u, m) { const p = m.podlazia.find(x => x.id === u.pd); if (u.druh !== 'zaklady') return u.druh === 'strecha' ? p.z + p.h : p.z; const h = spodokZakladov(m.prvky); return h == null ? null : p.z - h; }

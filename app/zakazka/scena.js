@@ -3,7 +3,7 @@
 //   2D: pohľad zhora · ľavé ťahanie = výberové okno · stredné (koliesko) posúva · koliesko približuje k bodu pod kurzorom
 //   touchpad (2D aj 3D): dva prsty posúvajú · roztiahnutie / stiahnutie prstov približuje k bodu pod kurzorom
 //   tablet: jeden prst otáča (v 2D posúva), dva posúvajú, približujú a otáčajú; pero je ako myš (prsty.js)
-// Pozadie, bodky siete a osi v 0, 0, 0 kreslí zem.js. Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka(on), vzhlad('tmavy' | 'svetly'), domov, zrus,
+// Pozadie, bodky siete a osi v 0, 0, 0 kreslí zem.js. Kreslí sa len pri zmene (žiadna stála slučka). Vlastník: tento súbor; zvonka scena(box) → {pohlad, mriezka(on), vzhlad('tmavy' | 'svetly'), domov(obal), jeCely() (pohľad je stále zarovnaný na model), zrus,
 //   vrstva (skupina pre model, m), kresli(), naKreslenie(f), naKlik(f), naStlacenie(f), naTahanie(f), naKoliesko(f), naPravyKlik(f), naDvojklikKolieska(f), naDvojtuk(f(ev) → true = spracované), naPohyb(f), naOkno(f) (klik = stlačenie bez posunu), bodNaRovine(ev, z), luc(ev) → {o, d} (lúč pod kurzorom v mm), naObrazovku(v), premietac() (to isté pre veľa bodov), oko() → [x, y, z] (kamera 3D v mm), zasahy(ev, objekty), aktualnyPohlad(), kurzor(css)}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
@@ -13,6 +13,8 @@ import {OKRAJ, ODDIALENIE, drz, medzeModelu} from './medze.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {prsty} from './prsty.js';
 import {zem} from './zem.js';
+import {celyPohlad} from './celyPohlad.js';
+import {volne} from '../obal/volne.js';
 import {farbyPlochy} from './farbyPlochy.js';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 
@@ -37,7 +39,7 @@ export function scena(box) {
   // stav pohľadu: spoločný stred (cieľ); 3D = vzdialenosť a uhly, 2D = metre na pixel
   const ZACIATOK = {vzd: 30, azim: -Math.PI * 0.62, elev: NIZKO, mpp: 0.03};      // pohľad pri otvorení a „celý pohľad“ (kým nie je model, na ktorý sa dá zarovnať)
   const ciel = new THREE.Vector3(0, 0, 0), vrstva = new THREE.Group(); sc.add(vrstva);
-  let pohlad = '3d', {vzd, azim, elev, mpp} = ZACIATOK, sirka = 1, vyska = 1;
+  let pohlad = '3d', {vzd, azim, elev, mpp} = ZACIATOK, sirka = 1, vyska = 1, cely = '';      // cely = kde bol pohľad, keď sa naposledy zarovnal na model
   const k3 = new THREE.PerspectiveCamera(FOV, 1, BLIZKO, 2000); k3.up.set(0, 0, 1);
   const k2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000); k2.up.set(0, 1, 0);
 
@@ -52,6 +54,7 @@ export function scena(box) {
       k2.position.set(ciel.x, ciel.y, 500); k2.lookAt(ciel.x, ciel.y, 0); k2.updateProjectionMatrix(); k2.updateMatrixWorld();
     }
   }
+  const kde = () => [...ciel.toArray(), vzd, azim, elev, mpp].join();
   let ziadost = 0; const poKresleni = new Set();
   const kresli = () => { if (ziadost) return; ziadost = requestAnimationFrame(() => { ziadost = 0; nastavKameru(); r.render(sc, pohlad === '3d' ? k3 : k2); if (jednoduchy && pohlad === '3d') zmeraj(); poKresleni.forEach(f => f()); }); };
   // prvý obraz v bohatom vzhľade sa raz zmeria; na slabej karte sa vráti jednoduchý, aby sa model otáčal plynule (čítanie bodu počká, kým karta obraz naozaj dokreslí)
@@ -179,8 +182,7 @@ export function scena(box) {
     mriezka(on) { ZEM.siet(!!on); kresli(); }, vzhlad(k) { ZEM.vzhlad(k); farbyPlochy(k); kresli(); },      // bodky siete (svetlo zeme a osi ostávajú) · farby pozadia
     // celý pohľad: na celý model (obal v m), inak začiatok
     // (dobiehajúce priblíženie kolieskom sa zastaví)
-    domov(obal) { PL.zastav(); ({vzd, azim, elev, mpp} = ZACIATOK); if (obal && !obal.isEmpty()) { const c = obal.getCenter(new THREE.Vector3()), r0 = Math.max(1, obal.getSize(new THREE.Vector3()).length() / 2);
-      elev = NA_MODEL; ciel.copy(c); vzd = r0 / Math.sin(FOV * Math.PI / 360) * 1.1; mpp = r0 * 2.3 / Math.min(sirka, vyska); } else ciel.set(0, 0, 0); kresli(); },
+    domov(obal) { PL.zastav(); ({vzd, azim, elev, mpp} = ZACIATOK); ciel.set(0, 0, 0); cely = ''; if (obal && !obal.isEmpty()) { elev = NA_MODEL; const C = celyPohlad(obal, pohlad, osi3(), {sirka, vyska, fov: FOV, volne: volne(box)}); ciel.copy(C.ciel); ({vzd, mpp} = C); cely = kde(); } kresli(); }, jeCely: () => cely === kde(),      // odvtedy sa ním nepohlo
     vrstva, kresli, bodNaRovine,
     luc(ev) { const {origin: o, direction: d} = lucZ(ev).ray; return {o: [o.x * 1000, o.y * 1000, o.z * 1000], d: [d.x, d.y, d.z]}; },
     naKreslenie(f) { poKresleni.add(f); return () => poKresleni.delete(f); },      // po každom prekreslení (políčko textu a kóty idú s obrazom); vráti odhlásenie

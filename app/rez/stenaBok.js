@@ -1,5 +1,6 @@
 // Pravý panel pohľadu na drevenú stenu: len nastavenia – bez výberu rohy, stuženie a typ, pri vybratom kuse alebo otvore jeho vlastné. Údaje a výpis kusov sú vľavo (info.js).
 // Vlastník: tento súbor; zvonka panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov(), cely(), zvol(výber), zmaz(), naDetail (okno detailu rohu a styku – app/detail/)}) → riadky, zvonka() → pozerá sa zvonka (inak zvnútra).
+import {cisloId} from '../model/cisloPrvku.js';
 import {h} from '../spolocne/ui.js';
 import {pole, cast, seg, hodnota, tlacidlo} from '../zakazka/polia.js';
 import {castTypu, odkazViac, castSkladby} from '../zakazka/pravyStena.js';
@@ -45,7 +46,7 @@ export function panelSteny({S, x, vyber, vsetky, nastroj, moznosti, obnov, cely,
   function rohu(d) { return volbaRohu('roh', d.w, d.kon, d.k, d.w, d.w === w.id ? d.s : w.id); }
   function stykuTu(d) { return volbaRohu('styk', d.w, d.kon, d.k, d.s, d.w); }      // táto stena dosadá na inú
   function stykuNa(q) { return volbaRohu('styk', q.id, q.kon, q.k, w.id, q.id); }      // iná dosadá na túto
-  function znackaSteny(id) { const q = vsetky.find(y => y.p.id === id); return q ? q.znacka : id.toUpperCase(); }
+  function znackaSteny(id) { const q = vsetky.find(y => y.p.id === id); return q ? q.znacka : cisloId(m.prvky, id); }
   function rohy() {
     const strany = vpravo ? ['a', 'b'] : ['b', 'a'], K = strany.flatMap((k, i) => { const d = x.druhy[k]; if (!d) return []; const n = i ? 'vpravo' : 'vľavo'; return d.co === 'roh' ? riadokVzoru('Roh ' + n, rohu(d)) : riadokVzoru('Styk ' + n, stykuTu(d)); });
     const T = x.styky.flatMap(q => riadokVzoru('Styk s ' + znackaSteny(q.id), stykuNa(q))); return K.length + T.length ? [cast('Rohy a styky'), ...K, ...T] : [];

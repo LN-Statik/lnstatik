@@ -1,6 +1,7 @@
 // Murovaný strop: železobetónová doska alebo keramický strop z nosníkov a vložiek. Leží na najvyššej stene pod sebou; otvory v ňom (schodisko, komín) sú tie isté prvky otvorStropu. Dôvody a zdroje čísel: MUROVANY.md. Výstuž určuje statika.
 //   sdoska {id: 'sd1', typ: 'sdoska', pd, hl, body: [[x, y]…] (vonkajší obrys), d: 'zb' | 'ker', v (celá hrúbka), nad (keramický: betón nad vložkami), roz (keramický: osová vzdialenosť nosníkov), u (smer nosníkov alebo hlavnej výstuže, °), od? (spodok nad vrchom stien), vs (výška vrchu stien pri kreslení – platí, keď pod doskou žiadna stena nie je), c (betón), ven? {iz (izolácia pred ním zvonka), n, d (pozdĺžne prúty), ds, as (strmienky)} (veniec v hrúbke stropu nad nosnými stenami – keramický strop ho má vždy)}
 // Vlastník: tento súbor (KNOW-HOW, časom na server); rozhranie: prvky.js. Zvonka SDOSKA, SDOSKA0 {zb, ker}, HRUBKY_KER, vyskyDosky(p, prvky) → [spodok, vrch] nad podlahou podlažia, otvoryDosky(p, prvky) → [obrys…], castiDosky(p, prvky) → [vypuklý obrys…], podlahaNadDoskou(m, p) → {nad (vyššie podlažie), d (o koľko treba jeho podlahu zdvihnúť na vrch stropu), stoji (má tam steny)} | null, posunPodlahy(m, id, d) (podlažie aj všetky nad ním), poleNosnikov(p, prvky) → {nosniky: [{A, B (os v pôdoryse), L (dĺžka), svetlost}…], vlozky (kusov), dlhe (počet rozpätí, na ktoré sa nosník nevyrába)}.
+import {cisloPrvku} from './cisloPrvku.js';
 import {odcitaj, plus, plocha, poluhol, uholPo, vObryse} from './rovina.js';
 import {platnaVystuz, VYSTUZ0} from './veniec.js';
 import {lichobezniky} from './kladenie.js';
@@ -35,5 +36,5 @@ export const SDOSKA = {
   },
   body: p => p.body, otoc: (p, a) => { p.u = poluhol(p.u + a); }, zrkadli: (p, f) => { p.u = poluhol(uholPo(p.u, f)); },
   telesa: (prvky, zPod) => prvky.filter(p => p.typ === 'sdoska').map(p => { const [z0, z1] = vyskyDosky(p, prvky).map(z => zPod(p.pd) + z); return {w: p, id: p.id, druh: 'sdoska', mat: 'beton', B: p.body, z0, z1, sam: true, diery: otvoryDosky(p, prvky), casti: castiDosky(p, prvky).map(B => ({B, z0, z1}))}; }),
-  kontrola: m => m.prvky.filter(p => p.typ === 'sdoska').flatMap(p => { const N = poleNosnikov(p, m.prvky), zac = 'Strop ' + p.id.toUpperCase() + ': '; return N.dlhe ? [{ids: [p.id], text: zac + 'rozpätie je väčšie, než na aké sa keramické nosníky vyrábajú (nosník najviac 8 250 mm)'}] : []; }),
+  kontrola: m => m.prvky.filter(p => p.typ === 'sdoska').flatMap(p => { const N = poleNosnikov(p, m.prvky), zac = 'Strop ' + cisloPrvku(p) + ': '; return N.dlhe ? [{ids: [p.id], text: zac + 'rozpätie je väčšie, než na aké sa keramické nosníky vyrábajú (nosník najviac 8 250 mm)'}] : []; }),
 };

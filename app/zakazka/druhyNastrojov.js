@@ -2,9 +2,10 @@
 //   Mení tie isté voľby ako pravý panel (kreslenie.moznosti). Ponúka vyrábané hrúbky, profily z tabuľky a bežné prierezy; iný rozmer sa dá napísať. Poradie druhov = bežné prvé (kým si ich používateľ nezvolí sám).
 // Vlastník: tento súbor (len údaje, nič nekreslí); zvonka druhyMiesta(miesto) → [{k, n (názov), ik (ikona) | vzor: ['ciara' | 'srafa', kľúč], nastroj, volby (kľúč v moznosti), je(o), daj(o, minulé), pole(o) → čo si druh pamätá, prerus?}…],
 //   aktDruh(miesto, nástroj, M) → druh | null, rozmery(druh, o, m) → {text, L: [{n, t? (doplnok), je, daj(o)}…], iny: {znak, daj(čísla) → fn(o) | null} | null} | null, poloha(druh, o) → {typ: 'lice' | 'bod' | 'parapet' | 'panty', akt, L: [[hodnota, názov]…], daj(o, v)} | null,
-//   krokVolby(nástroj, M, m, 'rozmer' | 'poloha', ±1 | 0) → {zmen(M), popis} | null (koliesko na ploche), krokPrvku(prvok, m, ±1 | 0) → {zapis(prvky, prvok), popis} | null (rozmer vybratej steny, stĺpa, nosníka).
+//   krokVolby(nástroj, M, m, 'rozmer' | 'poloha', ±1 | 0) → {zmen(M), popis} | null (koliesko na ploche), krokPrvku(prvok, m, ±1 | 0) → {zapis(model, prvok), popis} | null,
+//   rozmeryPrvku(prvok, m) → {miesto, text, L: [{n, je, zapis(model, prvok), popis()}…], iny: (čísla) → zapis | null} | null a polohaPrvku(prvok) → ako poloha(), len zapis(model, prvok, v) namiesto daj | null (vybratý prvok).
 import {MURIVO} from '../model/tvarnice.js';
-import {zmenHrubku} from '../model/upravy.js';
+import {zmenHrubku, zmenLic} from '../model/upravy.js';
 import {PROFILY, profil, platnyMaterial} from '../model/profily.js';
 import {vsetkyTypy} from '../model/typSteny.js';
 import {vsetkyTypyStropov} from '../model/strop.js';
@@ -94,8 +95,15 @@ export function krokVolby(nastroj, M, m, co, z) {
   if (co === 'poloha') { const p = poloha(d, o); if (!p) return null; const n = p.L.length, [v, popis] = p.L[(Math.max(0, p.L.findIndex(q => q[0] === p.akt)) + z + n) % n]; return {zmen: Q => p.daj(Q[d.volby], v), popis}; }
   const R = rozmery(d, o, m); if (!R || R.L.length < 2) return null; const i = R.L.findIndex(q => q.je), j = i < 0 ? 0 : Math.max(0, Math.min(R.L.length - 1, i + z)), daj = R.L[j].daj, Q = kopia(M); daj(Q[d.volby]); return {zmen: X => daj(X[d.volby]), popis: (d.n && d.k !== 'x' ? d.n + ' ' : '') + rozmery(d, Q[d.volby], m).text};
 }
-// to isté pre vybraté: murovaná stena mení hrúbku, stĺp a nosník prierez
-export function krokPrvku(p, m, z) {
-  const n = p.typ; if (n === 'stena' ? p.tid : n !== 'stlp' && n !== 'nosnik') return null; const M = {[n]: n === 'stena' ? {mat: p.mat || null, t: p.t} : kopia({...p, mat: p.mat || 'drevo'})}, k = krokVolby(n, M, m, 'rozmer', z); if (!k) return null; k.zmen(M); const o = M[n];
-  return {popis: k.popis, zapis: (L, q) => { if (n === 'stena') return zmenHrubku(L, q, o.t); for (const x of PRIEREZ) delete q[x]; Object.assign(q, kopia(Object.fromEntries(PRIEREZ.filter(x => o[x] !== undefined).map(x => [x, o[x]])))); platnyMaterial(q, n === 'nosnik'); }};
+
+// ── to isté pre vybraté prvky (spodný panel; Ctrl + koliesko): tie isté ponuky, zapisujú sa do prvku v modeli
+const dajPrierez = (q, o, nosnik) => { for (const x of PRIEREZ) delete q[x]; Object.assign(q, kopia(Object.fromEntries(PRIEREZ.filter(x => o[x] !== undefined).map(x => [x, o[x]])))); platnyMaterial(q, nosnik); };
+const jedenUdaj = k => ({volby: kopia, zapis: (M, q, o) => { q[k] = o[k]; }}), tyc = nosnik => ({volby: p => kopia({...p, mat: p.mat || 'drevo'}), zapis: (M, q, o) => dajPrierez(q, o, nosnik)});
+const PRVOK = {stena: {volby: p => p.tid ? null : {mat: p.mat || null, t: p.t}, zapis: (M, q, o) => zmenHrubku(M.prvky, q, o.t)}, stlp: tyc(false), nosnik: tyc(true), sdoska: {volby: kopia, zapis: (M, q, o) => { q.v = o.v; if (o.nad != null) q.nad = o.nad; }}, zdoska: jedenUdaj('v'), ...Object.fromEntries(['patka', 'komin', 'prut', 'stresneOkno', 'otvorStropu'].map(k => [k, jedenUdaj('s')]))};
+export function rozmeryPrvku(p, m) {
+  const X = PRVOK[p.typ], o = X && X.volby(p), d = o && druhyMiesta(miestoNastroja(p.typ)).find(q => (q.nastroj === p.typ || p.typ === 'otvorStropu') && q.je(o)), R = d && rozmery(d, o, m); if (!R) return null;
+  const uprav = daj => q => { const x = X.volby(q); daj(x); return x; }, sDruhom = t => (d.n && d.k !== 'x' && !t.startsWith(d.n) ? d.n + ' ' : '') + t, zapis = daj => (M, q) => X.zapis(M, q, uprav(daj)(q));
+  return {miesto: miestoNastroja(d.nastroj), text: R.text, L: R.L.map(r => ({n: r.n, je: r.je, zapis: zapis(r.daj), popis: () => sDruhom(rozmery(d, uprav(r.daj)(p), m).text)})), iny: R.iny && (c => { const daj = R.iny.daj(c); return daj && zapis(daj); })};
 }
+export const polohaPrvku = p => p.typ === 'stena' ? {typ: 'lice', akt: p.ref || 'os', L: LICE, zapis: (M, q, v) => zmenLic(M.prvky, q, v)} : null;
+export function krokPrvku(p, m, z) { const R = rozmeryPrvku(p, m); if (!R || R.L.length < 2) return null; const i = R.L.findIndex(q => q.je), q = R.L[i < 0 ? 0 : Math.max(0, Math.min(R.L.length - 1, i + z))]; return {popis: q.popis(), zapis: q.zapis}; }

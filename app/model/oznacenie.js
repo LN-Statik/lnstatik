@@ -54,7 +54,7 @@ function po(k, p) { const u = jednotkovy(odcitaj(p.b, p.a)), n = kolmy(u), D = k
 
 function stena(w, k) {
   if (jeDrevena(w)) { const t = typSteny(k.m.typy, w.tid); return [t.n + ' ' + znackaSteny(w, k.m.typy), 'rám ' + x(t.b, t.h) + ' po ' + mm(t.roz)]; }
-  const M = MURIVO[w.mat]; if (!M) return ['Stena hr. ' + mm(w.t)]; return [w.mat === 'zb' ? 'ŽB stena hr. ' + mm(w.t) : 'Murivo ' + M.z + ' hr. ' + mm(w.t), ...(w.fb || w.malta ? [[w.fb ? 'P' + des(w.fb) : '', w.malta ? 'malta ' + w.malta : ''].filter(Boolean).join(', ')] : [])];
+  const M = MURIVO[w.mat], P = w.poz ? ['požiarna odolnosť ' + w.poz] : []; if (!M) return ['Stena hr. ' + mm(w.t), ...P]; return [w.mat === 'zb' ? 'ŽB stena hr. ' + mm(w.t) : 'Murivo ' + M.z + ' hr. ' + mm(w.t), ...(w.fb || w.malta ? [[w.fb ? 'P' + des(w.fb) : '', w.malta ? 'malta ' + w.malta : ''].filter(Boolean).join(', ')] : []), ...P];
 }
 const pom = w => [w.pom.kusy ? 'Pomúrnica ' + [...new Set(w.pom.kusy.map(q => x(q.s, q.v)))].join(' a ') : 'Pomúrnica ' + x(w.pom.s, w.pom.v)];
 function veniec(p, k, i = 0) {

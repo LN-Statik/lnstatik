@@ -1,6 +1,6 @@
-// Pravý okraj s ikonami (25. 12. 18:13 „pravé ikony centrovať“): späť, dopredu, čo otvára pravý panel, len toto podlažie a celý dom. Ikony stoja vždy na tom istom mieste.
+// Pravý okraj s ikonami (25. 12. 18:13 „pravé ikony centrovať“): čo otvára pravý panel (nastavenia prvku, hladiny, kontrola), len toto podlažie a celý dom. Ikony stoja vždy na tom istom mieste, pod nimi je slabý podklad a medzi skupinami čiarka (26. 12. 10:51); späť a dopredu sú hore vedľa skladu (10:52).
 //   Report má na tom mieste stĺpec so slovami – čo sa dá na list vložiť (26. 12. 06:42 „tieto ikony nahraď tým vložiť“); vyzerá ako stĺpec nástrojov vľavo.
-// Vlastník: tento súbor; zvonka kraj(V) → prvok. V.kraj() → [[{k (znak), n, klik, zap?, vyp?, pocet?, data?}…]…] (skupiny oddelí medzera), so slovami {k, ik (ikona nástroja), kratko (slovo), n, on, klik, data?}.
+// Vlastník: tento súbor; zvonka kraj(V) → prvok. V.kraj() → [[{k (znak), n, klik, zap?, vyp?, pocet?, data?}…]…] (skupiny oddelí čiarka), so slovami {k, ik (ikona nástroja), kratko (slovo), n, on, klik, data?}.
 import {h, vymen} from '../spolocne/ui.js';
 import {znak, ikonaNastroja} from './ikony.js';
 import {sleduj, tl} from './sleduj.js';

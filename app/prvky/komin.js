@@ -5,7 +5,7 @@ import {obrysKomina} from '../model/otvorStrechy.js';
 import {drevaModelu} from '../model/dreva.js';
 import {drevaPri} from '../model/odstup.js';
 import {podklady} from '../model/podklad.js';
-import {cast, dvojica, pole, seg, spolocne, hodnota, riadokBodu} from '../zakazka/polia.js';
+import {cast, dvojica, pole, seg, spolocne, hodnota, riadokBodu, dole, upravy} from '../zakazka/polia.js';
 import {riadkyVymeny} from './vymena.js';
 import {uchopyObdlznika} from './obdlznik.js';
 import {stredZBodu} from '../model/bodVlozenia.js';
@@ -15,9 +15,9 @@ import {riadokMerania} from '../zakazka/okolieVybrateho.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), pdOf = (m, p) => m.podlazia.find(q => q.id === p.pd) || m.podlazia[0];
 // riadky spoločné pre nástroj aj vybraté komíny: h = hodnoty (null = rôzne), plati = {nad, v} výška, ktorá platí pri prázdnom poli (null = podľa sklonu)
-const riadky = (h, daj, plati) => [cast('Komín'), dvojica('Rozmer', [['šírka', h.s0, v => daj(p => { p.s = [v, p.s[1]]; })], ['hĺbka', h.s1, v => daj(p => { p.s = [p.s[0], v]; })]]), pole('Otočenie', h.u, '°', v => daj(p => { p.u = v; }), {min: -360, max: 360}), pole('Odstup od dreva', h.odstup, 'mm', v => daj(p => { p.odstup = v; }), {min: 0}),
-  cast('Výška'), seg('Meria sa od', h.nad, [['auto', 'Auto', 'strecha nad 20°: od hrebeňa, inak od strechy pri komíne'], ['h', 'Hrebeň'], ['s', 'Strecha', 'od strechy pri komíne']], v => daj(p => { if (v === 'auto') delete p.nad; else p.nad = v; }), 'data-nad'),
-  pole(plati ? 'Nad ' + (plati.nad === 'h' ? 'hrebeňom' : 'strechou') : 'O koľko vyššie', h.v, 'mm', v => daj(p => { if (v == null) delete p.v; else p.v = v; }), {prazdne: true, min: -1e4, placeholder: plati ? mm(NAD[plati.nad]) : h.nad === 'auto' ? 'podľa sklonu' : mm(NAD[h.nad] || 0)}), pole('Nad podlahou', h.od, 'mm', v => daj(p => { if (v) p.od = v; else delete p.od; }), {prazdne: true, min: -1e5, placeholder: '0'})];
+const riadky = (h, daj, plati) => [cast('Rozmery'), dole(dvojica('Rozmer', [['šírka', h.s0, v => daj(p => { p.s = [v, p.s[1]]; })], ['hĺbka', h.s1, v => daj(p => { p.s = [p.s[0], v]; })]]), 'miera'), dole(pole('Otočenie', h.u, '°', v => daj(p => { p.u = v; }), {min: -360, max: 360})), pole('Odstup od dreva', h.odstup, 'mm', v => daj(p => { p.odstup = v; }), {min: 0}),
+  ...upravy(seg('Výška od', h.nad, [['auto', 'Auto', 'strecha nad 20°: od hrebeňa, inak od strechy pri komíne'], ['h', 'Hrebeň'], ['s', 'Strecha', 'od strechy pri komíne']], v => daj(p => { if (v === 'auto') delete p.nad; else p.nad = v; }), 'data-nad'),
+  pole(plati ? 'Nad ' + (plati.nad === 'h' ? 'hrebeňom' : 'strechou') : 'O koľko vyššie', h.v, 'mm', v => daj(p => { if (v == null) delete p.v; else p.v = v; }), {prazdne: true, min: -1e4, placeholder: plati ? mm(NAD[plati.nad]) : h.nad === 'auto' ? 'podľa sklonu' : mm(NAD[h.nad] || 0)}), pole('Nad podlahou', h.od, 'mm', v => daj(p => { if (v) p.od = v; else delete p.od; }), {prazdne: true, min: -1e5, placeholder: '0'}))];
 const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), u: f(p => p.u), odstup: f(p => p.odstup), nad: f(p => p.nad || 'auto'), v: f(p => p.v == null ? undefined : p.v), od: f(p => p.od == null ? undefined : p.od)});
 
 export const KOMIN_UI = {

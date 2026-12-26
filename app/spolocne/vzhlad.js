@@ -2,7 +2,7 @@
 // Vlastník: tento súbor; zvonka vzhlad() → 'tmavy' | 'svetly', zacniVzhlad() (raz pri štarte), prepniVzhlad(), naVzhlad(f(k)) → odhlásenie.
 import {posledneVzhlad, ulozVzhlad} from './skratky.js';
 
-const LISTA = {tmavy: '#18181A', svetly: '#FFFFFF'}, posluchaci = [];      // farba lišty prehliadača na tablete
+const LISTA = {tmavy: '#151517', svetly: '#E6E6E8'}, posluchaci = [];      // farba lišty prehliadača na tablete
 export const vzhlad = () => document.documentElement.dataset.vzhlad === 'svetly' ? 'svetly' : 'tmavy';
 function nastav(k) { document.documentElement.dataset.vzhlad = k; const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', LISTA[k]); }
 export const zacniVzhlad = () => nastav(posledneVzhlad());

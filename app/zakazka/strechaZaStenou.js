@@ -1,6 +1,7 @@
 // Stena sa posunula a strecha nad ňou ostala: hore sa ukáže veta s tlačidlom, ktoré stranu strechy posunie rovnako (krov ide so strechou). Samo sa nič neposunie (22. 12. používateľ: „chcem vedieť, čo pritom robím“).
 //   Berie sa len strana, ktorá pred zmenou ležala na vonkajšom líci steny; strecha, ktorá sa zmenila v tom istom kroku, sa nerieši. Vypína sa v okne kontroly spolu s ostatnými hláseniami pri kreslení.
 // Vlastník: tento súbor; zvonka strechaZaStenou({S, K}) → {zrus()}, strechyZaStenami(prvky pred zmenou, prvky) → [{id, body (nový obrys), D (o koľko mm von ktorá strana), steny: [id]}].
+import {cisloId} from '../model/cisloPrvku.js';
 import {odcitaj, jednotkovy, skalar, vektorovy, dlzka} from '../model/rovina.js';
 import {stranaVon, posunStrany} from '../model/rohObrysu.js';
 import {volbyKontroly} from '../spolocne/skratky.js';
@@ -15,7 +16,7 @@ export function strechyZaStenami(P0, P) {
 }
 export function strechaZaStenou({S, K}) {
   S = S.plocha; const vyber = () => J(S.p.model.prvky.filter(p => p.typ === 'stena' || p.typ === 'strecha').map(({id, typ, pd, a, b, t, body}) => ({id, typ, pd, a, b, t, body}))); let pred = vyber();
-  const odhlas = S.naZmenu(() => { const teraz = vyber(); if (teraz === pred) return; const Z = strechyZaStenami(JSON.parse(pred), JSON.parse(teraz)); pred = teraz; if (!Z.length || !volbyKontroly().hned) return; const o = Math.max(...Z.flatMap(z => z.D.map(Math.abs))), W = [...new Set(Z.flatMap(z => z.steny))].map(id => id.toUpperCase());
+  const odhlas = S.naZmenu(() => { const teraz = vyber(); if (teraz === pred) return; const Z = strechyZaStenami(JSON.parse(pred), JSON.parse(teraz)); pred = teraz; if (!Z.length || !volbyKontroly().hned) return; const o = Math.max(...Z.flatMap(z => z.D.map(Math.abs))), W = [...new Set(Z.flatMap(z => z.steny))].map(id => cisloId(S.p.model.prvky, id));
     setTimeout(() => K.hlasZmenu(`Vonkajšie líce ${W.length > 1 ? 'stien' : 'steny'} ${W.join(', ')} sa posunulo o ${mm(o)} mm, strecha ostala.`, {n: 'Posunúť strechu', fn: () => { K.prerus(); S.zmen(m => { for (const z of Z) { const r = m.prvky.find(p => p.id === z.id); if (r) r.body = z.body; } }); }})); });
   return {zrus: odhlas};
 }

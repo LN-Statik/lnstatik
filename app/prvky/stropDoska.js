@@ -7,7 +7,7 @@ import {SDOSKA, SDOSKA0, HRUBKY_KER, vyskyDosky, podlahaNadDoskou, posunPodlahy,
 import {odloz} from '../model/odlozene.js';
 import {smerStropnic} from '../model/strop.js';
 import {plocha, poluhol} from '../model/rovina.js';
-import {cast, pole, seg, hodnota, spolocne, tlacidlo, dalsie} from '../zakazka/polia.js';
+import {cast, pole, seg, hodnota, spolocne, tlacidlo, dalsie, dole} from '../zakazka/polia.js';
 import {izolaciaVenca, riadkyVystuze, hodnotyVenca} from '../zakazka/pravyMurivo.js';
 import {vyberBetonu} from './material.js';
 import {rozmery, kreslenieObrysu, sposobKreslenia, UCHOPY_OBRYSU, cieleObrysu} from './plocha.js';
@@ -21,7 +21,7 @@ function postav(c, B, hotovo) {
 // riadky spoločné pre nástroj aj vybraté stropy
 function riadky(o, daj) {
   const ker = o.d === 'ker', hr = v => h('option', {value: v, selected: v === o.v}, mm(v)), sel = ker ? h('select', {trieda: 'rp-sel', 'aria-label': 'hrúbka stropu', 'data-hrubka-stropu': '', onchange: () => { const [v, nad] = HRUBKY_KER.find(q => q[0] === +sel.value) || []; if (v) daj(p => { p.v = v; p.nad = nad; }); }}, ...(HRUBKY_KER.some(q => q[0] === o.v) ? [] : [h('option', {value: '', selected: true, disabled: true}, o.v == null ? 'rôzne' : mm(o.v))]), ...HRUBKY_KER.map(q => hr(q[0]))) : null;
-  return [seg('Druh', o.d, DRUHY, v => daj(p => { if (p.d === v) return; for (const k of ['nad', 'roz', 'ven']) delete p[k]; Object.assign(p, kopia(SDOSKA0[v]), {u: p.u}); }), 'data-druh-stropu'), ker ? h('div', {trieda: 'rp-r'}, h('span', {}, 'Hrúbka'), sel) : pole('Hrúbka', o.v, 'mm', v => daj(p => { p.v = v; }), {min: 50, max: 1000}),
+  return [dole(seg('Druh', o.d, DRUHY, v => daj(p => { if (p.d === v) return; for (const k of ['nad', 'roz', 'ven']) delete p[k]; Object.assign(p, kopia(SDOSKA0[v]), {u: p.u}); }), 'data-druh-stropu'), 'druh'), dole(ker ? h('div', {trieda: 'rp-r'}, h('span', {}, 'Hrúbka'), sel) : pole('Hrúbka', o.v, 'mm', v => daj(p => { p.v = v; }), {min: 50, max: 1000}), 'miera'),
     ker ? seg('Rozstup nosníkov', o.roz == null ? null : String(o.roz), [['500', '500'], ['625', '625']], v => daj(p => { p.roz = +v; }), 'data-roz-nosnikov') : null, vyberBetonu(o.c, v => daj(p => { p.c = v; }))].filter(Boolean);
 }
 const hodnoty = f => Object.fromEntries(['d', 'v', 'roz', 'c'].map(k => [k, f(p => p[k])])),
@@ -32,13 +32,13 @@ export const SDOSKA_UI = {
   typ: 'sdoska', nazov: 'Murovaný strop',
   nastroje: {sdoska: {
     moznosti: {sposob: 'obdl', smer: 'kratsia', ...kopia(SDOSKA0.ker)}, ukaz: ['sdoska'], vyska: c => c.pd.z + c.pd.h, ...kreslenieObrysu(postav),
-    panel(c) { const daj = fn => c.K.nastav(M => fn(M.sdoska)); return [cast('Strop'), sposobKreslenia(c.o.sposob, v => daj(o => { o.sposob = v; })), ...riadky(hodnoty(f => f(c.o)), daj), seg('Smer nosníkov', c.o.smer, SMER, v => daj(o => { o.smer = v; }), 'data-smer-stropu'), ...castVen(c.o.ven, daj), ...(c.o.ven ? dalsie('sdoska', veniec(c.o.ven, daj, riadkyVystuze)) : [])]; },
+    panel(c) { const daj = fn => c.K.nastav(M => fn(M.sdoska)); return [cast('Materiál'), sposobKreslenia(c.o.sposob, v => daj(o => { o.sposob = v; })), ...riadky(hodnoty(f => f(c.o)), daj), dole(seg('Smer nosníkov', c.o.smer, SMER, v => daj(o => { o.smer = v; }), 'data-smer-stropu'), 'drz'), ...castVen(c.o.ven, daj), ...(c.o.ven ? dalsie('sdoska', veniec(c.o.ven, daj, riadkyVystuze)) : [])]; },
   }},
   panel(c, P) {
     const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), u = sp(p => p.u), p = P[0], jeden = P.length === 1, N = jeden && poleNosnikov(p, c.m.prvky), nad = jeden && podlahaNadDoskou(c.m, p);
-    return [cast(jeden ? 'Strop' : 'Stropy (' + P.length + ')'), ...riadky(hodnoty(sp), daj), seg('Smer nosníkov', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(q => { q.u = +v; }), 'data-smer-stropu'), hodnota('Plocha', (P.reduce((s, q) => s + Math.abs(plocha(q.body)), 0) / 1e6).toFixed(1).replace('.', ',') + ' m²'),
-      N && N.nosniky.length ? hodnota('Nosníkov', N.nosniky.length + ' · vložiek ' + mm(N.vlozky)) : null, nad && Math.abs(nad.d) > 1 && Math.abs(nad.d) < 1500 ? tlacidlo('Podlahu ' + nad.nad.n + ' na vrch stropu (' + (nad.d > 0 ? '+' : '−') + mm(Math.abs(nad.d)) + ')', 'data-podlahu-na-strop', () => c.S.zmen(M => posunPodlahy(M, nad.nad.id, nad.d))) : null,
-      ...castVen(jeden ? p.ven : null, daj), ...dalsie('sdoska', [...veniec(jeden ? p.ven : null, daj, riadkyVystuze), pole('Uhol nosníkov', u, '°', v => daj(q => { q.u = poluhol(v); }), {min: -360, max: 360}), pole('Spodok nad stenou', sp(q => q.od || 0), 'mm', v => daj(q => { if (v) q.od = v; else delete q.od; }), {min: -1e4})])].filter(Boolean);
+    return [cast(jeden ? 'Materiál' : 'Stropy (' + P.length + ')'), ...riadky(hodnoty(sp), daj), dole(seg('Smer nosníkov', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(q => { q.u = +v; }), 'data-smer-stropu'), 'drz'), hodnota('Plocha', (P.reduce((s, q) => s + Math.abs(plocha(q.body)), 0) / 1e6).toFixed(1).replace('.', ',') + ' m²'),
+      N && N.nosniky.length ? hodnota('Nosníkov', N.nosniky.length + ' · vložiek ' + mm(N.vlozky)) : null, nad && Math.abs(nad.d) > 1 && Math.abs(nad.d) < 1500 ? dole(tlacidlo('Podlahu ' + nad.nad.n + ' na vrch stropu (' + (nad.d > 0 ? '+' : '−') + mm(Math.abs(nad.d)) + ')', 'data-podlahu-na-strop', () => c.S.zmen(M => posunPodlahy(M, nad.nad.id, nad.d)))) : null,
+      ...castVen(jeden ? p.ven : null, daj), dole(pole('Spodok nad stenou', sp(q => q.od || 0), 'mm', v => daj(q => { if (v) q.od = v; else delete q.od; }), {min: -1e4})), dole(pole('Uhol nosníkov', u, '°', v => daj(q => { q.u = poluhol(v); }), {min: -360, max: 360}), 'viac'), ...(jeden && p.ven ? dalsie('sdoska', veniec(p.ven, daj, riadkyVystuze)) : [])].filter(Boolean);
   },
   ...UCHOPY_OBRYSU, vyskaUchopu: (p, pd, m) => pd.z + vyskyDosky(p, m.prvky)[1], ciele: (p, pd) => cieleObrysu(p, pd.z + p.vs + (p.od || 0)),
 };

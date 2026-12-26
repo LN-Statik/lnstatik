@@ -2,6 +2,7 @@
 //   Záklop stropu je vrstva hneď na stropniciach – jeho hrúbku (typ.zaklop, ráta s ňou poloha podlahy a spoje) drží skladba, keď ju typ má.
 // Vlastník: tento súbor (mení model na mieste – vnútri stav.zmen); zvonka pridajSkladbu(M, vzor) → id (rovnaká sa nepridá druhý raz), upravSkladbu(M, id, fn(skladba)), odoberSkladbu(M, id), zosuladStropy(M) (po zmene skladby typu stropu),
 //   jadroTypu(typ), jadroPrvku(m, p) → rozmer nosnej vrstvy | null, pouzitie(m, id) → [{n (kto), jadro}], tiazVProjekte(m, skladba) → kN/m², najdiSkladbu(m, id) → skladba | null, skladbaPrvku(m, p) (cez typ alebo vlastná) → skladba | null, premenVrstvy(m) (typy zo starších projektov: vrstvy zvonka a zvnútra → jedna skladba).
+import {cisloPrvku} from './cisloPrvku.js';
 import {platneSkladby, strany, tiaz} from './skladba.js';
 import {jeDoska} from './latky.js';
 import {vsetkyTypy, typSteny} from './typSteny.js';
@@ -22,7 +23,7 @@ export function odoberSkladbu(M, id) { M.zadanie.skladby = zoznam(M).filter(s =>
 
 export function pouzitie(m, id) {
   const typy = [...vsetkyTypy(m.typy), ...vsetkyTypyStropov(m.typy)].filter(t => t.skl === id && m.prvky.some(p => p.tid === t.id)).map(t => ({n: t.n, jadro: jadroTypu(t)}));
-  return typy.concat(m.prvky.filter(p => p.skl === id).map(p => ({n: p.id.toUpperCase(), jadro: p.typ === 'stena' ? {t: p.t} : null})));
+  return typy.concat(m.prvky.filter(p => p.skl === id).map(p => ({n: cisloPrvku(p), jadro: p.typ === 'stena' ? {t: p.t} : null})));
 }
 export const tiazVProjekte = (m, s) => tiaz(s, (pouzitie(m, s.id)[0] || {}).jadro);
 

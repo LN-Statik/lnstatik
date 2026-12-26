@@ -4,7 +4,7 @@ import {maCiaru, predlzPo, vzdialenost, odsad, rozdel} from '../model/ciaraPrvku
 import {odcitaj, dlzka, jednotkovy, plus, skalar} from '../model/rovina.js';
 import {jeCast, najdiCast, rozdelCast} from '../model/liatyBeton.js';
 import {castV} from '../model/castiPoStene.js';
-import {seg} from '../zakazka/polia.js';
+import {seg, dole} from '../zakazka/polia.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK') + ' mm', kopia = P => JSON.parse(JSON.stringify(P)), najdi = (c, id) => c.m.prvky.find(p => p.id === String(id || '').split(':')[0]);
 const podKurzorom = c => { const p = najdi(c, c.prvok()); return p && maCiaru(p) ? p : null; };
@@ -30,7 +30,7 @@ export const PO_CIARE = {nastroje: {
     if (!body.length) { const H = hranica(c, K); return H ? {bod: s(K, {hranica: H.H, id: H.id}), ciary: [H.H], popis: 'hranica'} : {popis: 'ukáž na hranicu', caka: true}; }
     const h = body[0], p = podKurzorom(c); if (!p || p.id === h.id) return {ciary: [h.hranica], popis: 'ukáž na koniec prvku', caka: true};
     const P = kopia(c.m.prvky), R = predlzPo(P, p.id, K, h.hranica); return R.chyba ? {ciary: [h.hranica], chyba: R.chyba} : {prvky: P, ids: [p.id], ciary: [h.hranica], popis: mm(R.L), hotovo: true, dalej: [h]}; }},
-  odsad: {bezCiary: true, moznosti: {mera: 'svetlost'}, panel: c => [seg('Číslo pri stene', c.o.mera, [['svetlost', 'Medzera'], ['os', 'Medzi osami']], v => c.K.nastav(M => { M.odsad.mera = v; }), 'data-mera')],
+  odsad: {bezCiary: true, moznosti: {mera: 'svetlost'}, panel: c => [dole(seg('Číslo pri stene', c.o.mera, [['svetlost', 'Medzera'], ['os', 'Medzi osami']], v => c.K.nastav(M => { M.odsad.mera = v; }), 'data-mera'))],
     navrh(c, body, K) { if (!body.length) { const p = podKurzorom(c); return p ? {bod: s(K, {id: p.id}), nad: p.id, popis: 'odsadiť'} : {popis: 'ukáž na prvok', caka: true}; }
       const p = najdi(c, body[0].id); return p ? odsadeny(c, p, posunSteny(c, p, vzdialenost(p, K))) : null; },
     cislo(c, body, K, v) { const p = body.length && najdi(c, body[0].id); return p ? odsadeny(c, p, (Math.sign(vzdialenost(p, K)) || 1) * v) : null; }},

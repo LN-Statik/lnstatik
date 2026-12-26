@@ -5,7 +5,7 @@
 import {jeDrevena} from './typSteny.js';
 import {stenyPodDoskou} from './stropDoska.js';
 
-export const STROP = ['pom', 'ven'], DREVO = ['pom', 'ven', 'mat', 'pk', 'fb', 'malta', 'nos'];
+export const STROP = ['pom', 'ven'], DREVO = ['pom', 'ven', 'mat', 'pk', 'fb', 'malta', 'nos', 'pol', 'poz'];
 const kopia = q => JSON.parse(JSON.stringify(q));
 export function odloz(w, d, kluce) {
   const o = {...(w.odl || {}), d}; let nieco = false; for (const k of kluce) { if (w[k] != null) { o[k] = w[k]; nieco = true; } if (k === 'pom') w.pom = null; else delete w[k]; } if (nieco || w.odl) w.odl = o;

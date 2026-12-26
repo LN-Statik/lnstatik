@@ -1,13 +1,13 @@
 // Prvok s vlastným obrysom na ploche (strop, základová doska…): kreslenie a úchopy. Klik dovnútra domu = celý dom, dva protiľahlé rohy (šírka, Tab, výška = presný rozmer) alebo klikaný obrys.
 //   Klikaný obrys ukazuje len čiary a pri kurzore dĺžku strany; teleso sa ukáže, až keď sa uzavrie (24. 12. používateľ: „to obkreslenie bodmi základovej dosky vyzerá čudne“).
 // Vlastník: tento súbor; zvonka kreslenieObrysu(postav(c, obrys, hotovo) → návrh | null) → {bezCiary, obrys, obdlznik, navrh, enter} (nástroj s voľbou sposob: 'obdl' | 'obrys'), sposobKreslenia(hodnota, daj) → riadok, UCHOPY_OBRYSU {uchopy, navrhUchopu, popisUchopu} (rohy a stredy hrán p.body), cieleObrysu(p, z) (prichytenie), rozmery(obrys) → text.
-import {seg} from '../zakazka/polia.js';
+import {seg, dole} from '../zakazka/polia.js';
 import {plus, odcitaj, jednotkovy, kolmy, skalar, dlzka} from '../model/rovina.js';
 import {krizi} from '../model/rohObrysu.js';
 
 const mm = v => Math.round(v).toLocaleString('sk-SK'), r = q => q.map(Math.round), stred = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 export const rozmery = B => [0, 1].map(i => { const X = B.map(q => q[i]); return mm(Math.max(...X) - Math.min(...X)); }).join(' × ');
-export const sposobKreslenia = (hodnota, daj) => seg('Kreslí sa', hodnota, [['obdl', 'Dva rohy'], ['obrys', 'Obrys']], daj, 'data-sposob');
+export const sposobKreslenia = (hodnota, daj) => dole(seg('Kreslí sa', hodnota, [['obdl', 'Dva rohy'], ['obrys', 'Obrys']], daj, 'data-sposob'));
 const KRIZI = {chyba: 'Obrys by sa krížil sám so sebou.'}, uzavri = (postav, c, B) => krizi(B) ? KRIZI : postav(c, B, true);
 export const kreslenieObrysu = postav => ({
   bezCiary: o => o.sposob === 'obdl', obrys: o => o.sposob === 'obrys', obdlznik: o => o.sposob === 'obdl',

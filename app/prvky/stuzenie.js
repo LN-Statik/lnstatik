@@ -7,7 +7,7 @@ import {poleVaznika} from '../model/dosky.js';
 import {drevaModelu} from '../model/dreva.js';
 import {miestaDreva} from '../model/miestaDreva.js';
 import {odcitaj, jednotkovy, plus, skalar, dlzka, vektorovy, vObryse} from '../model/rovina.js';
-import {cast, dvojica, pole, seg, hodnota, spolocne, dalsie} from '../zakazka/polia.js';
+import {cast, dvojica, pole, seg, hodnota, spolocne, dalsie, dole} from '../zakazka/polia.js';
 import {h} from '../spolocne/ui.js';
 
 export const LATKY = [['30x80', '30 × 80', [30, 80], 'C14'], ['25x100', '25 × 100', [25, 100], 'C24'], ['40x100', '40 × 100', [40, 100], 'C24']];
@@ -29,7 +29,7 @@ function navrh(d, c, body, K, cely = !body.length) {
   if (c.m.prvky.some(p => p.typ === 'stuz' && p.d === d && p.pd === c.pd.id && [[a, b], [b, a]].some(([q, r]) => dlzka(odcitaj(p.a, q)) < 60 && dlzka(odcitaj(p.b, r)) < 60) && (d === 'dp' || d === 'hp' || Math.abs((p.h || 0) - h1) < 100))) return {chyba: zn + ' tu už je.', bod: bod.map(Math.round)};
   const p = {id: noveId(c.m.prvky, 'zs'), typ: 'stuz', pd: c.pd.id, hl: c.hl.id, d, a, b, h: h1, ...kopia(c.o)}; if (d !== 'pd') delete p.str; return {prvky: c.m.prvky.concat([p]), ids: [p.id], bod: bod.map(Math.round), hotovo: !!body.length, popis: zn + ' ' + p.s.join(' × ') + ' · ' + (po - od + 1) + ' väzníkov' + (body.length ? '' : ' · Enter = celý rad')};
 }
-const riadky = (o, daj, d) => { const L = LATKY.find(q => o.s0 === q[2][0] && o.s1 === q[2][1]); return [cast('Latka'), seg('Prierez', L ? L[0] : null, LATKY.map(([k, n]) => [k, n]), v => { const q = LATKY.find(x => x[0] === v); daj(p => { p.s = q[2].slice(); p.tr = q[3]; }); }, 'data-latka'), d === 'pd' ? seg('Strana', o.str == null ? null : o.str ? 'dole' : 'hore', [['hore', 'Zvrchu'], ['dole', 'Zospodu']], v => daj(p => { if (v === 'dole') p.str = true; else delete p.str; }), 'data-strana-latky') : null,
+const riadky = (o, daj, d) => { const L = LATKY.find(q => o.s0 === q[2][0] && o.s1 === q[2][1]); return [cast('Latka'), dole(seg('Prierez', L ? L[0] : null, LATKY.map(([k, n]) => [k, n]), v => { const q = LATKY.find(x => x[0] === v); daj(p => { p.s = q[2].slice(); p.tr = q[3]; }); }, 'data-latka'), 'miera'), d === 'pd' ? dole(seg('Strana', o.str == null ? null : o.str ? 'dole' : 'hore', [['hore', 'Zvrchu'], ['dole', 'Zospodu']], v => daj(p => { if (v === 'dole') p.str = true; else delete p.str; }), 'data-strana-latky'), 'drz') : null,
   ...dalsie('stuzenie', [dvojica('Hrúbka × šírka', [['hrúbka latky', o.s0, v => daj(p => { p.s = [v, p.s[1]]; }), {min: 10, max: 200}], ['šírka latky', o.s1, v => daj(p => { p.s = [p.s[0], v]; }), {min: 20, max: 400}]]), h('div', {trieda: 'rp-r'}, h('span', {}, 'Trieda dreva'), triedy(o.tr, v => daj(p => { p.tr = v; }))), d === 'dd' ? null : pole('Najdlhšia latka', o.dl, 'mm', v => daj(p => { p.dl = v; }), {min: 1000, max: 20000})].filter(Boolean))].filter(Boolean); };
 const triedy = (tr, zmen) => { const s = h('select', {trieda: 'rp-sel', 'aria-label': 'trieda dreva', 'data-trieda-dreva': '', onchange: () => zmen(s.value)}, ...(tr == null ? [h('option', {value: '', selected: true, disabled: true}, 'rôzne')] : []), ...['C14', 'C16', 'C18', 'C24'].map(t => h('option', {value: t, selected: t === tr}, t))); return s; };
 const hodnoty = f => ({s0: f(p => p.s[0]), s1: f(p => p.s[1]), tr: f(p => p.tr), dl: f(p => p.dl), str: f(p => !!p.str)});
@@ -38,7 +38,7 @@ export const STUZ_UI = {
   typ: 'stuz', nazov: 'Stuženie', znacka: p => druhStuzenia(p.d)[1], nastroje: {stuzDp: nastroj('stuzDp', 'dp'), stuzDd: nastroj('stuzDd', 'dd'), stuzPd: nastroj('stuzPd', 'pd'), stuzHp: nastroj('stuzHp', 'hp')},
   panel(c, P) {
     const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), d = sp(p => p.d), V = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia).filter(x => ids.has(x.p.id)), Q = vypisStuzenia(V), zle = [...new Set(V.flatMap(x => x.chyby.map(q => q.t)))];
-    return [seg('Druh', d, DRUHY_STUZENIA.map(([k, zn, n]) => [k, zn, n]), v => daj(p => { p.d = v; if (v !== 'pd') delete p.str; }), 'data-druh-stuzenia'), ...zle.map(t => h('div', {trieda: 'rp-kol'}, t[0].toUpperCase() + t.slice(1) + '.')), ...riadky(hodnoty(sp), daj, d),
+    return [cast('Umiestnenie'), seg('Druh', d, DRUHY_STUZENIA.map(([k, zn, n]) => [k, zn, n]), v => daj(p => { p.d = v; if (v !== 'pd') delete p.str; }), 'data-druh-stuzenia'), ...zle.map(t => h('div', {trieda: 'rp-kol'}, t[0].toUpperCase() + t.slice(1) + '.')), ...riadky(hodnoty(sp), daj, d),
       cast('Výpis'), hodnota('Väzníkov', String(V.reduce((s, x) => s + (x.vaznikov || 0), 0))), ...Q.map(q => h('div', {trieda: 'rp-r'}, h('span', {}, q.znacka), h('b', {trieda: 'rp-hodn'}, q.kusy.map(([L, n]) => n + ' × ' + mm(L)).join(', '))))].filter(Boolean);
   },
   // konce idú po rade (sadnú na najbližší väzník), stred po dĺžke väzníkov

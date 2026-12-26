@@ -3,6 +3,7 @@
 //   Geometria pohľadu je v rovine pohľadu (mm modelu): {kusy: [{druh (prepínač), id, tr (trieda vzhľadu – styl.js), vypln: [mnohouholníky] | null, hrany: [[P, Q]…] | null (null = obvod výplne), kriz? (rezané drevo), nad? (nad rovinou rezu) | kresba: prvok | znacka: väzba | napis: {t, pod, casti} (číslo a rozmer kusa z vypuklých častí); v poradí kreslenia,
 //     idy?: [id prvku každého mnohouholníka výplne], cast?: id otvoru, oblast?: [mnohouholník] (kde sa kus dá chytiť pri popise), o: obal kusu | null (neráta sa do veľkosti)}…], body: [{druh, id, V: [body], H: [[i, j] hrany]}] na kótovanie, vyrez?: [x0, y0, x1, y1] (rozumný výrez – pohľad na prvok), krov (všetky prvky na čiare – ich značky si nezavadzajú)} alebo {chyba: veta}
 // Vlastník: tento súbor; zvonka zdroj(model) → {m, pd(id), tlaci(p), telesa() → {hranoly, murivo (veniec, preklady, základy – murivo.js), krov, strechy}, geometria(pohľad) → geometria roviny, prvky(podlažie?) → [{id, znacka | null, nazov, pocet, typ, rozmer}] (výber pohľadu na prvok, zoznam prvkov), podlazia() → [{pd, krov, steny, strop (murovaný), zaklady (výška rezu základmi | null)}], oznac(odkaz) → text popisu prvku | null (oznacenie.js), spoje: výsledok výpočtu spojov | null (dodá list.js)}, klucModelu(model).
+import {cisloPrvku} from '../cisloPrvku.js';
 import {telesaModelu} from '../kolizie.js';
 import {telesaMuriva} from '../murivo.js';
 import {drevaModelu, JE_KROV} from '../dreva.js';
@@ -20,7 +21,7 @@ import {oznacovac} from '../oznacenie.js';
 const velke = t => t[0].toUpperCase() + t.slice(1);
 export const klucModelu = m => JSON.stringify([m.prvky, m.typy, m.podlazia, m.hladiny, m.rezivo, m.detaily, (m.zadanie || {}).skladby]);
 const nazovPrvku = x => nazovDruhu(predpona(x.p.tid || '')) || velke((PRVKY.get(x.p.typ) || {}).meno || (x.p.typ === 'stena' ? 'stena' : 'prvok'));
-export const menoPrvku = x => nazovPrvku(x) + ' ' + (x.znacka || x.p.id.toUpperCase());
+export const menoPrvku = x => nazovPrvku(x) + ' ' + (x.znacka || cisloPrvku(x.p));
 
 const rozmerPrvku = x => { const Z = x.dreva.flatMap(d => (d.ram ? d.doska || {B: []} : d).B.map(q => q[1])), S = x.dreva[0].ram ? [0, x.tvar.L] : x.tvar.S; return [S[1] - S[0], Math.max(...Z) - Math.min(...Z), x.sirka].map(Math.round); };
 

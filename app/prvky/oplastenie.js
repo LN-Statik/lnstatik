@@ -1,7 +1,7 @@
 // Nástroj Opláštenie: klik na stenu alebo väzník ho z tej strany oplášti doskami (OSB, preglejka), ďalší klik na oplášteném mieste dosky zruší. V 3D strana, na ktorú sa pozerám, v pôdoryse strana pri kurzore; Tab = obe strany naraz.
 //   Dosky patria prvku (stena.op, vaznik.op – model/dosky.js); skladbu typu nemenia.
 // Vlastník: tento súbor; zvonka OPLASTENIE_UI (len nástroj, vlastný prvok nemá).
-import {cast, seg} from '../zakazka/polia.js';
+import {cast, seg, dole} from '../zakazka/polia.js';
 import {vyberDosky, riadkyDosky} from '../zakazka/doskyPanel.js';
 import {DOSKA, poleVaznika} from '../model/dosky.js';
 import {vonkajsia} from '../model/drevostena.js';
@@ -32,5 +32,5 @@ function navrh(c, body, K) {
 }
 export const OPLASTENIE_UI = {typ: 'oplastenie', nazov: 'Opláštenie', nastroje: {oplast: {
   moznosti: {v: DOSKA(), obe: false}, ukaz: ['opl'], bezCiary: true, volny: true, navrh, tab: o => { o.obe = !o.obe; },
-  panel(c) { const daj = fn => c.K.nastav(M => fn(M.oplast)); return [cast('Doska'), vyberDosky('Materiál', c.o.v, {bez: false, zmen: v => daj(o => { o.v = v; })}), ...riadkyDosky(c.o.v, fn => daj(o => { o.v = kopia(o.v); fn(o.v); })), cast('Vkladanie'), seg('Strana', c.o.obe ? 'obe' : 'jedna', [['jedna', 'Pri kurzore'], ['obe', 'Obe']], x => daj(o => { o.obe = x === 'obe'; }), 'data-strana-dosky')]; },
+  panel(c) { const daj = fn => c.K.nastav(M => fn(M.oplast)); return [cast('Doska'), dole(vyberDosky('Materiál', c.o.v, {bez: false, zmen: v => daj(o => { o.v = v; })}), 'druh'), ...riadkyDosky(c.o.v, fn => daj(o => { o.v = kopia(o.v); fn(o.v); })), dole(seg('Strana', c.o.obe ? 'obe' : 'jedna', [['jedna', 'Pri kurzore'], ['obe', 'Obe']], x => daj(o => { o.obe = x === 'obe'; }), 'data-strana-dosky'), 'drz')]; },
 }}};

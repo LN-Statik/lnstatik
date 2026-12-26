@@ -3,6 +3,7 @@
 //   prvok {id: 'zs1', typ: 'stuz', pd, hl, d (druh), a, b ([x, y] – od prvého po posledný väzník, naprieč nimi), h (výška nad podlahou: ktorá diagonála, keď ich je pri čiare viac), str? (true = pozdĺžne zospodu diagonály, inak zvrchu), s: [hrúbka, šírka latky], tr (trieda dreva), dl (najdlhšia latka)}
 //   Latka drží na každom väzníku, cez ktorý ide; dlhšia ako dl sa nadviaže vedľa predošlej cez jedno pole (dva väzníky). Kde sa väzníky posunú alebo zmenia, latky sa prepočítajú.
 // Vlastník: tento súbor (KNOW-HOW, časom na server); rozhranie: prvky.js. Zvonka STUZ, STUZ0, DRUHY_STUZENIA [[kľúč, značka, názov, farba]…], druhStuzenia(d), tahStuzenia(p, V, z podlahy) → {K: [{x (väzník), t (poloha po čiare), s}…], latky: [{k (kontakty), L, d: drevo}…], chyby: [text]}, uzolPod(x, d, s, z) → {s, z} | null (na čom by latka v tomto väzníku držala), radVaznikov(V, x, bod v pôdoryse, druh) → [{x, t, s, bod}…] (rovnobežné vedľa seba, ktoré v tomto mieste majú na čom držať latku), volneMiestoLatky(x, druh, s, prierez, dlha?) → s (vedľa uzla), skladova(L) → mm (kus zaokrúhlený nahor po 250), vypisStuzenia(V) → [{d, znacka, a, b, tr, kusy: [[dĺžka, počet]…], bm}].
+import {cisloPrvku} from './cisloPrvku.js';
 import {odcitaj, jednotkovy, plus, skalar, vektorovy, dlzka, orez, plocha} from './rovina.js';
 
 export const STUZ0 = {s: [30, 80], tr: 'C14', dl: 6000};
@@ -39,7 +40,7 @@ export function volneMiestoLatky(x, d, s, [hr, w], dlha = false) {
 const VOLA = 5, HLADA = 5;      // mm medzi latkou a diagonálou; krok hľadania
 // latka od kontaktu A po kontakt B (body v priestore na dreve), naplocho na ploche s kolmicou N; e = smer naprieč väzníkmi, bok = posun do šírky
 function latka(p, A, B, N, za, bok = 0) { const [h, w] = p.s, U = jed(od(B, A)), n = jed(pl(N, U, -sk(N, U))), W = krat(n, U), c = Math.abs(skalar(U, jednotkovy(odcitaj(p.b, p.a)))) || 1, z = za / c, P = pl(pl(A, U, -z), W, bok), L = Math.hypot(...od(B, A)) + 2 * z; return {L, d: {meno: 'latka', ram: {P, U, V: W, N: n}, B: [[0, -w / 2], [L, -w / 2], [L, w / 2], [0, w / 2]], k0: 0, k1: h, rozmer: {a: Math.min(h, w), b: Math.max(h, w), L: Math.round(L)}}}; }
-const meno = x => x.znacka || x.p.id.toUpperCase(), menaVaz = K => [...new Set(K.map(k => meno(k.x)))].join(', ');
+const meno = x => x.znacka || cisloPrvku(x.p), menaVaz = K => [...new Set(K.map(k => meno(k.x)))].join(', ');
 export function tahStuzenia(p, V, z0) {
   const e = jednotkovy(odcitaj(p.b, p.a)), L = dlzka(odcitaj(p.b, p.a)), K = []; for (const x of V) { if (!jeVaznik(x) || x.p.pd !== p.pd) continue; const m = vektorovy(e, x.u); if (Math.abs(m) < 0.3) continue; const g = odcitaj(x.p.a, p.a), t = vektorovy(g, x.u) / m, s = vektorovy(g, e) / m; if (t < -x.sirka || t > L + x.sirka || s < x.tvar.S[0] || s > x.tvar.S[1]) continue; K.push({x, t, s}); } K.sort((a, b) => a.t - b.t);
   if (K.length < 2) return {K, latky: [], chyby: ['stuženie nejde cez dva väzníky']}; const T = p.d === 'dd' ? krize(p, K, z0) : pozdlzne(p, K, z0, e); return {K, ...T};

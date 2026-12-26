@@ -4,7 +4,7 @@
 //   pätka {id: 'pa1', typ: 'patka', pd, hl, a: [x, y] (stred), s: [šírka, hĺbka], u (°), v (výška), z (ako pás), c}
 //   doska {id: 'zd1', typ: 'zdoska', pd, hl, body: [[x, y]…], v (hrúbka), z (vrch pod podlahou), c}
 //   Základ nikdy nezasahuje do dosky nad ním (23. 12. používateľ: „základ je v doske.. nechápe model, že nad ním je doska“): bez zadanej výšky sa drží jej spodku, zadaná výška platí, len kým je pod ním. Pás končí na boku pätky.
-// Vlastník: tento súbor (čistý výpočet); rozhranie: prvky.js. Zvonka ZPAS, PATKA, ZDOSKA, ZAKLAD0, PATKA0, ZDOSKA0, POD_PODLAHOU (mm), platnyZaklad(w), pasyZakladov(prvky) → [{p, i (časť pozdĺž steny – castiPoStene.js), q (údaje pásu), a, b}], telesaZakladov(prvky, zPod) → [{w, id, i, q, druh: 'zaklad' | 'dt', mat, B, z0, z1}],
+// Vlastník: tento súbor (čistý výpočet); rozhranie: prvky.js. Zvonka ZPAS, PATKA, ZDOSKA, ZAKLAD0, PATKA0, ZDOSKA0, POD_PODLAHOU (mm), platnyZaklad(w), pasyZakladov(prvky) → [{p, i (časť pozdĺž steny – castiPoStene.js), q (údaje pásu), a, b}], telesaZakladov(prvky, zPod) → [{w, id, i, q, druh: 'zaklad' | 'dt', mat, B, z0, z1}], spodokZakladov(prvky) → mm pod podlahou | null (najnižšie miesto základov, výška úrovne Základy),
 //   vrchZakladu(prvky, p, časť?) → mm pod podlahou, skara(q, vrch) → mm pod podlahou (základová škára), prehlb(q, vrch, mm pod podlahou), zalozenie(m) → {teren (terén pod podlahou), mraz (nezámrzná hĺbka)} (zadanie projektu),
 //   odpojZaklad(m, id steny) → [id voľného pásu…] (z každej časti jeden), stenaNadPasom(prvky, p) → stena, ktorej základ to môže byť | null, stenaPriCiare(steny, p, blizko(w) mm), naviazZaklad(m, id pásu) → id steny | null.
 import {odcitaj, jednotkovy, kolmy, plus, plocha, poluhol, uholPo, skalar, vektorovy, dlzka, mimo} from './rovina.js';
@@ -42,6 +42,8 @@ export function telesaZakladov(prvky, zPod) {
   return P.flatMap(x => { const {p, q} = x, Bd = T.murik(x), Bp = T.pas(x), h = zPod(p.pd) - vrch(q.z, spodokDosky(prvky, p.pd, q.dt ? Bd : Bp)), d = h - (q.dt ? q.dt[1] : 0), daj = (druh, B, z0, z1) => bezPatiek(B, p.pd).map(K => ({w: p, id: p.id, i: x.i, q, druh, mat: druh === 'dt' ? 'murik' : 'zaklad', B: K, z0, z1}));
     return [...daj('zaklad', Bp, d - q.v, d), ...(q.dt ? daj('dt', Bd, d, h) : [])]; });
 }
+
+export function spodokZakladov(prvky) { const Z = [...telesaZakladov(prvky, () => 0).map(t => -t.z0), ...prvky.filter(p => p.typ === 'patka').map(p => skara(p, vrchZakladu(prvky, p))), ...prvky.filter(p => p.typ === 'zdoska').map(p => p.z + p.v)]; return Z.length ? Math.max(...Z) : null; }
 
 // ── základ steny ↔ voľný pás (23. 12. používateľ: „nikde nie je, že odpoj základ od steny“)
 export function odpojZaklad(m, id) { const w = m.prvky.find(p => p.id === id); if (!w || !w.zak) return []; const ids = pasyZakladov([w]).map(({q: {dalsie, od, ...q}, a, b}) => { const p = {id: noveCislo(m.prvky, 'zp'), typ: 'zpas', pd: w.pd, hl: w.hl, a: a.map(Math.round), b: b.map(Math.round), ...JSON.parse(JSON.stringify(q))}; m.prvky.push(p); return p.id; }); delete w.zak; return ids; }

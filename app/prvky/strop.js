@@ -2,7 +2,7 @@
 // Vlastník: tento súbor; model: app/model/strop.js. Zvonka STROP_UI, OTVOR_STROPU_UI.
 import {h} from '../spolocne/ui.js';
 import {noveId} from '../projekt/model.js';
-import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota, prepinac, riadokBodu} from '../zakazka/polia.js';
+import {cast, dvojica, pole, seg, spolocne, tlacidlo, hodnota, prepinac, riadokBodu, dole, upravy} from '../zakazka/polia.js';
 import {riadokMerania} from '../zakazka/okolieVybrateho.js';
 import {stredZBodu} from '../model/bodVlozenia.js';
 import {POLIA_STROPU, DRUHY_OTVOROV, typStropu, vsetkyTypyStropov, stropPod, vyskaOtvoru, vrchStien, navrhVysky, smerStropnic, STROP} from '../model/strop.js';
@@ -44,7 +44,7 @@ function navrhStropu({m, o, pd, hl}, B, hotovo) {
 }
 function panelNastroja(c) {
   const daj = k => v => c.K.nastav(M => { M.strop[k] = v; }), typ = typStropu(c.m.typy, c.o.tid);
-  return [cast('Strop'), sposobKreslenia(c.o.sposob, daj('sposob')), seg('Smer stropníc', c.o.smer, SMER, daj('smer'), 'data-smer-stropu'),
+  return [sposobKreslenia(c.o.sposob, daj('sposob')), dole(seg('Smer stropníc', c.o.smer, SMER, daj('smer'), 'data-smer-stropu'), 'drz'),
     cast('Typ'), vyberTypu(c.m, typ.id, id => { if (id === '+') c.S.zmen(M => { id = novyTyp(M, typ); }); daj('tid')(id); }), ...castTypu(c.S, typ), odkaz(), ...castSkladby(c.S, typ, c.naSkladbu)].filter(Boolean);
 }
 // čo je s týmto stropom a jeho otvormi zle (hlásenia bez začiatku Strop ST1)
@@ -55,15 +55,15 @@ function hlasenia(m, p) {
 // podlaha vyššieho podlažia patrí na vrch stropu; keď je inde, tlačidlo ju tam posunie (s ňou aj všetky podlažia nad ňou)
 function podlazieNadStropom(c, p, typ) {
   const pd = c.m.podlazia.find(x => x.id === p.pd) || c.m.podlazia[0], nad = c.m.podlazia.filter(x => x.z > pd.z).sort((a, b) => a.z - b.z)[0], d = nad ? vrchStien(pd, p) + typ.h + (typ.zaklop || 0) - nad.z : 0; if (!nad || Math.abs(d) < 1 || Math.abs(d) > 1500) return [];
-  return [tlacidlo('Podlahu ' + nad.n + ' na vrch stropu (' + (d > 0 ? '+' : '−') + mm(Math.abs(d)) + ')', 'data-podlahu-na-strop', () => c.S.zmen(M => M.podlazia.filter(x => x.z >= nad.z).forEach(x => { x.z = Math.round(x.z + d); })))];
+  return upravy(tlacidlo('Podlahu ' + nad.n + ' na vrch stropu (' + (d > 0 ? '+' : '−') + mm(Math.abs(d)) + ')', 'data-podlahu-na-strop', () => c.S.zmen(M => M.podlazia.filter(x => x.z >= nad.z).forEach(x => { x.z = Math.round(x.z + d); }))));
 }
 function panelStropu(c, P, zmiesane) {
   const ids = new Set(P.map(p => p.id)), m = c.m, vsetky = (M, fn) => M.prvky.filter(p => ids.has(p.id)).forEach(fn), daj = fn => c.S.zmen(M => vsetky(M, fn)), sp = f => spolocne(P, f), nepovinne = k => v => daj(p => { if (v) p[k] = v; else delete p[k]; });
   const jeden = P.length === 1 ? P[0] : null, tid = sp(p => p.tid), typ = tid && typStropu(m.typy, tid), u = sp(p => p.u), m2 = P.reduce((s, p) => s + Math.abs(plocha(p.body)), 0) / 1e6;
-  return [cast(zmiesane || !jeden ? 'Stropy (' + P.length + ')' : 'Strop'), ...(jeden ? hlasenia(m, jeden) : []),
-    seg('Smer stropníc', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(p => { p.u = +v; }), 'data-smer-stropu'), pole('Spodok nad stenou', sp(p => p.od || 0), 'mm', nepovinne('od'), {min: -1e4}), hodnota('Plocha', m2.toFixed(1).replace('.', ',') + ' m²'), ...(jeden && typ ? podlazieNadStropom(c, jeden, typ) : []),
+  return [zmiesane ? cast('Stropy (' + P.length + ')') : null, ...(jeden ? hlasenia(m, jeden) : []),
+    dole(seg('Smer stropníc', u === 0 || u === 90 ? String(u) : null, SMER.slice(1), v => daj(p => { p.u = +v; }), 'data-smer-stropu'), 'drz'), dole(pole('Spodok nad stenou', sp(p => p.od || 0), 'mm', nepovinne('od'), {min: -1e4})), ...(jeden && typ ? podlazieNadStropom(c, jeden, typ) : []),
     cast('Typ'), vyberTypu(m, tid, id => c.S.zmen(M => { if (id === '+') id = novyTyp(M, typ || typStropu(M.typy, P[0].tid)); vsetky(M, p => { p.tid = id; }); })), ...(typ ? castTypu(c.S, typ) : []),
-    ...(viac ? [pole('Uhol stropníc', u, '°', v => daj(p => { p.u = poluhol(v); }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', nepovinne('ro'), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), nepovinne('rk'))] : []), odkaz(), ...(typ ? castSkladby(c.S, typ, c.naSkladbu) : [])].filter(Boolean);
+    ...[pole('Uhol stropníc', u, '°', v => daj(p => { p.u = poluhol(v); }), {min: -360, max: 360}), pole('Posun rastra', sp(p => p.ro || 0) || null, 'mm', nepovinne('ro'), {prazdne: true, min: -5000, max: 5000, placeholder: '0'}), prepinac('Raster od druhého kraja', sp(p => !!p.rk), nepovinne('rk'))].map(e => dole(e, 'viac')), odkaz(), ...(typ ? castSkladby(c.S, typ, c.naSkladbu) : []), cast('Výkaz'), hodnota('Plocha', m2.toFixed(1).replace('.', ',') + ' m²')].filter(Boolean);
 }
 export const STROP_UI = {
   typ: 'strop', nazov: 'Strop', panel: panelStropu,
@@ -85,17 +85,17 @@ function navrhOtvoru({m, o, pd, hl, pevne}, K) {
   if (kde == null) return {chyba: 'Ukáž na strop alebo medzi väzníky.'}; return {prvky: m.prvky.concat([p]), ids: [id], hotovo: true, popis: mm(p.s[1]) + ' × ' + mm(p.s[0]) + kde};
 }
 const zakladnyRozmer = d => DRUHY_OTVOROV.find(q => q[0] === d)[2].slice(), VELKOST = {min: 200, max: 2e4};
-const riadkyOtvoru = (d, s, daj) => [seg('Druh', d, DRUHY_OTVOROV.map(q => [q[0], q[1]]), v => daj(p => { p.d = v; p.s = zakladnyRozmer(v); }), 'data-druh-otvoru'),
-  dvojica('Šírka × dĺžka', [['šírka otvoru', s[1], v => daj(p => { p.s = [p.s[0], v]; }), VELKOST], ['dĺžka otvoru', s[0], v => daj(p => { p.s = [v, p.s[1]]; }), VELKOST]])];
+const riadkyOtvoru = (d, s, daj) => [dole(seg('Druh', d, DRUHY_OTVOROV.map(q => [q[0], q[1]]), v => daj(p => { p.d = v; p.s = zakladnyRozmer(v); }), 'data-druh-otvoru'), 'druh'),
+  dole(dvojica('Šírka × dĺžka', [['šírka otvoru', s[1], v => daj(p => { p.s = [p.s[0], v]; }), VELKOST], ['dĺžka otvoru', s[0], v => daj(p => { p.s = [v, p.s[1]]; }), VELKOST]]), 'miera')];
 const nastrojOtvoru = (kluc, d) => ({
   moznosti: {d, s: zakladnyRozmer(d), otoc: false}, miery: true, vyska: c => c.pd.z + c.pd.h, navrh: (c, body, K) => navrhOtvoru(c, K), tab: o => { o.otoc = !o.otoc; },
-  panel: c => { const daj = fn => c.K.nastav(M => fn(M[kluc])); return [cast('Rozmer'), ...riadkyOtvoru(c.o.d, c.o.s, daj), riadokBodu(c.o, daj), riadokMerania('otvorStropu', () => daj(() => {})), prepinac('Otočiť o 90°', c.o.otoc, v => daj(M => { M.otoc = v; }))]; },
+  panel: c => { const daj = fn => c.K.nastav(M => fn(M[kluc])); return [cast('Účel'), ...riadkyOtvoru(c.o.d, c.o.s, daj), riadokBodu(c.o, daj), riadokMerania('otvorStropu', () => daj(() => {})), dole(prepinac('Otočiť o 90°', c.o.otoc, v => daj(M => { M.otoc = v; })))]; },
 });
 export const OTVOR_STROPU_UI = {
   typ: 'otvorStropu', nazov: 'Otvor v strope', nastroje: {otvorStropu: nastrojOtvoru('otvorStropu', 'schody'), vylez: nastrojOtvoru('vylez', 'vylez')},
   panel(c, P) {
     const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), chyby = new Set(drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia).filter(x => ids.has(x.p.id)).flatMap(x => x.chyby.map(q => q.t)));
-    return [cast('Rozmer'), ...[...chyby].map(t => h('div', {trieda: 'rp-kol'}, veta(t))), ...riadkyOtvoru(sp(p => p.d), [sp(p => p.s[0]), sp(p => p.s[1])], daj), ...(P.length === 1 ? [riadokMerania('otvorStropu', () => c.K.vyber(c.K.vybrane()))] : []), tlacidlo('Otočiť o 90°', 'data-otocit', () => daj(p => { p.u = (p.u + 90) % 180; }))];
+    return [cast('Účel'), ...[...chyby].map(t => h('div', {trieda: 'rp-kol'}, veta(t))), ...riadkyOtvoru(sp(p => p.d), [sp(p => p.s[0]), sp(p => p.s[1])], daj), ...(P.length === 1 ? [riadokMerania('otvorStropu', () => c.K.vyber(c.K.vybrane()))] : []), dole(tlacidlo('Otočiť o 90°', 'data-otocit', () => daj(p => { p.u = (p.u + 90) % 180; })))];
   },
   ...uchopyObdlznika({stred: 'stred', min: VELKOST.min}), vyskaUchopu: (p, pd, m) => vyskaOtvoru(p, m),
   ciele(p, pd) { const z = vrchStien(pd, p), B = obdlznikPrvku(p); return {body: [...B.map(q => [...q, z, 'koncove']), [...p.a, z, 'stredy']], hrany: B.map((q, i) => [q, B[(i + 1) % 4], z])}; },

@@ -1,5 +1,6 @@
 // Pravý panel rezu: len nastavenia toho, čo je vybraté (22. 12. používateľ: „ak kliknem na spodný pás, vtedy sa otvorí nastavenie spodného pása“); bez výberu to, čo sa dá na väzbu pridať. Údaje a výpis kusov sú vľavo (info.js).
 // Vlastník: tento súbor; zvonka riadkyRezu({S, x, D, uprav(m, x, úchop, s, z, chytit), styk(i, koniec, co, v), sumerne (zmeny aj zrkadlovo), vyber: {druh, prut, viac (kľúče viacerých kusov), usek, uchop, opora}, zmenVyplne(fn), zmaz, nastroj, rozmer, zmenRozmer, obnov() (nakresliť panel znova), naUdaj(úchop, údaj, číslo) → podarilo sa (presne.js), lenTento(bool) (zmeny platia len pre túto väzbu, alebo pre všetky s rovnakou značkou)}) → riadky ([] = nie je čo nastaviť).
+import {cisloId} from '../model/cisloPrvku.js';
 import {h} from '../spolocne/ui.js';
 import {pole, dvojica, cast, hodnota, seg, spolocne, prepinac} from '../zakazka/polia.js';
 import {castTypu, zmenaTypov, riadkyKusov} from '../zakazka/pravyKrov.js';
@@ -63,7 +64,7 @@ function riadkyPom(S, x, O, opora, obnov) {
   const m = S.p.model, P = O.filter(o => o.pom), ids = opora ? [opora] : P.map(o => o.id), pd = x.p.pd, vsetky = M => M.prvky.filter(p => p.typ === 'stena' && p.pd === pd && p.pom).flatMap(idyPom); if (!ids.length) return [hodnota('Pomúrnica', 'nie je')];
   const kus = id => { const {stena, i} = rozlozId(id), w = m.prvky.find(p => p.id === stena); return w && w.pom ? (w.pom.kusy ? w.pom.kusy[i] : w.pom) : null; }, K = ids.filter(jePom).map(kus).filter(Boolean);
   const daj = k => v => S.zmen(M => drzOdkvap(M, () => rozmerPom(M.prvky, lenTato ? ids : vsetky(M), k, v))), w = opora && m.prvky.find(p => p.id === rozlozId(opora).stena), rozsah = v => { lenTato = v === 'tato'; obnov(); };
-  return [cast('Pomúrnica' + (opora ? ' ' + rozlozId(opora).stena.toUpperCase() : '')), seg('', lenTato ? 'tato' : 'vsetky', [['vsetky', 'Všetky', 'všetky na podlaží'], ['tato', ids.length > 1 ? 'Tieto' : 'Táto', 'len vybraté']], rozsah, 'data-rozsah'),
+  return [cast('Pomúrnica' + (opora ? ' ' + cisloId(m.prvky, opora) : '')), seg('', lenTato ? 'tato' : 'vsetky', [['vsetky', 'Všetky', 'všetky na podlaží'], ['tato', ids.length > 1 ? 'Tieto' : 'Táto', 'len vybraté']], rozsah, 'data-rozsah'),
     dvojica('Šírka × výška', [['šírka pomúrnice', spolocne(K, k => k.s), daj('s')], ['výška pomúrnice', spolocne(K, k => k.v), daj('v')]]),
     w && w.pom && !w.pom.kusy ? pole('Posun od osi', w.pom.e || 0, 'mm', v => S.zmen(M => { const p = M.prvky.find(q => q.id === w.id).pom; if (v) p.e = v; else delete p.e; }), {min: -1e4, max: 1e4}) : null];
 }

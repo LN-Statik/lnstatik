@@ -1,6 +1,15 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-26 15:56 – Nový vzhľad celej appky podľa vybratej ukážky (Dva kruhy, prvky a lišta ako jedna sklená plocha okolo kruhu): obrázok umiestnenia a veľkosti v strede, tmavá lišta 2D, podlažia ako výťah; dole sa kreslí a upravuje, vpravo je tabuľka parametrov v kartách Prvok, Podlažie, Prvky, Hladiny a Kontrola; 2D, rez a stena na čisto bielom
+- Obal: `app/obal/` – nové `podklad.js` (sklo stĺpca a lišty okolo kruhu), `podlazia.js` (podlažia ako výťah), `tvary.js`; prepísané `lista.js`, `koliesko.js`, `spodna.js`, `obal.css`, menšie zmeny horna, kraj, karta, volne, ikony; `app/spolocne/vzhlad.css` (tmavý aj svetlý vzhľad, čisto biele pozadie v 2D). Dotýka sa: každá obrazovka (3D, 2D, rez, stena, detail, report, /test) a každá veľkosť okna, tablet a telefón.
+- Obrázok v kruhu: nové `app/zakazka/obrazokMiery.js` (kreslí), `udajeObrazka.js` (čo má ukázať – prierez, miesto čiary, úchop). Dotýka sa: Ctrl a Shift + koliesko pri kreslení, vložiť za roh alebo hranu.
+- Úpravy prvku sú v spodnej lište (`app/zakazka/spodnyPanel.js`, zvyšok pod ···), vpravo je tabuľka jeho parametrov: označenie, materiál, funkcia, súčasti, výkaz (`kartaPrvku.js`, `pravy.js`, `pravyStena.js`, `pravyKrov.js`, `pravyMurivo.js`, `polia.js`, `app/prvky/`), bez výberu prehľad modelu (`bezVyberu.js`). Karty Podlažie, Prvky a Hladiny: `podlaziePanel.js`, `prvkyPanel.js`, `hladinyPanel.js`, `kusyDruhu.js`; zrušené stavbaPanel, urovneKarta, zoznamPrvkov, hladinyKarta. Dotýka sa: každý druh prvku, viac vybratých naraz, zámky, Len toto, Delete.
+- Nové v modeli: vlastná značka prvku (`app/model/cisloPrvku.js`) a požiarna odolnosť; staré projekty sa otvoria bez zmeny. Dotýka sa: značky na výkresoch, výpisy, kontrola modelu.
+- Opravy: číslo dĺžky väzníka, ktorý drží podpera, sa po prepísaní vráti na skutočnú dĺžku; sklad už nezalamuje čísla; nadpisy v paneli rezu nepresvitajú; veľkosť čísla v kruhu fungovala len v skúške, nie na webe (ochrana stránky) – stráži to kontrola a skúšobná stránka má tú istú ochranu ako web.
+- Kontrola stráži navyše: každá farba použitá vo vzhľade existuje, žiadny vzhľad zapísaný priamo v prvku.
+- Jadro prihlásenia a server bez zmeny.
+
 ## 2026-12-26 09:34 – Domček otvorí rovno nastavenia projektu, číslo vedľa neho projekt; výkres má v reporte vlastnú kartu; názvy pohľadov sú hore s mierkou pod nimi a dajú sa posúvať; 3D pohľad ukáže celý dom
 - Domček a číslo: `app/zakazka/volba.js`, `zakazka.js`, `app/obal/horna.js` (slovo medzi ikonami) a `obal.css`; okno `projektKarta.js` má navyše kartu Spoje (`app/spoje/okno.js`) a dlhý obsah sa v ňom posúva; panel `domov.js` zrušený. Dotýka sa: horná lišta na každej obrazovke (príkaz ostáva v strede), skladby otvorené z nastavení prvku, výpis spojov.
 - Report: `app/vykresy/listy.js` – výkres má vlastnú kartu, šípka vráti zoznam (nič sa nerozbaľuje pod riadkom).
@@ -589,19 +598,4 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/spolocne/styl.css`
 - `app/zakazka/lavy.js`
 - `app/zakazka/pravy.js`
-- `app/zakazka/zakazka.js`
-
-## 2026-12-21 21:44 – Ostrý uhol stien (pod 45°) bez pokosu; pomúrnica bez pomúrnice na susednej stene končí kolmo; prichytenie: 10 druhov (priesečník, kolmo, dotyčnica, predĺženie, rovnobežne, stred/kvadrant kruhu…) s značkami; panel podľa ukážky (stĺpec 128 px, bez mm), strecha bez hrán (cez plochu), 10 typov čiar vrátane vlnovky, zoznam typov vedľa panela, vlastná farba, mierka vždy; obdĺžnik šírka Tab výška; náhľad pri písaní čísla ostáva pri kurzore; dvojklik kolieskom = celý pohľad; neplatná strecha = červený obrys + veta; zbytočné body strechy po posune odpadnú; jemnejšie stredové úchopy; tenký posuvník; DIZAJN.md
-- `app/model/kresba.js`
-- `app/model/steny.js`
-- `app/spolocne/skratky.js`
-- `app/spolocne/styl.css`
-- `app/zakazka/dolna.js`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/materialy.js`
-- `app/zakazka/model3d.js`
-- `app/zakazka/pravy.js`
-- `app/zakazka/prichytenie.js`
-- `app/zakazka/scena.js`
-- `app/zakazka/uchopyStrechy.js`
 - `app/zakazka/zakazka.js`

@@ -2,6 +2,7 @@
 //   Spoj po dĺžke (kotvy): klik na hotový rad kotvu vynechá alebo pridá. Rovnako v 2D aj 3D.
 //   Nový detail (o.novy): najprv sa ukážu drevá, potom sa vpravo vyberú kusy; kovanie na ploche je hneď vidno.
 // Vlastník: tento súbor (nástroj); pravý panel: app/spoje/panel.js, výpočet a ponuka: app/spoje/stav.js, model: app/model/spoj.js.
+import {cisloId} from '../model/cisloPrvku.js';
 import {najdi, rovnakeSpoje} from '../spoje/hladanie.js';
 import {jeCast, rozlozCast} from '../model/liatyBeton.js';
 import {panelSpojov, panelKodu, panelNoveho, polozNovy, osadNovy} from '../spoje/panel.js';
@@ -19,7 +20,7 @@ function kandidat(c, K) {
 }
 // drevo ako odkaz spoja: múr s pomúrnicou = v pôdoryse jeho pomúrnica (múr sám sa dá ukázať v 3D)
 function drevoPodMysou(c) { const id = c.teleso(); if (!id) return null; const [a, b] = id.split(':'), p = c.m.prvky.find(q => q.id === a); if (!p || !DREVA.has(p.typ)) return null; return /^m\d+$/.test(b || '') ? id : p.typ === 'stena' && p.pom && c.pohlad === '2d' ? a + ':m0' : a; }
-function menoDreva(c, r) { const [a, b] = r.split(':'), p = c.m.prvky.find(q => q.id === a), x = c.dreva().find(q => q.p.id === a); return (b && b[0] === 'm' ? 'pomúrnica ' : p && p.typ === 'stena' && !p.tid ? 'stena ' : '') + (x && x.znacka || a.toUpperCase()); }
+function menoDreva(c, r) { const [a, b] = r.split(':'), p = c.m.prvky.find(q => q.id === a), x = c.dreva().find(q => q.p.id === a); return (b && b[0] === 'm' ? 'pomúrnica ' : p && p.typ === 'stena' && !p.tid ? 'stena ' : '') + (x && x.znacka || cisloId(c.m.prvky, a)); }
 // hotový rad (kotvy): spoj toho istého kódu na mieste a kotva pri myši
 function vRade(c, g, K) { if (g.tvar !== 'dlzka') return null; const V = c.spoje.V(), P = g.spoje.map(id => c.m.prvky.find(p => p.id === id)).find(p => p && p.kod === c.o.kod), b = bodPodMysou(c, K); if (!P || !V.spoje[P.id]) return null; const B = V.spoje[P.id].body || [], d = q => Math.hypot(q[0] - b[0], q[1] - b[1]), naj = B.reduce((x, q) => !x || d(q) < d(x) ? q : x, null); return {id: P.id, kotva: naj && d(naj) < c.naMm(KOTVA_PX, naj) ? naj : null, b}; }
 const uhol = g => { const a = Math.atan2((g.u || [1, 0])[1], (g.u || [1, 0])[0]) * 180 / Math.PI; return a > 90 ? a - 180 : a <= -90 ? a + 180 : a; };

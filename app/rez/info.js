@@ -5,7 +5,7 @@ import {h} from '../spolocne/ui.js';
 import {cast, hodnota, nadpis} from '../zakazka/polia.js';
 import {prienikyVnutri} from '../model/kolizie.js';
 import {BLIZKO} from '../model/podopretie.js';
-import {rozmerDreva} from '../model/vykaz.js';
+import {rozmerDreva, objemDreva} from '../model/vykaz.js';
 import {orez, odcitaj, dlzka} from '../model/rovina.js';
 import {nazovDruhu, predpona} from '../model/druhy.js';
 import {spoluS} from '../model/rovnakeKusy.js';
@@ -34,9 +34,9 @@ const zoskup = (L, kluc) => { const M = new Map(); for (const q of L) { const k 
 // ── väzník, priečna a pozdĺžna väzba
 // ako drevo leží na podpore: 0 = leží, kladné = medzera, záporné = zásah (mm)
 function medzera(x, o) { const Z = x.dreva.flatMap(d => orez(orez(d.B, 1, 0, -o.s1 + 1), -1, 0, o.s0 + 1).map(q => q[1])); return Z.length ? Math.round(Math.min(...Z) - o.z) : null; }
-export const nazovVazby = x => { if (x.p.typ === 'stena') return 'Drevená stena'; const pred = predpona(x.typ.id); return ['V', 'K', 'P'].includes(pred) ? NAZOV[x.p.typ] : nazovDruhu(pred); };
+export const nazovVazby = x => { if (x.p.typ === 'stena') return 'Stena'; const pred = predpona(x.typ.id); return ['V', 'K', 'P'].includes(pred) ? NAZOV[x.p.typ] : nazovDruhu(pred); };
 export function infoRezu({S, x, D, vyber, zvol}) {
-  const m = S.p.model, T = x.dreva.filter(d => !d.cast), B = x.dreva.flatMap(d => d.B), roz = i => { const L = B.map(q => q[i]); return Math.max(...L) - Math.min(...L); }, objem = L => ['Objem', cislo(L.reduce((s, d) => { const r = rozmerDreva(d); return s + r.a * r.b * r.L; }, 0) / 1e9, 3) + ' m³'];
+  const m = S.p.model, T = x.dreva.filter(d => !d.cast), B = x.dreva.flatMap(d => d.B), roz = i => { const L = B.map(q => q[i]); return Math.max(...L) - Math.min(...L); }, objem = L => ['Objem', cislo(objemDreva(L), 3) + ' m³'];
   const zle = [], out = []; if (prienikyVnutri(x).length) zle.push(chyba('Prúty idú cez seba – ukonči ich na sebe alebo v uzle.'));
   const O = x.p.typ === 'vaznica' ? [] : x.tvar.opory; O.forEach((o, i) => { const z = medzera(x, o), kde = O.length === 1 ? '' : i === 0 ? ' vľavo' : i === O.length - 1 ? ' vpravo' : ' ' + (i + 1); if (z && !(o.nosnik && z > BLIZKO)) zle.push(chyba((o.nosnik ? 'Nosník' : o.pom ? 'Pomúrnica' : 'Stena') + kde + ': ' + (z > 0 ? 'medzera ' + mm(z) : 'drevo zasahuje ' + mm(-z)) + '.')); });      // len keď nesedí
   const vybrate = new Set(vybrateKusy(x, D, vyber)), V = T.filter(d => vybrate.has(d));

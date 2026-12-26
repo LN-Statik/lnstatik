@@ -21,15 +21,15 @@ export const NOSNA = 200;      // NOSNA: od tejto hrúbky sa vnútorná stena po
 const VEDLA = 60, DRUHY = DRUHY_PREKLADU.map(d => d[0]), MAT_PREKLADU = {kp: 'keram', pl: 'keram', np: 'porob'};      // mm od líca steny: na ktorej jej strane je dom; z čoho preklad vyzerá (iný = betón)
 export const jeMurovana = w => !!w && w.typ === 'stena' && !jeDrevena(w);
 export function platneMurivo(w) {
-  if (!w || w.typ !== 'stena') return; platnyZaklad(w); if (jeDrevena(w)) { for (const k of ['mat', 'ven', 'pk', 'fb', 'malta', 'nos']) delete w[k]; return; }
-  if (!Object.hasOwn(MURIVO, w.mat || '')) delete w.mat; if (w.pk !== true) delete w.pk; if (typeof w.nos !== 'boolean') delete w.nos; if (!(Number.isFinite(w.fb) && w.fb > 0 && w.fb <= 100)) delete w.fb; if (!MALTY.includes(w.malta)) delete w.malta; for (const o of w.otvory || []) if (o.pk && !(typeof o.pk === 'object' && (!o.pk.d || DRUHY.includes(o.pk.d)))) delete o.pk;
+  if (!w || w.typ !== 'stena') return; platnyZaklad(w); if (jeDrevena(w)) { for (const k of ['mat', 'ven', 'pk', 'fb', 'malta', 'nos', 'pol', 'poz']) delete w[k]; return; }
+  if (!Object.hasOwn(MURIVO, w.mat || '')) delete w.mat; if (w.pk !== true) delete w.pk; if (typeof w.nos !== 'boolean') delete w.nos; if (w.pol !== 'von' && w.pol !== 'dnu') delete w.pol; if (!(typeof w.poz === 'string' && w.poz.trim() && w.poz.length <= 12)) delete w.poz; if (!(Number.isFinite(w.fb) && w.fb > 0 && w.fb <= 100)) delete w.fb; if (!MALTY.includes(w.malta)) delete w.malta; for (const o of w.otvory || []) if (o.pk && !(typeof o.pk === 'object' && (!o.pk.d || DRUHY.includes(o.pk.d)))) delete o.pk;
   if (w.ven) w.ven = platnyVeniec(w.ven); else delete w.ven;
 }
 export const druhTelesa = k => k.pri || (k.druh === 'dt' ? 'zaklad' : k.druh);
 export function stranaVonku(w, domy) { const u = jednotkovy(odcitaj(w.b, w.a)), n = kolmy(u), S = plus(w.a, odcitaj(w.b, w.a), 0.5), [l, p] = [1, -1].map(k => !!domPod(domy, plus(S, n, k * (w.t / 2 + VEDLA)))); return l === p ? 0 : l ? -1 : 1; }
 
 // od = od akej hrúbky je nosná vnútorná murovaná stena; typy = typy projektu (drevená stena to má v type)
-export function nosneSteny(steny, od = NOSNA, typy = []) { const D = obrysyDomu(steny); return steny.filter(w => jeDrevena(w) ? typSteny(typy, w.tid).nos !== false : w.nos != null ? w.nos : stranaVonku(w, D) || w.t >= od); }
+export function nosneSteny(steny, od = NOSNA, typy = []) { const D = obrysyDomu(steny); return steny.filter(w => jeDrevena(w) ? typSteny(typy, w.tid).nos !== false : w.nos != null ? w.nos : (w.pol ? w.pol === 'von' : stranaVonku(w, D)) || w.t >= od); }
 
 export function telesaMuriva(prvky, zPod) {
   const steny = prvky.filter(p => p.typ === 'stena'), stropy = prvky.filter(p => p.typ === 'sdoska' && p.ven), volne = prvky.filter(p => p.typ === 'zven'), out = telesaZakladov(prvky, zPod), M = steny.filter(w => jeMurovana(w) && (w.ven || w.pk || (w.otvory || []).some(o => o.pk))); if (!M.length && !stropy.length && !volne.length) return out; const T = telesaStien(steny), domy = new Map(), dom = pd => domy.get(pd) || domy.set(pd, obrysyDomu(steny.filter(w => w.pd === pd))).get(pd), hotove = [];

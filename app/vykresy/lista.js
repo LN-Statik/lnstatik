@@ -1,6 +1,6 @@
 // Čo ukáže obal, kým je otvorený report (obal/obal.js, zakazka/volba.js): vľavo na celú výšku listy s nastaveniami (listy.js) alebo len malá karta, na pravom okraji namiesto ikon stĺpec, čo vložiť z modelu, dole to isté kreslenie a úpravy ako na ploche na tých istých miestach. Kruh ani pravý panel tu nie sú (26. 12. používateľ: „na pravej strane ten panel daj preč“, „tieto ikony nahraď tým vložiť“).
 //   V lište nástroja sa vyberá typ čiary, šrafy, kóty a tvar detailu ako na ploche; ostatné nastavenia sú vľavo.
-// Vlastník: tento súbor; zvonka lista(A, {plocha, spat(), dopredu()}) → {V, zrus()}.
+// Vlastník: tento súbor; zvonka lista(A, plocha) → {V, zrus()}.
 import {pomocky} from '../zakazka/pomocky.js';
 import {ciaraSvg, srafaSvg} from '../zakazka/vzorkovnik.js';
 import {KOTY} from '../zakazka/nastroje.js';
@@ -15,7 +15,7 @@ import {listy} from './listy.js';
 
 const VLOZ = [['podorys', 'vkPodorys', 'Pôdorys', 'podlažie zhora alebo v reze'], ['prvok', 'vkPrvok', 'Prvok', 'väzník, väzba, väznica, stĺp… z boku'], ['d3', 'vk3d', '3D', 'rovnobežný pohľad na celý model'], ['detail', 'vkDetail', 'Detail', 'klikni stred v pohľade a potom veľkosť; Tab = kruh / obdĺžnik'], ['tabulka', 'vkTabulka', 'Tabuľka', 'výkaz reziva, zoznam prvkov alebo spoje']];
 const TU = new Map([...NASTROJE, ...UPRAVY].map(([k, n, navod, kl]) => [k, {n, navod, kl}])), DETAIL = [['kruh', 'Kruh'], ['obdlznik', 'Obdĺžnik']], velke = t => t[0].toUpperCase() + t.slice(1);
-export function lista(A, {plocha, spat, dopredu}) {
+export function lista(A, plocha) {
   const PO = ponuky(A, plocha), naposledy = new Map(), zapni = k => { PO.zavri(); A.zapni(A.nastroj() === k ? 'vyber' : k); };      // naposledy = druh, ktorý sa na mieste naposledy použil (Kóty)
   // miesto spodnej lišty → nástroj reportu
   const miesto = q => { const akt = A.nastroj(), on = q.nastroje.includes(akt); if (on) naposledy.set(q.k, akt); const k = on ? akt : naposledy.get(q.k) || q.nastroje[0], t = TU.get(k); return {k: q.k, ik: q.k, n: t.n + (t.kl ? ' (' + t.kl + ')' : '') + ' – ' + t.navod, on, klik: () => zapni(k), data: {'data-vk-nastroj': k}}; };
@@ -27,7 +27,7 @@ export function lista(A, {plocha, spat, dopredu}) {
   }
   const rozbalene = () => panelPrvku('listy'), zbal = on => { ulozPanelPrvku('listy', !on); A.ozvi(); A.doMiesta(); }, novy = {n: 'Nový list – formát a pečiatku prevezme z tohto', data: {'data-list-pridat': ''}, klik: () => A.akcie.novyList()};
   const V = {k: 'report', kruh: false, miesto, stlpec: () => null,
-    vlavo: () => rozbalene() ? {k: 'listy', n: 'Listy', daj: () => listy(A, {spat, dopredu, novy, zbal: {n: 'Zbaliť listy', zap: true, data: {'data-rozbal': ''}, klik: () => zbal(true)}})} : null,
+    vlavo: () => rozbalene() ? {k: 'listy', n: 'Listy', daj: () => listy(A, {novy, zbal: {n: 'Zbaliť listy', zap: true, data: {'data-rozbal': ''}, klik: () => zbal(true)}})} : null,
     karta: () => rozbalene() ? null : {n: 'Listy', pridaj: novy, rozbal: {n: 'Listy a nastavenia', on: false, klik: () => zbal(false)}, L: A.V().listy.map((l, i) => ({k: l.id, n: l.oz || i + 1 + ' ' + l.n, popis: menoListu(l), on: l.id === A.l().id, klik: () => { if (l.id !== A.l().id) A.prepni(l.id); }, dvojklik: () => zbal(false), data: {'data-list': l.id}}))},
     lista() { const n = A.nastroj(); if (n === 'vyber') return null; const t = TU.get(n), K = druhy(n); return {n: t.n, nadpis: K.length === 1 ? t.n : null, rada: K.length ? null : velke(t.navod), kroky: K, miera: null, drz: null}; },
     pomocky: () => A.nastroj() !== 'vyber' || A.vybrate().length ? pomocky(A.K) : null,

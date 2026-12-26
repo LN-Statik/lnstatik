@@ -2,7 +2,7 @@
 //   Farbu má len ikona toho, čo je otvorené; políčka sa nikdy nepohnú. Číslo pri ikone = koľko vecí čaká.
 // Vlastník: tento súbor; zvonka horna(V) → {prvok, zacni(písmeno) – začne príkaz ním}. V.horna() → {menu: [[text, klik]…] (po kliknutí na znak), vlavo, vpravo: [{k (ikona), n, klik, on?, zap? (prepínač), pocet?, text? (slovo namiesto ikony)}…], text? (napr. meno), prikaz: bool}, V.najdi(text) → [{n, ik? (ikona nástroja), klik}…].
 import {h, vymen, logo} from '../spolocne/ui.js';
-import {ikona, ikonaNastroja, znak} from './ikony.js';
+import {ikonaNastroja, znak} from './ikony.js';
 import {sleduj, tl} from './sleduj.js';
 
 export function horna(V) {
@@ -10,7 +10,7 @@ export function horna(V) {
   // znak LN; s ponukou je to tlačidlo
   const menu = h('div', {trieda: 'sklo navrhy pas-menu', hidden: true}), znakLN = h('button', {type: 'button', trieda: 'pas-znak', 'aria-label': 'Ponuka', onclick: () => { menu.hidden = !menu.hidden; }}, logo(20)), LN = h('div', {trieda: 'pas-ln'}, znakLN, menu);
   // celá obrazovka: tlačidlo je len tam, kde ju prehliadač dovolí (webkit… = tablet)
-  const je = () => !!(d.fullscreenElement || d.webkitFullscreenElement), cela = (d.fullscreenEnabled || d.webkitFullscreenEnabled) && tl({n: 'Celá obrazovka', data: {'data-pas': 'obrazovka'}}, () => { const p = je() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p) p.catch(() => {}); }, null, ikona('obrazovka'));
+  const je = () => !!(d.fullscreenElement || d.webkitFullscreenElement), cela = (d.fullscreenEnabled || d.webkitFullscreenEnabled) && tl({n: 'Celá obrazovka', data: {'data-pas': 'obrazovka'}}, () => { const p = je() ? (d.exitFullscreen || d.webkitExitFullscreen).call(d) : (e.requestFullscreen || e.webkitRequestFullscreen).call(e); if (p) p.catch(() => {}); }, null, znak('obrazovka'));
   if (cela) for (const t of ['fullscreenchange', 'webkitfullscreenchange']) d.addEventListener(t, () => prvok.toggleAttribute('data-tablet-krizik', je() && 'ongesturestart' in window && navigator.maxTouchPoints > 1));
 
   // príkaz: ponuka pod políčkom, šípky ju prechádzajú, Enter zvolí
@@ -22,7 +22,7 @@ export function horna(V) {
 
   const prvok = h('nav', {trieda: 'pas', 'aria-label': 'Horná lišta'}, vlavo, prikaz, vpravo);
   const teraz = sleduj(V, () => V.horna(), q => {
-    const ik = kde => q[kde].map((o, j) => tl({...o, data: {'data-pas': o.k, ...o.data}}, () => teraz()[kde][j].klik(), o.text ? 'pas-slovo' : null, o.text ? h('span', {}, o.text) : ikona(o.k), o.pocet ? h('i', {trieda: 'pocet'}, o.pocet > 9 ? '9+' : String(o.pocet)) : null));
+    const ik = kde => q[kde].map((o, j) => tl({...o, data: {'data-pas': o.k, ...o.data}}, () => teraz()[kde][j].klik(), o.text ? 'pas-slovo' : null, o.text ? h('span', {}, o.text) : znak(o.k), o.pocet ? h('i', {trieda: 'pocet'}, o.pocet > 9 ? '9+' : String(o.pocet)) : null));
     znakLN.disabled = !q.menu.length; vymen(menu, q.menu.map(([t], j) => h('button', {type: 'button', onclick: () => { menu.hidden = true; teraz().menu[j][1](); }}, t))); vymen(vlavo, LN, ik('vlavo')); vymen(vpravo, q.text ? h('span', {trieda: 'pas-text'}, q.text) : null, ik('vpravo'), cela); prikaz.hidden = !q.prikaz;
   });
   return {prvok, zacni(p) { vstup.focus(); vstup.value = p; i = 0; ukaz(); }, zrus() { d.removeEventListener('pointerdown', mimo, true); }};

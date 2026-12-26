@@ -41,7 +41,7 @@ export const posledneKrov = () => citaj().krov || null;      // rozmery a rozost
 export function ulozKrov(k) { const o = citaj(); o.krov = k; zapis(o); }
 export const posledneVzhlad = () => citaj().vzhlad === 'svetly' ? 'svetly' : 'tmavy';      // tmavý alebo svetlý vzhľad appky (spolocne/vzhlad.js)
 export function ulozVzhlad(k) { const o = citaj(); o.vzhlad = k; zapis(o); }
-const PANEL = {vyber: true, nastroj: false, priestor: true, listy: true};      // či sa „Nastavenia prvku“ ukážu samy: pri vybratom prvku áno, pri kreslení nie (bežné je v lište dole), v reze áno; listy = panel Listy v reporte je rozbalený; platí, ako si to používateľ ikonou nechal
+const PANEL = {vyber: true, nastroj: false, nic: false, priestor: true, listy: true};      // či sa karta Prvok ukáže sama: pri vybratom prvku áno, pri kreslení ani bez výberu nie (plocha ostane voľná), v reze áno; listy = panel Listy v reporte je rozbalený; platí, ako si to používateľ ikonou nechal
 export const panelPrvku = kedy => (citaj().panel || {})[kedy] ?? PANEL[kedy];
 export function ulozPanelPrvku(kedy, on) { const o = citaj(); o.panel = {...o.panel, [kedy]: !!on}; zapis(o); }
 export const posledneSteny = () => { const s = citaj().steny; return s && typeof s === 'object' ? s : {}; };      // typy drevených stien, naposledy kreslený typ a rozmery okien a dverí (obsah určuje app/zakazka/pamatStien.js)

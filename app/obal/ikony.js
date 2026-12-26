@@ -1,21 +1,9 @@
-// Ikony appky – jedna sada pre všetky obrazovky. Horná lišta: plné znaky ako na telefónoch, ktoré používateľ poslal (25. 12. „cieľ je vzhľad, čo boli na tých mobilných telefónoch“, „ikony môžeš vytvoriť lepšie“).
-//   Jedna sada: mriežka 22 × 22 = 22 px, rovné hrany (aj s obrysom 1 px) ležia na celých bodoch, aby boli ostré aj na monitore bez zväčšenia; znak je z dvoch plných kusov s rovnakou medzerou (strecha nad domom, srdce pod zvonom…), všade rovnaké zaoblenie; farbu dostane od miesta, kde je.
-// Vlastník: tento súbor; zvonka ikona(meno) – plné ikony hornej lišty, ikonaNastroja(meno, px?, x?, y?) – nástroje a časti kruhu, znak(meno, px?) – pravý okraj, pomôcky a drobné znaky → prvok svg.
+// Ikony appky – jedna sada pre všetky obrazovky, všade rovnaká čiara 2 px bez výplní (26. 12. „páči sa mi to viac.. trošku by som dal len výraznejšie texty a ikony“; predtým 25. 12. 19:22 „čistý chaos“ o hustejších).
+//   Rovné hrany ležia na celých bodoch, aby boli ostré aj na monitore bez zväčšenia; farbu dostane ikona od miesta, kde je.
+// Vlastník: tento súbor; zvonka ikonaNastroja(meno, px?, x?, y?) – nástroje a časti kruhu, znak(meno, px?) – horná lišta, pravý okraj, pomôcky a drobné znaky → prvok svg.
 import {s} from '../spolocne/ui.js';
 
-const PLNE = {
-  domov: 'M5.5 12.3 11 7.6l5.5 4.7v5.2a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z',
-  oznamenia: 'M11 3.5c-3.2 0-5.5 2.3-5.5 5.4v3.6l-2 3h15l-2-3V8.9c0-3.1-2.3-5.4-5.5-5.4zM8.5 18.5h5a2.5 1.5 0 0 1-5 0z',
-  prehlad: 'M3.5 13.5h3v5h-3zM9.5 3.5h3v15h-3zM15.5 8.5h3v10h-3z',
-  spravy: 'M5.5 4.5h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-4 3.3v-3.3a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM7 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM11 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM15 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
-  sklad: 'M3.5 4.5h15v3h-15zM4.5 9.5h13v9h-13zM8.5 12.5h5v-1h-5z',
-  nastavenia: 'M9.58 5.27L9.75 3.5L12.25 3.5L12.42 5.27L14.04 5.95L15.42 4.82L17.18 6.58L16.05 7.96L16.73 9.58L18.5 9.75L18.5 12.25L16.73 12.42L16.05 14.04L17.18 15.42L15.42 17.18L14.04 16.05L12.42 16.73L12.25 18.5L9.75 18.5L9.58 16.73L7.96 16.05L6.58 17.18L4.82 15.42L5.95 14.04L5.27 12.42L3.5 12.25L3.5 9.75L5.27 9.58L5.95 7.96L4.82 6.58L6.58 4.82L7.96 5.95zM11 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
-  vzhlad: 'M11 3.5a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zM10.5 5.5v11h.5a5.5 5.5 0 0 0 0-11z',
-  mriezka: 'M10 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM6 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM2 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM14 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM10 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM6 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM18 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM14 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM10 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0z',      // bodky siete pri pohľade zboku (návrh E, vybral používateľ 25. 12.)
-}, CIARY = {domov: 'M3.5 10.2 11 3.8l7.5 6.4', obrazovka: 'M4 9V4h5M13 4h5v5M18 13v5h-5M9 18H4v-5'};      // strecha je hrubá čiara, preto je nad stenami všade rovnaká medzera
-export const ikona = meno => s('svg', {viewBox: '0 0 22 22', 'aria-hidden': 'true'}, CIARY[meno] && s('path', {d: CIARY[meno], class: 'ciara'}), PLNE[meno] && s('path', {d: PLNE[meno]}));
-
-// Ikony nástrojov: len tenká čiara, bez výplní, čo najmenej ťahov (25. 12. 19:22 „čistý chaos“ o hustejších); mriežka 18 v poli 20, posun o 0,75 drží čiaru 1,5 px na celom bode. Dvojica = [okolie (slabé), to, čo sa kreslí].
+// Nástroje: čo najmenej ťahov; mriežka 18 v poli 20, posun o 1 drží čiaru na celých bodoch. Dvojica = [okolie (slabšie), to, čo sa kreslí].
 const DOSKA = 'M9 4l8 4-8 4-8-4zM1 8v4l8 4 8-4V8', STENA = 'M1 3h16v12H1zM1 9h16M7 3v6M11 9v6', STRIESKA = 'M1 13 9 3l8 10', RAM = 'M1 1h16v16H1z', POSUN = 'M9 1v16M1 9h16M6.5 3.5 9 1l2.5 2.5M6.5 14.5 9 17l2.5-2.5M3.5 6.5 1 9l2.5 2.5M14.5 6.5 17 9l-2.5 2.5';
 const NASTROJ = {
   zaklad: 'M6 1v9M12 1v9M1 10h16v6H1z',
@@ -77,12 +65,15 @@ const NASTROJ = {
   vkPodorys: 'M1 2h16v14H1zM1 9h6M10 9h7M10 9v3', vkPrvok: 'M1 11 9 2l8 9zM1 16h16M1 14v3M17 14v3', vk3d: 'M9 1l7 4v8l-7 4-7-4V5zM2 5l7 4 7-4M9 9v8', vkDetail: 'M11 2a5 5 0 1 0 0 10A5 5 0 1 0 11 2zM7 11l-5 5', vkTabulka: 'M1 3h16v12H1zM1 7h16M1 11h16M7 7v8',
   panel: 'M1 2h16v14H1zM6 2v14', zoznam: 'M1 3h2M6 3h11M1 9h2M6 9h11M1 15h2M6 15h11',
   zaklady: DOSKA, stavba: STENA, strechaCast: 'M1 11 9 4l8 7M4 9v7h10V9', spoje: 'M3 1h5v9h9v5H3zM5 4v1M13 12v1'};
-export const ikonaNastroja = (meno, px = 20, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, x, y, class: 'ni', 'aria-hidden': 'true'}, ...[NASTROJ[meno]].flat().map((d, i, L) => s('path', {d, class: L.length > 1 && !i ? 's' : null, transform: 'translate(.75 .75)'})));
+export const ikonaNastroja = (meno, px = 20, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, x, y, class: 'ni', 'aria-hidden': 'true'}, ...[NASTROJ[meno]].flat().map((d, i, L) => s('path', {d, class: L.length > 1 && !i ? 's' : null, transform: 'translate(1 1)'})));
 
-// Pravý okraj, pomôcky kreslenia a drobné znaky: čiara 2 px; cesta s * na začiatku je plná.
+// Horná lišta, pravý okraj, pomôcky kreslenia a drobné znaky: mriežka 22; cesta s * na začiatku je plná.
 const ZNAKY = {
+  domov: ['M4 10.5 11 4l7 6.5M6 9v9h10V9'], podlazie: ['M3 4h16M3 18h16M6 4v14M16 4v14'], prvky: ['M8.5 5H19M8.5 11H19M8.5 17H19', '*M3 3.5h3v3H3zM3 9.5h3v3H3zM3 15.5h3v3H3z'], oznamenia: ['M11 4c-3 0-5 2-5 5v3l-2 3h14l-2-3V9c0-3-2-5-5-5zM9 18h4'], prehlad: ['M5 18v-5M11 18V4M17 18V9'], spravy: ['M5 5h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-7l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'], sklad: ['M4 5h14v3H4zM5 8v10h12V8M9 12h4'],
+  vzhlad: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', '*M11 4a7 7 0 0 1 0 14z'], obrazovka: ['M4 9V4h5M13 4h5v5M18 13v5h-5M9 18H4v-5'], nastavenia: ['M11 5.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM11 2.5v3M11 16.5v3M2.5 11h3M16.5 11h3M5 5l2.1 2.1M14.9 14.9 17 17M5 17l2.1-2.1M14.9 7.1 17 5', '*M11 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'],
+  mriezka: ['*M10 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM6 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM2 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM14 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM10 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM6 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM18 11a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM14 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0zM10 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0z'],      // bodky siete pri pohľade zboku (návrh E, vybral používateľ 25. 12.)
   vyber: ['*M5 2.5 17.5 12l-6 .8L8.2 18.5z'], chyt: ['M11 2v5M11 15v5M2 11h5M15 11h5', '*M9 9h4v4H9z'], orto: ['M5 3v14h14'], uhol: ['M4 18h15M4 18 16 6M13 18a9 9 0 0 0-2.6-6.4'], zdom: ['M3 6v10M19 6v10M3 11h16'],
-  spat: ['M8 5 3.5 9.5 8 14M4 9.5h9a5 5 0 0 1 0 9.5H9'], dopredu: ['M14 5l4.5 4.5L14 14M18 9.5H9a5 5 0 0 0 0 9.5h4'], info: ['M11 9.5V17M11 4.5v2.5'], prvok: ['M3 6h16M3 11h16M3 16h16', '*M6 3.5h4v5H6zM13 8.5h4v5h-4zM7 13.5h4v5H7z'], vidno: ['M11 3 20 8l-9 5-9-5zM3 13l8 4.5 8-4.5'], kontrola: ['M3.5 11.5 8.5 16.5 18.5 6'],
+  spat: ['M8 4 3.5 8.5 8 13M4 8.5h9a4.75 4.75 0 0 1 0 9.5H9'], dopredu: ['M14 4l4.5 4.5L14 13M18 8.5H9a4.75 4.75 0 0 0 0 9.5h4'], info: ['M11 9.5V17M11 4.5v2.5'], prvok: ['M3 6h16M3 11h16M3 16h16', '*M6 3.5h4v5H6zM13 8.5h4v5h-4zM7 13.5h4v5H7z'], hladiny: ['M11 2.5 19.5 7 11 11.5 2.5 7zM2.5 11l8.5 4.5 8.5-4.5M2.5 15l8.5 4.5 8.5-4.5'], kontrola: ['M3.5 11.5 8.5 16.5 18.5 6'],
   len: ['M3 11h16M5 5.5h12M5 16.5h12'], cely: ['M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5', '*M8 8h6v6H8z'], hladat: ['M15 9.5a5 5 0 1 0-10 0 5 5 0 0 0 10 0zM14 13.5l4.5 4.5'], zavri: ['M6 6l10 10M16 6 6 16'], sipka: ['M5 8l6 6 6-6'], dalej: ['M8 5l6 6-6 6'], vlavo: ['M14 5l-6 6 6 6'],
   vodiace: ['M5 12V9M5 6V3M10 17h3M16 17h3', '*M3 15h4v4H3z'], pdf: ['M13 3H5v16h12V7zM13 3v4h4M11 10v6M8 13l3 3 3-3'], oko: ['M2 11s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z', '*M11 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'], sam: ['M11 3a8 8 0 1 0 0 16A8 8 0 1 0 11 3z', '*M11 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], zamok: ['M5 10h12v9H5zM8 10V7a3 3 0 0 1 6 0v3'], kos: ['M4 6h14M8 6V3h6v3M6 6l1 13h8l1-13']};
 export const znak = (meno, px = null) => s('svg', {viewBox: '0 0 22 22', width: px, height: px, class: 'zn', 'aria-hidden': 'true'}, ...ZNAKY[meno].map(d => d[0] === '*' ? s('path', {d: d.slice(1), class: 'p'}) : s('path', {d})));

@@ -2,7 +2,7 @@
 //   Tab prepína, čo sa popíše (stena → veniec → základ → skladba… → vlastný text). Text sa neprekryje s iným textom ani kótou – posunie sa na najbližšie voľné miesto. Texty: model/oznacenie.js.
 // Vlastník: tento súbor; zvonka POPIS_UI (len nástroj, popis je prvok kresby).
 import {noveId} from '../projekt/model.js';
-import {seg} from '../zakazka/polia.js';
+import {seg, dole} from '../zakazka/polia.js';
 import {castiPrvku, idPrvku, oznacovac, CASTI} from '../model/oznacenie.js';
 import {prekazkyKresby, volneMiesto} from '../model/miestoPopisu.js';
 import {jeKresba} from '../model/kresba.js';
@@ -30,5 +30,5 @@ function navrh(c, body, K) {
 }
 export const POPIS_UI = {typ: 'popis', nazov: 'Popis', nastroje: {popis: {
   moznosti: {kratky: false}, volny: true, bezCiary: true, navrh, tab() { if (K0) { K0.i = (K0.i + 1) % K0.L.length; posledna = K0.L[K0.i].c; } },
-  panel: c => [seg('Označenie', c.o.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => c.K.nastav(M => { M.popis.kratky = v === 'kratke'; }), 'data-oznacenie')],
+  panel: c => [dole(seg('Znenie', c.o.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => c.K.nastav(M => { M.popis.kratky = v === 'kratke'; }), 'data-oznacenie'))],
 }}};

@@ -2,7 +2,7 @@
 //   Otvor je časť steny (model/otvory.js), preto nemá vlastný prvok – vybratý má id „stena:o1“ a jeho panel dáva vyberOtvorov(). Úchopy: zakazka/uchopyOtvorov.js.
 // Vlastník: tento súbor; zvonka OTVOR_UI (nástroje okno, dvere), vyberOtvorov(c, ids, zmiesane) → riadky panelu (c.konce = názvy začiatku a konca steny v pohľade na stenu, meria sa po ráme), panelNastroja(d, voľby, daj, kde?) → riadky nástroja (kde 'von' | 'dnu' = stena je známa), vlozOtvor(model, stena, {…}) → návrh nového otvoru, nazovOtvoru(o), kotyVybrateho(m, id) → kóty jedného vybratého otvoru.
 import {h} from '../spolocne/ui.js';
-import {cast, dvojica, hodnota, pole, prepinac, seg, spolocne, dalsie} from '../zakazka/polia.js';
+import {cast, dvojica, hodnota, pole, prepinac, seg, spolocne, dalsie, dole, upravy} from '../zakazka/polia.js';
 import {mriezkaVzorov, nazovVzoru} from '../zakazka/vzoryStien.js';
 import {ramOtvoru, zmenRam, vyskaPrekladu} from '../model/ramOtvoru.js';
 import {PONUKA, OTVOR, OTVOR_DNU, idOtvoru, pridajOtvor, najdiOtvor, zmenOtvor} from '../model/otvory.js';
@@ -24,17 +24,17 @@ let zvonka = true;      // vzdialenosti sa merajú po vonkajšom alebo vnútorno
 function riadkyRozmeru(d, H, daj) {
   const kluc = r => r.join('|'), sel = h('select', {trieda: 'rp-sel', 'aria-label': 'rozmer z ponuky', 'data-ponuka': '', onchange: () => { const r = PONUKA[d].find(q => kluc(q) === sel.value); if (r) daj(o => { [o.w, o.h, o.p] = r; }); }}), akt = kluc([H.w, H.h, H.p]);
   sel.append(...(PONUKA[d].some(r => kluc(r) === akt) ? [] : [h('option', {value: '', selected: true, disabled: true}, H.w == null || H.h == null ? 'rôzne' : 'vlastný')]), ...PONUKA[d].map(r => h('option', {value: kluc(r), selected: kluc(r) === akt}, mm(r[0]) + ' × ' + mm(r[1]))));
-  return [h('div', {trieda: 'rp-r'}, h('span', {}, 'Rozmer'), sel), dvojica('Šírka × výška', [['šírka otvoru', H.w, v => daj(o => { o.w = v; }), {min: 100}], ['výška otvoru', H.h, v => daj(o => { o.h = v; }), {min: 100}]]),
-    d === 'okno' || H.p ? pole(d === 'okno' ? 'Parapet' : 'Nad podlahou', H.p, 'mm', v => daj(o => { o.p = v; }), {min: 0}) : null,
-    seg('Krídla', H.kr == null ? null : String(H.kr), KRIDLA[d], v => daj(o => { o.kr = zKr(v); }), 'data-kridla')];
+  return [dole(dvojica('Šírka × výška', [['šírka otvoru', H.w, v => daj(o => { o.w = v; }), {min: 100}], ['výška otvoru', H.h, v => daj(o => { o.h = v; }), {min: 100}]]), 'miera'),
+    d === 'okno' || H.p ? dole(pole(d === 'okno' ? 'Parapet' : 'Nad podlahou', H.p, 'mm', v => daj(o => { o.p = v; }), {min: 0}), d === 'okno' ? 'drz' : 'uprava') : null,
+    dole(h('div', {trieda: 'rp-r'}, h('span', {}, 'Rozmer'), sel), 'miera'), dole(seg('Krídla', H.kr == null ? null : String(H.kr), KRIDLA[d], v => daj(o => { o.kr = zKr(v); }), 'data-kridla'), 'druh')];
 }
 
 // voľby nástroja Okno / Dvere (pôdorys, 3D aj pohľad na stenu); daj(fn(voľby)). Obvodová a vnútorná stena majú svoje rozmery – použijú sa tie, ku ktorým stena pod kurzorom patrí
 export function panelNastroja(d, o, daj, kde = null) {
   const sada = q => (kde || q.kde) === 'dnu' ? q.dnu : q, rozmer = fn => daj(q => { const c = {...q, ...sada(q)}; fn(c); for (const k of ['w', 'h', 'p']) sada(q)[k] = c[k]; q.kr = c.kr; });
-  return [cast('Rozmer'), kde ? null : seg('V stene', o.kde, [['von', 'Obvodová'], ['dnu', 'Vnútorná']], v => daj(q => { q.kde = v; }), 'data-kde'), ...riadkyRozmeru(d, {...o, ...sada(o)}, rozmer),
-    d === 'dvere' && o.kr === 1 ? seg('Pánty', o.ruka, [['l', 'Ľavé'], ['p', 'Pravé']], v => daj(q => { q.ruka = v; }), 'data-ruka') : null, cast('Vkladanie'), pole('Krok posunu', o.krok, 'mm', v => daj(q => { q.krok = v; }), {max: 1000}),
-    pole('Rozdeliť stenu na', o.useky || null, 'úsekov', v => daj(q => { q.useky = v || 0; }), {prazdne: true, max: 20, placeholder: '–'})].filter(Boolean);
+  return [cast(kde ? 'Rozmer' : 'Výplň otvoru'), kde ? null : dole(seg('V stene', o.kde, [['von', 'Obvodová'], ['dnu', 'Vnútorná']], v => daj(q => { q.kde = v; }), 'data-kde')), ...riadkyRozmeru(d, {...o, ...sada(o)}, rozmer),
+    d === 'dvere' && o.kr === 1 ? dole(seg('Pánty', o.ruka, [['l', 'Ľavé'], ['p', 'Pravé']], v => daj(q => { q.ruka = v; }), 'data-ruka'), 'drz') : null, ...upravy(pole('Krok posunu', o.krok, 'mm', v => daj(q => { q.krok = v; }), {max: 1000}),
+    pole('Rozdeliť stenu na', o.useky || null, 'úsekov', v => daj(q => { q.useky = v || 0; }), {prazdne: true, max: 20, placeholder: '–'}))].filter(Boolean);
 }
 const nastroj = d => ({
   moznosti: {...OTVOR[d], dnu: {...OTVOR_DNU[d]}, kde: 'von', ruka: 'l', krok: 10}, bezCiary: true, volny: true,      // miesto si nájde sám – rohy, hrany a stredy iných prvkov sa pri ňom nechytajú (24. 12. používateľ: „vyskakujú nejaké čierne body, neviem načo“)
@@ -66,13 +66,13 @@ export function kotyVybrateho(m, id) { const N = najdiOtvor(m.prvky, id); return
 
 export function vyberOtvorov(c, ids, zmiesane) {
   const m = c.m, N = ids.map(id => najdiOtvor(m.prvky, id)).filter(Boolean), sp = f => spolocne(N, f), d = sp(({o}) => o.d), daj = fn => c.S.zmen(M => { for (const {w, o} of N) { const W = M.prvky.find(p => p.id === w.id); zmenOtvor(W, o.id, q => { const w0 = q.w; fn(q, W); if (q.w !== w0) q.s += (w0 - q.w) / 2; }); } });      // zmena šírky: stred otvoru ostane na mieste
-  const H = Object.fromEntries(['w', 'h', 'p', 'kr'].map(k => [k, sp(({o}) => o[k])])), out = [cast(zmiesane || N.length > 1 ? (d === 'okno' ? 'Okná' : d === 'dvere' ? 'Dvere' : 'Okná a dvere') + ' (' + N.length + ')' : 'Rozmer')];
-  if (d) out.push(...riadkyRozmeru(d, H, daj)); else out.push(dvojica('Šírka × výška', [['šírka otvoru', H.w, v => daj(o => { o.w = v; }), {min: 100}], ['výška otvoru', H.h, v => daj(o => { o.h = v; }), {min: 100}]]));
+  const H = Object.fromEntries(['w', 'h', 'p', 'kr'].map(k => [k, sp(({o}) => o[k])])), out = [cast(zmiesane || N.length > 1 ? (d === 'okno' ? 'Okná' : d === 'dvere' ? 'Dvere' : 'Okná a dvere') + ' (' + N.length + ')' : c.konce ? 'Rozmer' : 'Výplň otvoru')];      // v pohľade na stenu sú rozmery v paneli, inak v lište
+  if (d) out.push(...riadkyRozmeru(d, H, daj)); else out.push(dole(dvojica('Šírka × výška', [['šírka otvoru', H.w, v => daj(o => { o.w = v; }), {min: 100}], ['výška otvoru', H.h, v => daj(o => { o.h = v; }), {min: 100}]]), 'miera'));
   if (d === 'dvere' && [1, 2].includes(H.kr)) { const von = w => vonkajsia(w, m.prvky.filter(p => p.typ === 'stena'));
-    if (H.kr === 1) out.push(seg('Pánty', sp(({o}) => ruka(o)), [['l', 'Ľavé'], ['p', 'Pravé']], v => daj(o => { o.zav = zavPodla(v, o.str); }), 'data-ruka'));
-    out.push(seg('Otvárajú sa', sp(({w, o}) => o.str === von(w) ? 'von' : 'dnu'), [['dnu', 'Dnu'], ['von', 'Von']], v => daj((o, W) => { const r = ruka(o); o.str = von(W) * (v === 'von' ? 1 : -1); o.zav = zavPodla(r, o.str); }), 'data-otvara')); }
+    if (H.kr === 1) out.push(dole(seg('Pánty', sp(({o}) => ruka(o)), [['l', 'Ľavé'], ['p', 'Pravé']], v => daj(o => { o.zav = zavPodla(v, o.str); }), 'data-ruka'), 'drz'));
+    out.push(dole(seg('Otvárajú sa', sp(({w, o}) => o.str === von(w) ? 'von' : 'dnu'), [['dnu', 'Dnu'], ['von', 'Von']], v => daj((o, W) => { const r = ruka(o); o.str = von(W) * (v === 'von' ? 1 : -1); o.zav = zavPodla(r, o.str); }), 'data-otvara'))); }
   if (N.length === 1) { const {w, o} = N[0], M = miesto(m.prvky, m.typy, m.podlazia, w), zn = c.konce ? 0 : stranaMerania(m, w), D = odstupy(M, o, zn), [a, b] = c.konce || smery(w), P = [[a, D.l, v => D.l.s + v], [b, D.p, v => D.p.s - v - o.w]]; if (a === 'Vpravo' || a === 'Hore') P.reverse();
-    out.push(cast('Poloha'), c.konce ? null : seg('Merané', zvonka ? 'von' : 'dnu', [['von', 'Zvonka'], ['dnu', 'Zvnútra']], v => { zvonka = v === 'von'; c.K.vyber(ids); }, 'data-merane'), ...P.map(([n, q, naS]) => pole(n, q.d, 'mm', v => daj(x => { x.s = naS(v); }), {min: -1e5}))); }
+    out.push(...upravy(c.konce ? null : seg('Merané', zvonka ? 'von' : 'dnu', [['von', 'Zvonka'], ['dnu', 'Zvnútra']], v => { zvonka = v === 'von'; c.K.vyber(ids); }, 'data-merane'), P.map(([n, q, naS]) => pole(n, q.d, 'mm', v => daj(x => { x.s = naS(v); }), {min: -1e5})))); }
   const V = N.filter(({w}) => jeDrevena(w)); if (N.length && V.length === N.length) out.push(...castRamu(c, N, d, sp, daj));
   if (!V.length && N.length) out.push(...castPrekladu(c, N)); return out.filter(Boolean);
 }

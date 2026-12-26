@@ -3,6 +3,7 @@
 //     u (smer v pôdoryse), os (smer pozdĺž dreva v priestore, pri stene smer steny), P, S: [od, do] (os po smere u, celý prvok pri stene), zvisly, vnutro (spája sa aj vnútri prvku), t (hrúbka), pd (podlažie), dvere? [[od, do]…] (po osi steny), nad? (ten istý kus aj s doskou záklopu, zvyseny), R (roviny), v (vrcholy), o (obal)}
 //   skup: V väzník · N námetok · PN nárožný · K väzba krokiev · KR krokva · NK nárožná a UK úžľabná krokva · P väznica · W zavetrovací · GL rebrík · DS drevená stena · ST strop · VY výmena v krove · SL stĺp · NO nosník · PR prút · POM pomúrnica · STENA murovaná stena · ZAKLAD (pod drevenými stenami a stĺpmi najnižšieho podlažia)
 // Vlastník: tento súbor (KNOW-HOW, časom na server); zvonka kusyModelu(V, T, podlazia) → [kus] (V = drevaModelu, T = telesaModelu), okolo(kusy, obal, medzera) → kusy v okolí, podlaOdkazov(kusy) → Map odkaz → [kus] (odkaz spoja je prvok, jeho kus alebo 'zaklad')
+import {cisloPrvku} from '../../model/cisloPrvku.js';
 import {predpona} from '../../model/druhy.js';
 import {plus3, vypukle, rovinyDosky, rovinyHranola, vrcholy, obal, vedla} from './priestor.js';
 
@@ -17,12 +18,12 @@ const hotovy = (k, R) => { const v = vrcholy(R); return v.length ? {...k, R, v, 
 function sDoskou(k, d, B, h) { if (!k || !h) return k; const z = k.o[2][1]; return {...k, nad: hotovy({...k, zvyseny: true}, rovinyDosky(d, B.map(q => q[1] > z - 0.1 ? [q[0], q[1] + h] : q)))}; }
 export function kusyModelu(V, T, podlazia) {
   const out = [], pridaj = k => { if (k) out.push(k); }, ramy = new Set(), pocty = new Map();
-  for (const x of V) { if (!x.dreva) continue; const skup = skupina(x.p), doska = skup === 'ST' && x.typ && x.typ.zaklop || 0, dvere = (skup === 'DS' && x.p.otvory || []).filter(o => !(o.p > 0)).map(o => [o.s, o.s + o.w]), id = x.p.id, meno = x.znacka || id.toUpperCase(); if (skup === 'DS') ramy.add(id);
+  for (const x of V) { if (!x.dreva) continue; const skup = skupina(x.p), doska = skup === 'ST' && x.typ && x.typ.zaklop || 0, dvere = (skup === 'DS' && x.p.otvory || []).filter(o => !(o.p > 0)).map(o => [o.s, o.s + o.w]), id = x.p.id, meno = x.znacka || cisloPrvku(x.p); if (skup === 'DS') ramy.add(id);
     x.dreva.forEach((d, i) => { const q = id + ':' + d.meno, n = pocty.get(q) || 0; pocty.set(q, n + 1); const s = d.B.map(q => q[0]), m = d.ram ? Math.hypot(d.ram.U[0], d.ram.U[1]) : 1, u = d.u || (d.ram && m > 0.01 ? [d.ram.U[0] / m, d.ram.U[1] / m] : x.u);
       const ref = id + ':' + (d.kluc || d.meno + (n ? '#' + n : '')), os = smer(d, u), k = {ref, id, jed: VNUTRO.has(skup) ? ref : id, skup, cast: d.meno, i, meno, u: [u[0], u[1]], os: skup === 'DS' ? [x.u[0], x.u[1], 0] : os, P: d.ram ? d.ram.P : d.P, S: skup === 'DS' && x.tvar ? x.tvar.S : [Math.min(...s) * m, Math.max(...s) * m], zvisly: Math.abs(os[2]) > 0.9, vnutro: VNUTRO.has(skup), t: d.k1 - d.k0, pd: x.p.pd, ...(dvere.length ? {dvere} : {})};
       for (const B of vypukle(d.B)) pridaj(sDoskou(hotovy(k, rovinyDosky(d, B)), d, B, doska)); }); }
   for (const t of T) { const w = t.w; if (ramy.has(t.id) || !w.a || !w.b) continue; const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]) || 1, pom = t.druh === 'pom';      // drevená stena je tu svojím rámom
-    const u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], k = {ref: t.id, id: t.id, jed: t.id, skup: pom ? 'POM' : 'STENA', cast: '', i: 0, meno: pom ? t.id.split(':')[0].toUpperCase() : t.id.toUpperCase(), u, os: [...u, 0], P: w.a, S: [0, L], zvisly: false, vnutro: false, t: 0, pd: w.pd};
+    const u = [(w.b[0] - w.a[0]) / L, (w.b[1] - w.a[1]) / L], k = {ref: t.id, id: t.id, jed: t.id, skup: pom ? 'POM' : 'STENA', cast: '', i: 0, meno: cisloPrvku(w), u, os: [...u, 0], P: w.a, S: [0, L], zvisly: false, vnutro: false, t: 0, pd: w.pd};
     for (const c of t.casti || [t]) for (const B of vypukle(c.B)) pridaj(hotovy(k, rovinyHranola(B, c.z0, c.z1))); }
   pridaj(zaklad(podlazia, out)); return out;
 }

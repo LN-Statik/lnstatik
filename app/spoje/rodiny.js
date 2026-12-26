@@ -24,5 +24,5 @@ export function stlpecSpojov(P) {
 export function listaSpojov(P) {
   const o = P.K.moznosti.spoj, D = vsetky(P.S.p.model), d = D.find(q => q.kod === o.kod); if (!d) return {n: o.novy ? 'Nový detail' : 'Spoj', rada: o.novy ? 'Ukáž drevá, ktoré má spojiť; vpravo vyber, z čoho je; Enter = položiť' : 'Vyber značku', kroky: [], miera: null, drz: null};
   const L = D.filter(q => rodina(q) === rodina(d)), cisla = rozlis(L);
-  return {n: d.n, nadpis: d.n, kroky: [{n: '', on: true, klik() {}, druhy: L.map(q => ({k: q.kod, n: q.kod + ' ' + q.n + ' – ' + popisObsahu(q).replace(/ · /g, '; '), kratko: q.kod, text: true, on: q.kod === d.kod, obrazok: () => ikonaZnacky(q, 20, cisla.get(q.kod) || ''), klik: () => { if (q.kod !== d.kod) vezmi(P, q.kod); }}))}], miera: null, drz: null};
+  return {n: d.n, popis: [d.kod, d.n], kroky: [{n: '', on: true, klik() {}, druhy: L.map(q => ({k: q.kod, n: q.kod + ' ' + q.n + ' – ' + popisObsahu(q).replace(/ · /g, '; '), kratko: q.kod, text: true, on: q.kod === d.kod, obrazok: () => ikonaZnacky(q, 20, cisla.get(q.kod) || ''), klik: () => { if (q.kod !== d.kod) vezmi(P, q.kod); }}))}], miera: null, drz: null};
 }

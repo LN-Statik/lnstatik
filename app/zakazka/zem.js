@@ -2,16 +2,17 @@
 //   Plocha je pokojná a takmer rovnomerná, aby sa model dobre odlíšil (vzor z 25. 12. 17:00: biele auto na svetlej ploche).
 //   Sieť sú len jemné bodky, všetky rovnaké („tá sieť vyzerá ako v starom cade“, „nedaj niektoré viac vysvietené.. vyzerá to ako na letisku“). Krok je v celom obraze jeden: 1 m, z diaľky 10 alebo 100 m; ďalej bodky plynulo zmiznú.
 //   0, 0, 0 sú tri jednoduché ostré čiary X, Y, Z ako čiarka nad 3D („toto do stratena nedávaj“, „jednoduchá pekná ostrá.. toto chcem aj pre 0;0;0“). Na obrazovke sú vždy rovnako veľké.
+//   V svetlom vzhľade je pohľad zhora čisto biely ako papier (26. 12. 11:56 „aby som kreslil veci tak, ako keby to išlo na papier“).
 //   Kreslí sa ako pozadie za všetkým: model nikdy nezakryje – ani základy pod zemou, ani pohľad zospodu.
 // Vlastník: tento súbor; zvonka zem() → {objekt (do scény – scena.js), siet(on) – bodky vidno / nevidno, svetlo zeme ostáva, vzhlad('tmavy' | 'svetly')}.
 import * as THREE from '../vendor/three.module.min.js';
 import {POMER} from './materialy.js';
 
-// dva vzhľady: odtiene (osi sú hlboké sýte farby – rubínová, smaragdová, zafírová; na svetlej tmavšie), o koľko sú rohy okna tmavšie a ako veľmi vidno bodky (0 – 1)
+// dva vzhľady: odtiene (osi sú hlboké sýte farby – rubínová, smaragdová, zafírová; na svetlej tmavšie) a ako veľmi vidno bodky (0 – 1). Plocha má od stredu po kraj takmer jeden tón, rohy sa nestmavujú (26. 12. „len to vyzeralo, ako keby na krajoch zhasli lampu“)
 const VZHLAD = {
-  tmavy: {uHore: '#050505', uObzor: '#0B0B0C', uZem: '#151516', uBodka: '#FFFFFF', uOsX: '#B81743', uOsY: '#0FA577', uOsZ: '#3A63F5', rohy: 0.3, siet: 0.2},
-  svetly: {uHore: '#F0F0F0', uObzor: '#EEEEEE', uZem: '#E9E9E9', uBodka: '#000000', uOsX: '#A5133B', uOsY: '#0A7D5A', uOsZ: '#1E44C8', rohy: 0.04, siet: 0.24}};
-const FARBY = ['uHore', 'uObzor', 'uZem', 'uBodka', 'uOsX', 'uOsY', 'uOsZ'], DLZKA = 46;      // px: dĺžka čiarok v 0, 0, 0
+  tmavy: {uHore: '#131315', uObzor: '#141416', uZem: '#161618', uBodka: '#FFFFFF', uOsX: '#B81743', uOsY: '#0FA577', uOsZ: '#3A63F5', siet: 0.2},
+  svetly: {uHore: '#E8E8EA', uObzor: '#E7E7E9', uZem: '#E5E5E7', uBodka: '#000000', uOsX: '#A5133B', uOsY: '#0A7D5A', uOsZ: '#1E44C8', siet: 0.24, papier: '#FFFFFF'}};      // papier = jediný tón pohľadu zhora, bez zrna
+const TONY = ['uHore', 'uObzor', 'uZem'], FARBY = ['uBodka', 'uOsX', 'uOsY', 'uOsZ'], DLZKA = 46;      // px: dĺžka čiarok v 0, 0, 0
 const SVETLO = 30;      // m: ako ďaleko od stredu je zem najsvetlejšia; z väčšej diaľky rastie s pohľadom, aby z nej nikdy nebol fľak
 const HUSTO = [5, 20];      // px medzi bodkami: pod prvým ich nevidno, od druhého naplno
 
@@ -20,7 +21,7 @@ void main() {
   mat4 I = inverse(projectionMatrix * viewMatrix); vec4 a = I * vec4(position.xy, -1., 1.), b = I * vec4(position.xy, 1., 1.);
   vBlizko = a.xyz / a.w; vDaleko = b.xyz / b.w; gl_Position = vec4(position.xy, 0., 1.);
 }`;
-const BODY = `varying vec3 vBlizko, vDaleko; uniform vec3 uHore, uObzor, uZem; uniform float uSvetlo, uSiet, uBod; uniform vec2 uHusto, uOkno; uniform float uRohy, uKrok; uniform vec3 uBodka, uOsX, uOsY, uOsZ; uniform vec2 uStred, uX, uY, uZ;
+const BODY = `varying vec3 vBlizko, vDaleko; uniform vec3 uHore, uObzor, uZem; uniform float uSvetlo, uSiet, uBod, uZrno; uniform vec2 uHusto, uOkno; uniform float uKrok; uniform vec3 uBodka, uOsX, uOsY, uOsZ; uniform vec2 uStred, uX, uY, uZ;
 float zrno(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // p = miesto na zemi (m), J = z metrov na body obrazovky, bod = koľko m zeme je jeden bod, k = krok (m), r = polomer (px); bodka je vždy okrúhla
 float bodky(vec2 p, mat2 J, vec2 bod, float k, float r) { vec2 d = (fract(p / k - .5) - .5) * k; float h = k / max(bod.x, bod.y) * uBod; return (1. - smoothstep(r - .5, r + .5, length(J * d) / uBod)) * smoothstep(uHusto.x, uHusto.y, h / uBod); }
@@ -33,17 +34,17 @@ void main() {
     mat2 J = inverse(mat2(dFdx(p), dFdy(p)));
     c = mix(mix(uObzor, uZem, jas), uBodka, uSiet * jas * bodky(p, J, bod, uKrok, .9));
   }
-  c *= 1. - uRohy * smoothstep(.45, 1.25, length((gl_FragCoord.xy / uOkno - .5) * vec2(1.9, 1.7)));
-  c += (zrno(gl_FragCoord.xy) + zrno(gl_FragCoord.yx + 7.) - 1.) / 255.;      // proti pásom v jemnom prechode
+  c += uZrno * (zrno(gl_FragCoord.xy) + zrno(gl_FragCoord.yx + 7.) - 1.) / 255.;      // proti pásom v jemnom prechode
   if (uStred.x > -1e4) { c = mix(c, uOsX, ciarka(uX)); c = mix(c, uOsY, ciarka(uY)); c = mix(c, uOsZ, ciarka(uZ)); }
   gl_FragColor = vec4(c, 1.);
 }`;
 
 export function zem() {
-  const u = {uSvetlo: {value: SVETLO}, uSiet: {value: 0}, uBod: {value: POMER}, uHusto: {value: new THREE.Vector2(...HUSTO)}, uOkno: {value: new THREE.Vector2()}, uRohy: {value: 0}, uKrok: {value: 1}};
-  let V, on = true; const siet = o => { on = o; u.uSiet.value = on ? V.siet : 0; };
-  function vzhlad(k) { V = VZHLAD[k]; for (const f of FARBY) u[f].value = new THREE.Color().setStyle(V[f], THREE.LinearSRGBColorSpace); u.uRohy.value = V.rohy; siet(on); }      // odtieň na obrazovke presne taký, aký je tu napísaný
-  for (const f of FARBY) u[f] = {value: null}; vzhlad('tmavy');
+  const u = {uSvetlo: {value: SVETLO}, uSiet: {value: 0}, uBod: {value: POMER}, uZrno: {value: 1}, uHusto: {value: new THREE.Vector2(...HUSTO)}, uOkno: {value: new THREE.Vector2()}, uKrok: {value: 1}};
+  let V, zhora = false, on = true; const siet = o => { on = o; u.uSiet.value = on ? V.siet : 0; }, farba = (k, f) => u[k].value.setStyle(f, THREE.LinearSRGBColorSpace);      // odtieň na obrazovke presne taký, aký je tu napísaný
+  const tony = () => { const papier = zhora && V.papier; for (const k of TONY) farba(k, papier || V[k]); u.uZrno.value = papier ? 0 : 1; };
+  function vzhlad(k) { V = VZHLAD[k]; for (const f of FARBY) farba(f, V[f]); tony(); siet(on); }
+  for (const k of [...TONY, ...FARBY]) u[k] = {value: new THREE.Color()}; vzhlad('tmavy');
   for (const k of ['uStred', 'uX', 'uY', 'uZ']) u[k] = {value: new THREE.Vector2()};
   const V3 = new THREE.Vector3(), naBody = (k, x, y, z, u2) => { V3.set(x, y, z).project(k); u2.value.set((V3.x + 1) / 2 * u.uOkno.value.x, (V3.y + 1) / 2 * u.uOkno.value.y); };
   function osi(k) {      // čiarky majú rovnakú dĺžku na obrazovke, nech je pohľad akokoľvek ďaleko
@@ -57,6 +58,6 @@ export function zem() {
   }
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({uniforms: u, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: VRCHOLY, fragmentShader: BODY}));
   m.frustumCulled = false; m.renderOrder = -10;
-  m.onBeforeRender = (r, sc, k) => { r.getDrawingBufferSize(u.uOkno.value); osi(k); krok(k); u.uSvetlo.value = Math.max(SVETLO, k.isOrthographicCamera ? k.right - k.left : k.position.length()); m.material.uniformsNeedUpdate = true; };
+  m.onBeforeRender = (r, sc, k) => { if (zhora !== !!k.isOrthographicCamera) { zhora = !zhora; tony(); } r.getDrawingBufferSize(u.uOkno.value); osi(k); krok(k); u.uSvetlo.value = Math.max(SVETLO, k.isOrthographicCamera ? k.right - k.left : k.position.length()); m.material.uniformsNeedUpdate = true; };
   return {objekt: m, siet, vzhlad};
 }

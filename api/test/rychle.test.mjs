@@ -21,7 +21,8 @@ const POSTUPY = {
 async function spusti(L, rychlo, pohlad) {
   const X = await skusobna({sirka: 1920, vyska: 1000, pohlad}), {p} = X;
   try {
-    await p.evaluate(() => { const b = window.__P.m3.obal(); b.min.set(-2, -2, 0); b.max.set(14, 10, 3); window.__P.SC.domov(b); }); await X.pockaj(400); const c = await p.createCDPSession(), mys = (type, [x, y], o = {}) => c.send('Input.dispatchMouseEvent', {type, x, y, ...o}), cas = () => rychlo ? null : X.pockaj(POMALY);
+    await p.evaluate(() => { const b = window.__P.m3.obal(); b.min.set(-5, -4, 0); b.max.set(17, 12, 3); window.__P.SC.domov(b); });      // pol hrúbky steny je menej ako dosah kurzora – líc sa chytí aj z jej osi
+    await X.pockaj(400); const c = await p.createCDPSession(), mys = (type, [x, y], o = {}) => c.send('Input.dispatchMouseEvent', {type, x, y, ...o}), cas = () => rychlo ? null : X.pockaj(POMALY);
     const klaves = async (k, modifiers = 0) => { const [key, kod, text] = KLAVES[k] || [k, k.toUpperCase().charCodeAt(0), modifiers ? undefined : k], o = {key, windowsVirtualKeyCode: kod, modifiers}; await c.send('Input.dispatchKeyEvent', {type: text ? 'keyDown' : 'rawKeyDown', ...o, ...(text ? {text} : {})}); await c.send('Input.dispatchKeyEvent', {type: 'keyUp', ...o}); };
     const body = new Map(); for (const q of L) { const b = Array.isArray(q) ? q : /^m:/.test(q) ? q.slice(2).split(',').map(Number) : null; if (b) body.set(q, await X.px([b[0], b[1]], b[2] || 0)); }      // polohy vopred – počas kreslenia sa na nič nečaká
     for (const q of L) {

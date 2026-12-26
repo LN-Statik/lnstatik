@@ -9,11 +9,11 @@ import {noveCislo} from '../model/druhy.js';
 import {plus} from '../model/rovina.js';
 import {kopieVedla, posunNa} from './kopieVedla.js';
 import {navrh} from './uchopy.js';
-import {seg} from './polia.js';
+import {seg, dole} from './polia.js';
 
 const merane = {...OD0}, KOPIA = new Set(['stlp', 'patka', 'nosnik', 'zpas', 'zven', 'stresneOkno']);      // čo sa kladie v rade; komín, otvor a stena nie
 export const miery = (m, p, Z) => okolo(m, p, merane[p.typ], (q, druh) => Z.viditelny(q, druh));
-export const riadokMerania = (typ, zmenene) => seg('Merané od', merane[typ], [['os', 'Osi'], ['hrana', 'Hrany']], v => { merane[typ] = v; zmenene(); }, 'data-merane-od');
+export const riadokMerania = (typ, zmenene) => dole(seg('Merané od', merane[typ], [['os', 'Osi'], ['hrana', 'Hrany']], v => { merane[typ] = v; zmenene(); }, 'data-merane-od'));
 
 export function okolieVybrateho({S, Z, m3, stredny}) {
   const prvok = id => S.p.model.prvky.find(p => p.id === id), krov = id => JE_KROV((prvok(id) || {}).typ);
