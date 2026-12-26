@@ -2,6 +2,7 @@
 // Vlastník: tento súbor; zvonka bok(A) → {prvok}.
 import {h, s, vymen} from '../spolocne/ui.js';
 import {cast, nadpis, pole, seg, spolocne} from '../zakazka/polia.js';
+import {odZaciatku} from '../obal/panely.js';
 import {stylKresby} from '../zakazka/stylKresby.js';
 import {DRUHY} from '../zakazka/zobrazenie.js';
 import {jeKresba, dlzkaKresby, jeUzavreta, nazovCiary} from '../model/kresba.js';
@@ -23,7 +24,7 @@ const ikona = (...d) => s('svg', {viewBox: '0 0 16 16', width: 16, height: 16, '
 const ZAROVNAJ = [['l', ['M2 2v12', 'M4.5 4h9v3h-9zM4.5 9.5h6v3h-6z'], 'zarovnať ľavé okraje'], ['sx', ['M8 1.5v13', 'M3.5 4h9v3h-9zM5 9.5h6v3H5z'], 'zarovnať stredy zvislo'], ['p', ['M14 2v12', 'M2.5 4h9v3h-9zM5.5 9.5h6v3h-6z'], 'zarovnať pravé okraje'], ['h', ['M2 2h12', 'M4 4.5h3v9H4zM9.5 4.5h3v6h-3z'], 'zarovnať horné okraje'], ['sy', ['M1.5 8h13', 'M4 3.5h3v9H4zM9.5 5h3v6h-3z'], 'zarovnať stredy vodorovne'], ['d', ['M2 14h12', 'M4 2.5h3v9H4zM9.5 5.5h3v6h-3z'], 'zarovnať dolné okraje']];
 
 export function bok(A) {
-  const prvok = h('aside', {trieda: 'rp vk-bok'}), ST = stylKresby({farby: FARBY, vyplne: VYPLNE, roz: PREDVOLENE.srafa});
+  const prvok = h('div', {trieda: 'rp vk-bok'}), ST = stylKresby({farby: FARBY, vyplne: VYPLNE, roz: PREDVOLENE.srafa});
   // ── list
   function panelListu() {
     const {V, l} = A.polia(), zmen = fn => A.zmen(fn), sirka = l.s >= l.v, format = (f, na = sirka) => { const [a, b] = rozmer(f, na); A.akcie.format(f, a, b); }, POLE = k => { const p = A.poleP(k); return text(POLIA.find(q => q[0] === k)[1], p.rucne, p.auto, p.uloz, {'data-pole': k}); };
@@ -80,6 +81,7 @@ export function bok(A) {
     return [nadpis(k === 'obdlznik' ? 'Obdĺžnik' : NAZOV[k]), ...ST.riadkyStylu({...O.styl, hrubka: hrubka({typ, hrubka: O.styl.hrubka}, V)}, nastav(O.styl), k === 'srafa'), ...(S_VYPLNOU.has(k) ? ST.castVyplne([O.styl], nastav(O.styl)) : []), S_TEXTOM.has(k) ? pismo(O.styl.vp == null ? V.pismo[0] : O.styl.vp, nastav(O.styl)) : null, ...(k === 'srafa' ? ST.castSrafy(O.srafa, nastav(O.srafa)) : []), ...(k === 'popis' ? [seg('Označenie', O.kratky ? 'kratke' : 'cele', [['cele', 'Celé'], ['kratke', 'Krátke']], v => { O.kratky = v === 'kratke'; A.ozvi(); }, 'data-oznacenie')] : [])];
   }
 
+  const naZaciatok = odZaciatku(prvok);
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
     const n = A.nastroj(), ids = A.vybrate(), P = ids.map(i => A.prvok(i)).filter(Boolean); let O = n !== 'vyber' && panelNastroja(n);
@@ -88,7 +90,7 @@ export function bok(A) {
       const {V, l} = A.polia(); if (V.listy.length > 1 && P.some(p => !jeKresba(p) || !p.pd)) O.push(cast('List'), vyberZo('Na liste', l.id, V.listy.map((q, i) => [q.id, (q.oz || i + 1) + ' – ' + q.n]), v => A.akcie.presun(ids, v), {'data-na-list': ''}));
       if (P.length === 1 && P[0].typ === 'pohlad' && P[0].druh !== '3d') O.push(tlacidlo('Popísať prvky', () => A.akcie.popisatPohlad(P[0].id), {'data-popisat': '', title: 'každé označenie raz, vedľa pohľadu'}));
       O.push(h('div', {trieda: 'rp-dvojica'}, tlacidlo('Kopírovať', () => A.zapni('kopia'), {'data-kopiruj': '', title: 'kopírovať (C)'}), tlacidlo('Zmazať', () => A.akcie.zmaz(ids), {'data-zmaz': '', title: 'zmazať (Delete)'}, true))); } }
-    const y = prvok.scrollTop; vymen(prvok, O); prvok.scrollTop = y;
+    vymen(prvok, O); naZaciatok(n + ' ' + ids.join() + ' ' + A.l().id);
   }
   prvok.addEventListener('obnov', kresli); A.naZmenu(kresli); kresli(); return {prvok};
 }

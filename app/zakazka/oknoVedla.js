@@ -7,9 +7,9 @@ export function oknoVedla(tl, trieda, obsah) {
   let okno = null; const zavri = () => { if (!okno) return; okno.remove(); okno = null; document.removeEventListener('pointerdown', mimo, true); document.removeEventListener('keydown', esc, true); };
   const mimo = ev => { if (!okno.contains(ev.target) && !tl.contains(ev.target)) zavri(); }, esc = ev => { if (ev.key === 'Escape') { ev.stopPropagation(); zavri(); } };
   tl.addEventListener('click', () => {
-    if (okno) return zavri(); const panel = tl.closest('.rp'), kon = panel ? panel.parentNode : tl.closest('.sp'); okno = h('div', {trieda: 'rp-zoz-plav ' + trieda}, ...obsah(zavri)); kon.append(okno);
-    const K = kon.getBoundingClientRect(), r = tl.getBoundingClientRect(), v = okno.offsetHeight, w = okno.offsetWidth, medze = (x, max) => Math.round(Math.max(OKRAJ, Math.min(x, max - OKRAJ)));
-    okno.style.left = medze(panel ? panel.getBoundingClientRect().left - K.left - w - OKRAJ : r.left - K.left, K.width - w) + 'px'; okno.style.top = medze(panel ? r.top - K.top - OKRAJ : r.bottom - K.top + 4, K.height - v) + 'px';
+    if (okno) return zavri(); const panel = tl.closest('.panel'), kon = tl.closest(panel ? '.zp' : '.sp'); okno = h('div', {trieda: 'rp-zoz-plav ' + trieda}, ...obsah(zavri)); kon.append(okno);
+    const K = kon.getBoundingClientRect(), r = tl.getBoundingClientRect(), P = panel && panel.getBoundingClientRect(), medze = (x, od, po) => Math.round(Math.max(od, Math.min(x, po))) + 'px'; if (P) okno.style.maxHeight = P.height + 'px';      // vedľa panela je okno vždy v jeho výške, aby nezakrylo lišty dole
+    okno.style.left = medze(P ? P.left - K.left - okno.offsetWidth - OKRAJ : r.left - K.left, OKRAJ, K.width - okno.offsetWidth - OKRAJ); okno.style.top = P ? medze(r.top - K.top - OKRAJ, P.top - K.top, P.bottom - K.top - okno.offsetHeight) : medze(r.bottom - K.top + 4, OKRAJ, K.height - okno.offsetHeight - OKRAJ);
     document.addEventListener('pointerdown', mimo, true); document.addEventListener('keydown', esc, true);
   });
 }

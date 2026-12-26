@@ -32,9 +32,9 @@ const ix = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 if (!/Content-Security-Policy" content="default-src 'none'; script-src 'self';/.test(ix)) { chyb++; console.log('✗ index.html: chýba prísna CSP'); }
 if (/<script(?![^>]*\bsrc=)/.test(ix)) { chyb++; console.log('✗ index.html: vložený skript (len súbory)'); }
 // 8. štýly: každá { má svoju } (21. 12.: neuzavreté pravidlo potichu vyradilo všetko pod ním)
-{ const css = path.join(ROOT, 'app/spolocne/styl.css'), t = readFileSync(css, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''); let d = 0;
-  for (const c of t) { if (c === '{') d++; else if (c === '}' && --d < 0) break; }
-  if (d !== 0) zle(css, 'nespárované zátvorky { } – štýly pod chybou sa nepoužijú'); }
+{ const styly = d => readdirSync(d).flatMap(n => { const p = path.join(d, n); return statSync(p).isDirectory() ? (n === 'vendor' ? [] : styly(p)) : n.endsWith('.css') ? [p] : []; });
+  for (const css of styly(path.join(ROOT, 'app'))) { let d = 0; for (const c of readFileSync(css, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')) { if (c === '{') d++; else if (c === '}' && --d < 0) break; }
+    if (d !== 0) zle(css, 'nespárované zátvorky { } – štýly pod chybou sa nepoužijú'); } }
 // 9. v texte appky nie sú názvy iných aplikácií a programov (21. 12. používateľ) – stráži reťazce, poznámky v kóde môžu
 { const CUDZIE = /\b(AutoCAD|Pamir|Chrome|Firefox|Safari|Excel|Windows|Microsoft|Google|Authenticator|Cadcon|SCIA|OneDrive|Revit|ArchiCAD|Dietrich)|\b(Edge|Word)\b/i;      // aj skloňované (AutoCADe, Pamiru)
   for (const f of F) { const r = rel(f); if (!r.startsWith('app/') || r.startsWith('app/vendor/')) continue;

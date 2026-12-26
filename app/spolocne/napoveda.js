@@ -24,8 +24,8 @@ export function napoveda() {
   function pusti() { clearTimeout(casovac); sleduj.disconnect(); if (prvok && !titul(prvok)) dajTitul(prvok, text); prvok = null; if (!box.hidden) { box.hidden = true; skryta = performance.now(); } }
   function ukaz() {
     const {nazov, klaves, kroky} = rozober(text); vymen(box, h('b', {}, nazov, klaves ? h('kbd', {}, klaves) : null), ...kroky.map(k => h('span', {}, ...sKlavesami(k)))); box.hidden = false;
-    const r = prvok.getBoundingClientRect(), W = box.offsetWidth, H = box.offsetHeight, lavy = r.left < 70 && r.width < 200, hore = r.top > innerHeight / 2;      // ľavá lišta: vedľa, spodok okna: nad, inak pod
-    const px = lavy ? r.right + MEDZERA : r.left + r.width / 2 - W / 2, py = lavy ? r.top + r.height / 2 - H / 2 : hore ? r.top - H - MEDZERA : r.bottom + MEDZERA;
+    const r = prvok.getBoundingClientRect(), W = box.offsetWidth, H = box.offsetHeight, lavy = r.left < 70 && r.width < 200, pravy = r.right > innerWidth - 70 && r.width < 60 && r.top > 60, hore = r.top > innerHeight / 2;      // ľavý a pravý okraj: vedľa, spodok okna: nad, inak pod
+    const px = lavy ? r.right + MEDZERA : pravy ? r.left - W - MEDZERA : r.left + r.width / 2 - W / 2, py = lavy || pravy ? r.top + r.height / 2 - H / 2 : hore ? r.top - H - MEDZERA : r.bottom + MEDZERA;
     box.style.left = Math.round(Math.max(OKRAJ, Math.min(innerWidth - W - OKRAJ, px))) + 'px'; box.style.top = Math.round(Math.max(OKRAJ, Math.min(innerHeight - H - OKRAJ, py))) + 'px';
   }
   function naBod(drzi = false) {

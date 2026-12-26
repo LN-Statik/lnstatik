@@ -14,7 +14,7 @@ const des = (v, d = 2) => v == null ? '' : String(+v.toFixed(d)).replace('.', ',
 export function projektKarta({stav: S, skladba = null}) {
   let karta = skladba ? 'skladby' : 'stavba';
   const taby = h('div', {trieda: 'sp-karty'}), obsah = h('div', {trieda: 'pk'}), nadpis = h('h1', {});
-  const prvok = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav sp-nav'}, taby), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
+  const prvok = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav'}, taby), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
   const Z = () => platneZadanie(S.p.model.zadanie);
   const zmen = fn => S.zmen(M => { const z = platneZadanie(M.zadanie); fn(z); M.zadanie = z; });
 

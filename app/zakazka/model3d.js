@@ -61,6 +61,7 @@ export function model3d(SC, S, Z, SP = null) {
     nad(id, spoj = null) { const L = id == null ? [] : [].concat(id), k = JSON.stringify([L, spoj]); if (k === klucNad) return; klucNad = k; nad = new Set(L); nahlad = spoj; prestav(); },      // prvky pod kurzorom (svetlejší obrys); spoj = značka, ktorá by sa položila
     docasne(prvky, ids = [], typy = null, ponuka = false) { if (!prvky && !docasneP || ponuka && bledo && prvky === docasneP) return; vypocet = null; docasneP = prvky; bledo = ponuka; docasneT = prvky && typy; zvyrazni = new Set(prvky ? ids : []); prestav(); },
     obal: ids => { if (!ids) return obal.clone(); const o = new THREE.Box3(), je = new Set(ids); skupina.children.forEach(q => { if (q.isMesh && je.has(q.userData.id)) o.expandByObject(q); }); return o.isEmpty() ? obal.clone() : o; },
+    vzhlad() { tvary.zrus(); KOPIE.clear(); prestav(); },      // farby kresby sa zmenili (farbyPlochy.js) – vyrobiť znova
     zrus() { tvary.zrus(); skupina.removeFromParent(); },
   };
 }

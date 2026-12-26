@@ -1,9 +1,10 @@
 // Vzhľad prvkov v 3D a 2D – hodnoty zmerané v starej appke (21. 12. používateľ: „nie takto vyzerali steny a pomúrnice… nemalo to textúru“):
 //   stena = sivá priesvitná (#6B737D, 0,32) so svetlými hranami (#A9B0B8), pomúrnica = plná sivohnedá (#9C948A), strecha len naznačená, väzníky plné drevo.
 // 2D (pôdorys) bez svetla, presné farby starého pôdorysu: stena = svetlá priesvitná výplň s obrysom #667480, pomúrnica = svetlosivá #A1A19F.
-// Hrany prvkov vždy ostré (plochy bez zdieľaných bodov, čiary hrán nad plochou). Vlastník: tento súbor; zvonka VZHLAD['3d' | '2d' | 'papier' | 'papierFarba'] = {MAT, HRANA}, PX_NA_PAPIERI.
+// Hrany prvkov vždy ostré (plochy bez zdieľaných bodov, čiary hrán nad plochou). Vlastník: tento súbor; zvonka VZHLAD['3d' | '2d' | 'papier' | 'papierFarba'] = {MAT, HRANA}, NAVRH {ciara, hore, cely} (čiary pri kreslení), ZNACKY, UCHOP, POMER, PX_NA_PAPIERI.
 import * as THREE from '../vendor/three.module.min.js';
 import {farbaCiary} from './ciary.js';
+import {preSvetlu} from './farbyPlochy.js';
 
 const odsad = {polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1};      // plochy kúsok dozadu – čiary hrán sa nebijú s plochou
 const odsadSteny = {...odsad, polygonOffsetFactor: 2, polygonOffsetUnits: 7};      // priesvitná stena a strop ešte o kúsok ďalej: kde majú spoločné líce s plným telesom vnútri (veniec, preklad), vidno vždy to plné a nepreblikáva (23. 12. používateľ: „veniec troška preblikáva“)
@@ -82,6 +83,12 @@ const VSETKO = {'3d': {MAT, HRANA}, '2d': {MAT: MAT2, HRANA: HRANA2}, papier: pa
 for (const {HRANA: H} of Object.values(VSETKO)) PORADIE_HRAN.forEach((K, i) => K.forEach(k => { if (i && !H[k].polygonOffset) Object.assign(H[k], {polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -KROK_HRAN * i}); }));
 export const VZHLAD = VSETKO;
 
+// svetlý vzhľad: obrysy, ktoré by na svetlej ploche zanikli, sú tmavšie
+for (const [m, f] of [[HRANA.stena, 0x5E6871], [HRANA.otvor, 0x5E6A78], [HRANA.vyber, 0x46525F], [HRANA.nad, 0x2B62C4], [HRANA.nadDreva, 0x6B4A1E], [HRANA.ponuka, 0x8A6A35], [HRANA2.murik, 0x7A8086], [HRANA2.zaklad, 0x6B737B], [MAT.ponuka, 0xB08F5A], [MAT.vyberOtvoru, 0x5B87C4], [MAT.otvorStropu, 0x7F8B99], [MAT2.stena, 0x6F87A3]]) preSvetlu(m, f);
+
+// čiary pri kreslení: návrh, návrh cez ostatné prvky (prút pod krokvami v pôdoryse) a celý kus krovu pod kurzorom ešte pred klikom
+export const NAVRH = {ciara: farbaCiary({color: 0xE6E8EB}), hore: farbaCiary({color: 0xE6E8EB, depthTest: false, transparent: true}), cely: farbaCiary({color: 0xE6E8EB, transparent: true, opacity: 0.5, depthTest: false})}; for (const m of Object.values(NAVRH)) preSvetlu(m, 0x17191C);
+
 // Úchopy (21. 12. používateľ: variant 2 – malý dutý krúžok, tenký obrys (21. 12. o kúsok menší); pod kurzorom väčší s bielym obrysom; farba „Sivé jemné“) a čiara líca vybratej steny (bordová)
 export const POMER = Math.min(devicePixelRatio || 1, 2);      // hustota pixelov plátna (scena.js) aj bodov
 const BOD = 14;      // bod úchopu v px obrazovky
@@ -96,7 +103,7 @@ function znacka(kresli) {
   const n = BOD * POMER * 4, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), k = n / BOD;
   g.strokeStyle = '#F2D46B'; g.lineWidth = 1.4 * k; g.lineJoin = 'round'; g.beginPath(); kresli(g, n / 2, 5 * k); g.stroke();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.PointsMaterial({map: t, size: BOD * POMER, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false});
+  return preSvetlu(new THREE.PointsMaterial({map: t, size: BOD * POMER, sizeAttenuation: false, transparent: true, depthTest: false, depthWrite: false, toneMapped: false}), 0xA88A50);
 }
 export const ZNACKY = {
   koncove: znacka((g, s, r) => g.rect(s - r, s - r, 2 * r, 2 * r)),      // koncový bod / roh = štvorec

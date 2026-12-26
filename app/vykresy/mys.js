@@ -66,7 +66,7 @@ export function mys(A, pisanie, CH) {
       const [px, py] = A.px(ev); if (tah) return poloz(); const w = vZasahu(A, px, py);      // úchop v ruke: ďalší klik ho položí
       if (obsahId) { const v = A.vrstva(obsahId); if (w && v && vRame(A.zPx(px, py), v.ram)) { const id = obsahId, G = A.G(A.prvok(id)); return zacni(px, py, d => l => posunObsah(l.prvky.find(p => p.id === id), d, G), {svetlo: id, lenTahom: true}); } this.koniecObsahu(); }
       const u = najblizsi(uchopyPohladu(), px, py); if (u) return tahajUchop(u, px, py); const g = najblizsi(uchopyPrvku(), px, py); if (g) return tahajKresbu(g, px, py);
-      const cas = performance.now(); klik = {id: w && w.id, cas, pred: klik};
+      klik = {id: w && w.id, pred: klik};
       if (!w) { if (!ev.shiftKey) A.vyber([]); okno = {od: [px, py], po: null}; return; }
       const V = A.vybrate(); if (ev.shiftKey) { A.vyber(V.includes(w.id) ? V.filter(i => i !== w.id) : [...V.filter(i => i !== 'peciatka'), w.id]); return; } if (!V.includes(w.id)) A.vyber([w.id]); if (w.id !== 'peciatka') { tahajVybrane(px, py); if (tah) tah.lenTahom = true; }
     },

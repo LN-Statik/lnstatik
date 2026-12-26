@@ -3,9 +3,9 @@
 //   Sieť sú len jemné bodky, všetky rovnaké („tá sieť vyzerá ako v starom cade“, „nedaj niektoré viac vysvietené.. vyzerá to ako na letisku“). Krok je v celom obraze jeden: 1 m, z diaľky 10 alebo 100 m; ďalej bodky plynulo zmiznú.
 //   0, 0, 0 sú tri jednoduché ostré čiary X, Y, Z ako čiarka nad 3D („toto do stratena nedávaj“, „jednoduchá pekná ostrá.. toto chcem aj pre 0;0;0“). Na obrazovke sú vždy rovnako veľké.
 //   Kreslí sa ako pozadie za všetkým: model nikdy nezakryje – ani základy pod zemou, ani pohľad zospodu.
-// Vlastník: tento súbor; zvonka zem() → {objekt (do scény – scena.js, voľba zem), siet(on) – bodky vidno / nevidno, svetlo zeme ostáva, vzhlad('tmavy' | 'svetly')}.
+// Vlastník: tento súbor; zvonka zem() → {objekt (do scény – scena.js), siet(on) – bodky vidno / nevidno, svetlo zeme ostáva, vzhlad('tmavy' | 'svetly')}.
 import * as THREE from '../vendor/three.module.min.js';
-import {POMER} from '../zakazka/materialy.js';
+import {POMER} from './materialy.js';
 
 // dva vzhľady: odtiene (osi sú hlboké sýte farby – rubínová, smaragdová, zafírová; na svetlej tmavšie), o koľko sú rohy okna tmavšie a ako veľmi vidno bodky (0 – 1)
 const VZHLAD = {

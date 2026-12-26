@@ -16,7 +16,7 @@ function tvarSvg(q, obrazok) {
   const e = s('image', {preserveAspectRatio: 'none', 'data-obraz': q.obraz}); OBRAZY.set(e, q); umiestni(e, obrazok(q)); return e;
 }
 export function platno({obrazok}) {
-  const papier = s('rect', {class: 'vk-papier'}), tien = [3, 6, 10].map(d => s('rect', {class: 'vk-tien', rx: d * J / 5})), rohy = s('defs', {}), vrstvy = s('g', {class: 'vk-vrstvy'}), napoveda = s('text', {class: 'vk-napoveda', 'text-anchor': 'middle'}), list = s('g', {class: 'vk-list'}, ...tien, papier, vrstvy, napoveda), nahlad = s('g', {class: 'vk-nahlad'}), prvok = s('svg', {class: 'vk-obr'}, rohy, list, nahlad);
+  const papier = s('rect', {class: 'vk-papier'}), rohy = s('defs', {}), vrstvy = s('g', {class: 'vk-vrstvy'}), napoveda = s('text', {class: 'vk-napoveda', 'text-anchor': 'middle'}), list = s('g', {class: 'vk-list'}, papier, vrstvy, napoveda), nahlad = s('g', {class: 'vk-nahlad'}), prvok = s('svg', {class: 'vk-obr'}, rohy, list, nahlad);
   const G = new Map(); let H = 0, S = 0, stupen = null, posledne = new Map(), rozsvietene = null;      // G: id → {orezane (tvary), g, telo, vrch, orez}
   // hotový obrázok, inak posledný na svojom mieste (pri zmene mierky zväčšený s ňou)
   const obr = (id, q) => { const url = obrazok(q.obraz); if (url) posledne.set(id, {url, m: q.m, p: q.p, s: q.s, v: q.v}); const O = posledne.get(id); if (!O) return null; const k = O.m / q.m; return {url: O.url, p: O.p.map(x => x * k), s: O.s * k, v: O.v * k}; };
@@ -29,7 +29,7 @@ export function platno({obrazok}) {
   }
   return {
     prvok, nahlad,
-    kresli(L, l) { H = l.v; S = l.s; for (const [e, d] of [[papier, 0], ...tien.map((t, i) => [t, [3, 6, 10][i]])]) for (const [k, v] of Object.entries({x: -d * 0.5, y: -d * 0.2, width: l.s + d, height: l.v + d})) e.setAttribute(k, c(v)); const ids = new Set(L.map(v => v.id)); for (const [id, e] of G) if (!ids.has(id)) { e.g.remove(); if (e.klip) e.klip.remove(); G.delete(id); posledne.delete(id); }
+    kresli(L, l) { H = l.v; S = l.s; for (const [k, v] of Object.entries({x: 0, y: 0, width: l.s, height: l.v})) papier.setAttribute(k, c(v)); const ids = new Set(L.map(v => v.id)); for (const [id, e] of G) if (!ids.has(id)) { e.g.remove(); if (e.klip) e.klip.remove(); G.delete(id); posledne.delete(id); }
       L.forEach((v, i) => { const g = vrstva(v); if (vrstvy.childNodes[i] !== g) vrstvy.insertBefore(g, vrstvy.childNodes[i] || null); }); },
     pohlad({k, x, y}) { list.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${(k / J).toFixed(5)})`); const n = Math.round(4 * Math.log2(k)); if (n !== stupen) { stupen = n; list.style.setProperty('--min', (CIARA_PX * J / k).toFixed(3)); } },
     obrazky() { for (const [id, e] of G) for (const i of e.g.querySelectorAll('image')) umiestni(i, obr(id, OBRAZY.get(i))); },

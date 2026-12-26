@@ -1,5 +1,5 @@
 // Riadky panelov (pravý panel, okno Rez): číslo, dvojica čísel, prepínač, nadpis časti – jeden vzhľad a jedno správanie všade.
-// Vlastník: tento súbor; zvonka mmT, pole, poleTextu, dvojica, seg, lica(meno?) (voľby os / ľavý / pravý s ikonami), cast, nadpis, tlacidlo(text, data-atribút, onclick), mriezkaBodu(akt, vyber(bod)) a riadokBodu(voľby, daj(fn)) (bod vloženia stĺpa a pätky), rozdelenie(rozdel(mm od začiatku | null = v strede)) → riadok „Rozdeliť v“, hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
+// Vlastník: tento súbor; zvonka mmT, pole, poleTextu, dvojica, seg (popis '' = bez popisu), lica(meno?) (voľby os / ľavý / pravý s ikonami), cast, nadpis, tlacidlo(text, data-atribút, onclick), mriezkaBodu(akt, vyber(bod)) a riadokBodu(voľby, daj(fn)) (bod vloženia stĺpa a pätky), rozdelenie(rozdel(mm od začiatku | null = v strede)) → riadok „Rozdeliť v“, hodnota(názov, hodnota), prepinac(názov, zapnuté, zmen), spolocne(L, f) → spoločná hodnota alebo null (rôzne), dalsie(kľúč, riadky) → zriedkavé riadky schované za odkaz „Ďalšie nastavenia“.
 import {h, s} from '../spolocne/ui.js';
 import {BODY, STRED} from '../model/bodVlozenia.js';
 
@@ -22,7 +22,7 @@ export const dvojica = (popis, polia) => h('div', {trieda: 'rp-r'}, h('span', {}
   i.addEventListener('keydown', ev => { if (ev.key === 'Enter') i.blur(); if (ev.key === 'Escape') { i.value = mmT(hodnota); i.blur(); } ev.stopPropagation(); });
   i.addEventListener('change', () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t && prazdne) return ulozit(null); const v = +t; if (Number.isFinite(v) && v >= min && v <= max) ulozit(v); else i.value = mmT(hodnota); });
   return j ? [h('i', {}, '×'), i] : [i]; })));
-export const seg = (popis, hodnota, moz, ulozit, znak = 'data-ref') => h('div', {trieda: 'rp-r rp-segr' + (typeof moz[0][1] === 'string' ? '' : ' rp-refr')}, h('span', {}, popis), h('div', {trieda: 'rp-seg'}, moz.map(([k, n, nazov]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', [znak]: k, title: nazov || null, 'aria-label': nazov || null, onclick: () => ulozit(k)}, n))));
+export const seg = (popis, hodnota, moz, ulozit, znak = 'data-ref') => h('div', {trieda: 'rp-r rp-segr' + (typeof moz[0][1] === 'string' ? '' : ' rp-refr')}, popis ? h('span', {}, popis) : null, h('div', {trieda: 'rp-seg'}, moz.map(([k, n, nazov]) => h('button', {type: 'button', trieda: hodnota === k ? 'on' : '', [znak]: k, title: nazov || null, 'aria-label': nazov || null, onclick: () => ulozit(k)}, n))));
 // rozdelenie kusa: vzdialenosť od začiatku (prázdne = v strede) a tlačidlo
 export function rozdelenie(rozdel) {
   const i = h('input', {value: '', inputmode: 'numeric', placeholder: 'v strede', 'aria-label': 'rozdeliť vo vzdialenosti'}), potvrd = () => { const t = i.value.trim().replace(',', '.').replace(/\s/g, ''); if (!t) rozdel(null); else if (+t > 0) rozdel(+t); else i.value = ''; }; i.addEventListener('keydown', ev => { if (ev.key === 'Enter') potvrd(); ev.stopPropagation(); });

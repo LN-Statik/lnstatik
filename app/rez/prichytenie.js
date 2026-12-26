@@ -25,7 +25,7 @@ export function cieleRezu(x) {
   osi.forEach(([A, B]) => { hrany.push([A, B, 0, false, 0]); bod(stred(A, B), 'stredy'); bod(A, 'koncove', 0); bod(B, 'koncove', 0); [A, B, stred(A, B)].forEach(vodiaci); });
   for (const [, B] of ukosy(x)) for (const P of B) { bod(P, 'koncove', 0); vodiaci(P); }
   const zac = hrany.length; for (const d of x.dreva) d.B.forEach((P, i) => { const Q = d.B[(i + 1) % d.B.length]; if (Math.hypot(Q[0] - P[0], Q[1] - P[1]) > 1) usecka(P, Q); });
-  for (const o of t.stenyPod) { const w0 = o.w0 == null ? o.s0 : o.w0, w1 = o.w1 == null ? o.s1 : o.w1; usecka([o.s0, o.z], [o.s1, o.z]); usecka([w0, o.zs], [w1, o.zs]); [[o.s0, o.z], [o.s1, o.z], [(o.s0 + o.s1) / 2, o.z], [w0, o.zs], [w1, o.zs]].forEach(vodiaci); if (o.z > o.zs) for (const w of [w0, w1]) bod([w, o.z], 'priesecnik'); }      // kraj steny vo výške vrchu pomúrnice (22. 12. používateľ)
+  for (const o of t.stenyPod || []) { const w0 = o.w0 == null ? o.s0 : o.w0, w1 = o.w1 == null ? o.s1 : o.w1; usecka([o.s0, o.z], [o.s1, o.z]); usecka([w0, o.zs], [w1, o.zs]); [[o.s0, o.z], [o.s1, o.z], [(o.s0 + o.s1) / 2, o.z], [w0, o.zs], [w1, o.zs]].forEach(vodiaci); if (o.z > o.zs) for (const w of [w0, w1]) bod([w, o.z], 'priesecnik'); }      // kraj steny vo výške vrchu pomúrnice (22. 12. používateľ)
   for (const q of prerezane(x)) q.B.forEach((P, i) => { usecka(P, q.B[(i + 1) % q.B.length]); vodiaci(P); });      // krokva nad pásom, nosný väzník, väznica… (24. 12. používateľ: „všade, kde sa to dá využiť, to chcem mať“)
   for (const O of osi) for (const H of hrany.slice(zac)) { const X = prienik([...O, 0], H); if (X) bod(X, 'priesecnik'); }      // os prúta × hrana pásu
   return {body, hrany, kruhy: [], zvisle};

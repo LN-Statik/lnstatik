@@ -12,17 +12,23 @@ app/
     api.js                  spojenie so serverom, token relácie (len v tejto karte), volaj() pre ostatných
     zariadenie.js           kľúč zariadenia (ECDSA P-256, nevytiahnuteľný, v IndexedDB), podpis výzvy
     obrazovka.js            prihlasovacie kroky: meno+heslo → overovacia appka / kód / čakanie na schválenie; zmena hesla
-  priestor/                 NOVÉ PROSTREDIE od nuly (25. 12., app.lnstatik.sk/test, bez prihlásenia): pridáva sa len to, čo používateľ povie
-    priestor.js             vstup: tá istá scéna ako v appke s vlastnou zemou, okolo nej časti obrazovky · zem.js matná zem s jemnou sieťou 1 / 10 / 100 m · volba.js čo je zvolené (jediný vlastník, ostatné sa len prekreslia) · nastroje.js nástroje, druhy a rozmery (údaje) · horna.js horná lišta s príkazom · podlazia.js podlažia vľavo hore pod znakom · kruh.js kruh vľavo dole a stĺpec nástrojov · kresba.js 2D kreslenie a úpravy úplne dole · lista.js lišta zvoleného nástroja nad ním · koliesko.js výber rozmeru · panely.js pravý okraj a vysúvacie panely · pohlady.js prepínanie 3D / 2D / Report · ikony.js všetky ikony · obrazky.js obrázky čiar a šráf · priestor.css vzhľad
+  obal/                     ── OBAL okolo plochy (25. 12.): lišty, kruh, panely. Nič o stavbe nevie – spýta sa V (zakazka/volba.js), čo má ukázať, a klik mu odovzdá; rovnaký v 3D, 2D, reze, detaile, reporte aj na /test
+    obal.js                 poskladá časti a povie, kam patria · sleduj.js prekreslenie len pri zmene, tlačidlo lišty · volne.js koľko plochy lišty a panely zakrývajú (celý pohľad v reze, detaile a reporte) · obal.css ich vzhľad
+    horna.js                horná lišta: znak LN s ponukou, ikony, príkaz presne v strede · karta.js podlažia (v reporte listy) pod znakom LN, + a rozbalenie na panel · kruh.js Základy, Stavba, Strecha, Spoje a stĺpec nástrojov nad ním
+    lista.js                lišta zvoleného nástroja: materiál, druh, rozmer (koliesko.js), za čo sa drží, pomôcky · spodna.js 2D kreslenie a úpravy, vždy na tých istých miestach · kraj.js pravý okraj: späť, dopredu, nastavenia, kontrola, len podlažie, celý dom · pohlady.js 3D, 2D, Report
+    panely.js               ľavý a pravý vysúvací panel, vždy rovnako veľké · ikony.js všetky ikony obalu a nástrojov (jedna sada, farbu dáva miesto)
+  priestor/                 SKÚŠOBNÁ STRÁNKA app.lnstatik.sk/test (25. 12., bez prihlásenia): ten istý obal a scéna, nič sa nestavia · priestor.js vstup · volba.js čo je zvolené · nastroje.js vymyslené druhy a rozmery · priestor.css
   vykresy/                  VÝKRESY = tretí priestor vedľa 2D a 3D (listy papiera, PDF); rozhodnutia a zdroje: VYKRESY.md; načíta sa až pri otvorení
     vykresy.js              list, pohľad na papier, výber, prekreslenie · platno.js papier ako SVG · mys.js výber a ťahanie · kresli.js nástroje · chytanie.js prichytenie · akcie.js zmeny listu
     upravyListu.js          úpravy na liste (posun, kópia, zrkadlenie, otočenie, predĺženie, odsadenie) – výpočty spoločné s plochou
-    lista.js                dolná lišta a ponuky · listy.js čipy listov · bok.js pravý panel · riadky.js jeho riadky navyše · pisanie.js písanie priamo na liste · obraz3d.js 3D pohľad ako obrázok · uloz.js PDF do súboru, logo · pripravene.js list spočítaný a nakreslený dopredu
+    lista.js                čo má obal ukázať, kým je otvorený report (čo vložiť, dole kreslenie, vpravo PDF) · ponuky.js ponuky pri ikonách (pôdorys, prvok, tabuľka, PDF) · listy.js panel Listy: názvy, poradie, kópia · bok.js pravý panel · riadky.js jeho riadky navyše · pisanie.js písanie priamo na liste · obraz3d.js 3D pohľad ako obrázok · uloz.js PDF do súboru, logo · pripravene.js list spočítaný a nakreslený dopredu
     straz.js                stráž „výkres = 3D“: každý pohľad sa porovná s modelom, nesúlad sa ukáže hneď
   zakazka/                  obrazovka zákazky (#/zakazka/<číslo>)
-    zakazka.js              spája časti; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
+    zakazka.js              spája časti: obal, scénu, kreslenie, rez, report a okná; otvorí súbor projektu, späť / dopredu (Ctrl+Z / Y), ukladanie po zmene (0,4 s)
+    volba.js                čo je zvolené a čo má obal ukázať (V): časť kruhu, podlažia, nástroje, lišta, panely, príkaz; rez, detail a report sem dajú svoj priestor · volbyNastroja.js lišta nástroja: materiál → druh → rozmer → poloha · pomocky.js chytanie, rovno, po uhloch, vodiace čiary
+    domov.js                panely obalu: domov.js projekt, zadanie, skladby, spoje · oznamenia.js čo čaká na schválenie a čo je zle · prehlad.js čo je nakreslené · poznamky.js poznámky uložené v projekte · stavbaPanel.js Podlažia · Prvky · Hladiny · kontrolaPanel.js kolízie a chyby, oprava jedným klikom
     zobrazenie.js           čo plocha ukazuje a čo sa dá vybrať: druhy (skryť, zamknúť, len tento), len podlažie, aktívne podlažie a hladina
-    materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany
+    materialy.js            vzhľad prvkov ako v starej appke: priesvitná sivá stena, plná sivohnedá pomúrnica, priesvitná strecha, ostré hrany · farbyPlochy.js farby plochy v tmavom a svetlom vzhľade · zem.js sieť bodiek a os v 0, 0, 0
     povrchy.js              povrch dreva, betónu, OSB, peny a ocele počítaný v grafickej karte · textury.js bohatý vzhľad materiálov (druhá sada, chystá sa popri práci; obrázky v app/textury/ kreslí tools/textury.mjs)
     model3d.js              skladá scénu z modelu: čo a v akej farbe sa ukáže (výber, zvýraznenie, kolízie, náhľad); kreslia murivo3d.js steny a pomúrnice · krov3d.js drevo krovu a značky · stena3d.js drevené steny, okná, dvere · strop3d.js · strecha3d.js strešné roviny · kresba3d.js
     tvary.js                sklad hotových tvarov: čo sa nezmenilo, ostane v grafickej karte (rýchle prekreslenie)
@@ -37,7 +43,7 @@ app/
     obrazokOdkvapu.js       skutočný rez okrajom strechy v paneli (krokva, HP, SP)
     uchopyStrechy.js        úchopy strechy: roh, hrana, zlúčenie rohov, pridanie bodu
     prichytenie.js          body a hrany na prichytenie (rohy, stredy, na čiaru) všetkých viditeľných prvkov vo svojej výške, aj pomúrnica · hranyPriKurzore.js všetko, čo pri kurzore vidno: rohy a hrany kusov a miesta, kde sa dva kusy krížia (tvary dáva model/hranyKusov.js)
-    nastaveniaPomocok.js    okno nastavení pomôcok (pravé tlačidlo na prichytení / orte / uhle): druhy prichytenia, vodiace čiary
+    nastaveniaPomocok.js    okno nad pomôckami (pravé tlačidlo alebo podržanie prsta): na čo sa kurzor chytá a krok uhla
     projektKarta.js         karta Projekt: Stavba · Sneh · Vietor · Stále / Premenné zaťaženia · Skladby
     skladbyKarta.js         skladby na karte Projekt: zoznam, úprava vrstiev, poradie ťahaním
     ponukaSkladieb.js       ponuka skladieb s obrázkami (projekt, pripravené, uložené v počítači), tlačidlo so skladbou v paneli prvku
@@ -46,7 +52,7 @@ app/
     doskyPanel.js           riadky panela pre dosky: strany, formát, kladenie, sponky (stena, väzník, nástroj, vrstva skladby)
     diagnostika.js          diagnostika (voľba v Umiestneniach): posledných 200 krokov + projekt do <číslo>-stav.json, zápis po zmene, chyba hneď
     kreslenieKrovu.js       väzník, priečna väzba, väznica: čiara + rad po kurzor (náhľad aj výsledok), chytenie úzkeho dreva v pôdoryse · celyKus.js celý kus z jedného miesta nad strechou (tenká čiara pod kurzorom, dva kliky) · zaciatokKrovu.js vzdialenosti pri prvom bode na odkvape (najprv od najbližšieho suseda, od rohu posledná) a rovnomerné miesta medzi susedmi · klavesyPloche.js klávesy patria ploche, keď sa myš vráti z panela
-    pasPonuky.js            pás nad dolnou lištou s ponukou spojov
+    pasPonuky.js            pás s ponukou spojov nad lištami
     pamatKrovu.js           rozmery a rozostupy krovu ako naposledy (tlačidlo v paneli)
     pravyKrov.js            pravý panel krovu: rad, typ (spoločný pre všetky kusy), odpojenie, rozostup, osadenie strechy, dosadnutie väznice
     pravyKlasika.js         riadky klasického krovu: časti väzby, hrebeň a koniec krokvy, rad s plnými väzbami, konce väznice
@@ -64,28 +70,24 @@ app/
     uchopyKresby.js         úchopy kresby: vrchol, stred úseku, stred a polomer kruhu
     ciary.js                všetky čiary na ploche (hrúbka v px, hladké) – materiál a objekty
     text3d.js               text na ploche (textúra z plátna ostrá pri každom priblížení); písmo v app/spolocne/pismo.js
-    lavy.js                 ľavá lišta: režimy Model / Spoje, čipy podlaží alebo použité značky spojov; karty Prvky · Podlažia · Hladiny
-    zoznamPrvkov.js         karta Prvky: celý dom zhora nadol, výber druhu, skupiny aj úrovne · urovneKarta.js karta Podlažia · ovladacRiadku.js ukázať · len tento · zamknúť
+    zoznamPrvkov.js         karta Prvky: celý dom zhora nadol, výber druhu, skupiny aj úrovne · urovneKarta.js karta Podlažia: názov, výšky, kópia, poradie · hladinyKarta.js karta Hladiny · ovladacRiadku.js ukázať · len tento · zamknúť
     pravy.js                pravý panel: nastavenia nástroja alebo vybratých prvkov
     pravyMurivo.js          panel murovanej steny: materiál, rady, veniec, preklady, základ
     beton3d.js              betón, preklady, základy a murované stropy na ploche · oblastKurzora.js uzavretá plocha pod kurzorom (šrafa)
-    lista.js                horná lišta (logo, číslo → zákazky, 2D/3D, panely Projekt … Tlač, späť/dopredu zatiaľ vypnuté)
     panel.js                okno nad plochou (panely aj Správca projektu): stmavenie, okno v strede, hlavička, ×, Esc, klik mimo
     spravca.js              Správca projektu: Projekt (údaje + nový projekt) · Otvoriť · Import · Umiestnenia · Licencie (len správca); bez projektu sa nedá zavrieť; verzia
     otvorit.js              karty Otvoriť (projekty .lns), Import (zákazka → .lns) a Umiestnenia (priečinky v PC)
-    dolna.js                dolná lišta (jeden panel, pevná šírka): Výber · Stavba / Kresba / Úpravy · nástroje otvorenej úrovne · rýchle voľby · pomôcky a pohľad
-    rychleVolby.js          rýchle voľby v lište: bežné druhy ako ikony (hviezdička), rozmer a poloha toho, čo sa kreslí · druhyNastrojov.js čo sa pri ktorom nástroji ponúka
+    druhyNastrojov.js       čo sa pri ktorom nástroji ponúka: druhy, rozmery, polohy (údaje)
     kolieskoVolieb.js       Shift + koliesko = poloha (líce, bod vloženia), Ctrl + koliesko = ďalší rozmer
     stredMedzi.js           stred medzi dvoma prvkami pri kreslení a ťahaní (plocha aj výkres)
-    vodiace.js              bod pri kurzore pri kreslení a ťahaní: prichytenie, pevný smer (orto, uhol, kolmica, os úchopu), Shift a Ctrl, vodiace čiary – plocha, výkres aj rez · prichytenieKrovu.js záchytné body krovu (obrys domu, strecha, nakreslený krov) s poradím dôležitosti · pomockyLista.js tlačidlo pomôcok v lište
-    nastroje.js             zoznam nástrojov: Stavba podľa úrovne (Základy, podlažie, Strecha), Kresba, Úpravy – pre dolnú lištu aj príkazové pole
-    prikaz.js               príkazové pole hore na ploche (napíš nástroj, Enter)
+    vodiace.js              bod pri kurzore pri kreslení a ťahaní: prichytenie, pevný smer (orto, uhol, kolmica, os úchopu), Shift a Ctrl, vodiace čiary – plocha, výkres aj rez · prichytenieKrovu.js záchytné body krovu (obrys domu, strecha, nakreslený krov) s poradím dôležitosti
+    nastroje.js             zoznam nástrojov po častiach (Základy, podlažie, Strecha, Kresba, Úpravy) v poradí, ako sa stavia – pre stĺpec, spodnú lištu aj príkaz
     koliesko.js             rozlíšenie kolieska myši a touchpadu (posun dvoma prstami / roztiahnutie prstov)
     prsty.js                pohľad prstami na tablete: jeden otáča, dva posúvajú, približujú a krútia; pero = ľavé tlačidlo myši, dlaň sa neráta (zapína voľba dotyk v scena.js, zatiaľ len nové prostredie)
     scena.js                pracovná plocha – jedna scéna (Z hore, m), pohľad 3D (otáčanie) a 2D (zhora); kreslí sa len pri zmene; klik, bod na rovine, zásah
     medze.js                rozumné medze pohľadu (model sa nedá odsunúť ani oddialiť preč) – scéna aj rez
     okolie.js               ako ďaleko je najbližší prvok v okolí kurzora (približovanie)
-    kontrolaOkno.js         okno kontroly modelu: kolízie a chyby po sekciách, oprava jedným klikom, hranice · chyby.js zber nálezov · strazca.js nová chyba hneď pri kreslení
+    chyby.js                zber nálezov kontroly (kolízie a chyby po sekciách) · strazca.js nová chyba hneď pri kreslení
   detail/                   okno detailu cez celú plochu: detail.js pohľad, myš, klávesy a uloženie (spoločné) · stenovy.js roh a styk drevených stien s kresba.js (pôdorys s doskami a kótami) a panely.js · otvorovy.js orámovanie okna a dverí s kresbaOtvoru.js (pohľad na stenu) a panelyOtvoru.js · riadky.js riadky panelov spoločné pre všetky
   rez/                      rez väzby = vlastný priestor cez plochu (dvojklik na väzník, väzbu, väznicu, drevenú stenu)
     stena.js                pohľad na drevenú stenu: rám s kótami a číslami kusov, úpravy stĺpikov a otvorov · stenaBok.js jeho nastavenia vpravo
@@ -96,7 +98,7 @@ app/
     sumernost.js            os súmernosti: každá zmena aj na druhej strane (väzník aj priečna väzba)
     rez.js                  pohľad, nástroje (prút, zrkadliť, rovnomerné miesta, meranie), výber aj viacerých kusov · druhy.js úchopy a zmeny modelu · prichytenie.js · kresba.js · pudorys.js malý pôdorys
     presne.js               presné čísla pri bode v ruke (Tab) · kotaPis.js prepísanie kóty a sklonu klikom · mazanie.js Delete v reze
-    info.js                 ľavý panel rezu aj steny: len údaje a výpis kusov (klik ich vyberie) · bok.js pravý panel krovu: len nastavenia
+    info.js                 panel rezu a steny vpravo, časť Údaje: hodnoty a výpis kusov (klik ich vyberie) · bok.js časť Nastavenia nad ňou · rez.css vzhľad rezu, steny aj detailu
   prvky/                    obrazovka ďalších druhov prvkov a úprav (rozhranie v prvky.js): stlp.js · nosnik.js · komin.js · stresneOkno.js · prut.js · otvor.js okno a dvere · strop.js strop · usecka.js prvok medzi dvoma bodmi (voľný pás a veniec) · poKraji.js kreslenie po osi alebo po kraji · obdlznik.js body v strede a na bokoch (stĺp, pätka, komín, otvor v strope), otvor v strope, výlez; vymena.js = riadky výmeny v paneli komína a okna; premeny.js Posunúť, Kopírovať, Zrkadliť, Otočiť · poCiare.js Predĺžiť, Odsadiť, Rozdeliť · meranie.js
   model/                    ── MODEL (čisté výpočty v mm, bez kreslenia)
     rovina.js               rovinná geometria (priesečník, vypuklosť, orezanie polrovinou)
@@ -216,15 +218,13 @@ app/
     okno.js                 vyskakovacie okno s formulárom (Zrušiť, Esc, klik mimo, chyba ako veta) – jediné pre celú appku
     pisanka.js              políčko na písanie textu priamo v kresbe (plocha aj výkres)
     priecinok.js            priečinky v PC: Projekty a Projekty LNStatik (.lns) (pamätá IndexedDB), zákazky do hĺbky 3 + súbor .lns v nich
-    ikonyK.js               farebné ikony kreslenia (sada zo starej appky, ako dáta)
-    ikonyStavby.js          ikony nástrojov Stavba premietnuté z telies · ikonyTelesa.js tvary týchto ikon
     skratky.js              Skratky (nastavenia): pravé tlačidlo = Enter, pravé = posledný príkaz; pamätá tento počítač
     napoveda.js             nápoveda po ukázaní: text je v title („Názov – krok; krok“), jeden vlastník pre celú appku
     nacitanie.js            obrazovka načítavania po prihlásení (logo, pás priebehu, krok) – projekty sa ukážu až hotové
-    roh.js                  spoločné časti lišty: logo s menu (Odhlásiť sa), pravý roh (obnoviť, celá obrazovka, koliesko s ohlásením)
     ui.js                   h() – stavanie obrazovky len cez text (nikdy HTML z reťazca), ikony, QR ako SVG
     plynule.js              plynulé približovanie a posun pohľadu (plocha, rez, výkresy)
-    styl.css                jeden štýl pre všetko
+    vzhlad.js               tmavý / svetlý vzhľad (pamätá počítač) · vzhlad.css farby, rozmery a písmo pre celú appku – jediné miesto, kde sa dajú zmeniť
+    styl.css                spojí štýly častí (vzhlad, obal, zakazka/plocha.css, zakazka/panely.css, rez/rez.css, vykresy/vykresy.css) a má štýl prihlásenia, nastavení a okien
   spolocne/idb.js           trvalé úložisko v počítači (IndexedDB): priečinky, knižnica skladieb
   vendor/qrcode.js          qrcode-generator 1.4.4 (MIT) – QR pre overovaciu appku
   vendor/three.module.min.js knižnica three r170 (MIT) – 3D / 2D plocha zákazky
@@ -247,20 +247,20 @@ api/                        ── SERVER (Cloudflare Worker „lnstatik-jadro�
   test/drevodom.test.mjs    drevodom: výpočty (rám, rohy, otvory, strop, vrstvy, kontroly) a skúška v skúšobni; len výpočty = `vypocty` · detaily-steny.test.mjs vlastné detaily rohu a styku: hotový ako vlastný = ten istý rám, okno detailu, pamäť počítača · detaily-otvoru.test.mjs vlastné orámovanie okien a dverí: to isté a tisíce náhodných úprav (drevo cez drevo, drevo v otvore) · ramovanie.test.mjs druhy rohov, stykov a orámovania, nástroje prah, preklad, priečka · uprava-steny.test.mjs kusy steny v pohľade na ňu · panely-rezu.test.mjs údaje vľavo, nastavenia vpravo
   test/nametky.test.mjs     námetok a krokva sa orežú k tomu, na čom končia · krov-detaily.test.mjs detaily krovu zo skutočných striech (koniec vnútri domu, väzník v ceste, úžľabná, krokva pri úžľabí) · cisla-krovu.test.mjs vzdialenosti pri začiatku, klávesy ploche, otočenie koncom (2D aj 3D)
   test/kreslenie-krovu.test.mjs orto vždy rovno, stále záchytné body, úchopy po svojej osi, body v reze · krov-so-strechou.test.mjs úpravy strechy po nakreslení krovu (valba, L, sedlo; v appke ťahanie, hlásenie, krok späť) · vkladanie.test.mjs okná, dvere a začiatok steny: stred, úseky, číslo na obe strany · chytanie.test.mjs chytanie na hrany, rohy a kríženia všetkého v 2D aj 3D · rychle-kreslenie.test.mjs celý kus dvoma klikmi, poradie vzdialeností, rovnomerné miesta (valbove-konce.mjs, kridlo.mjs a ciste.mjs postavia krov pre testy)
-  test/lista.test.mjs       dolná lišta: poradie nástrojov, pevné miesta, rýchle voľby s hviezdičkou, koliesko so Shift a Ctrl
+  test/lista.test.mjs       obal: poradie nástrojov, pevné miesta, stredy, panely, podlažia, materiál a rozmer v lište, koliesko so Shift a Ctrl, poznámky · rozlozenie.test.mjs jedno rozloženie všade (3D, 2D, rez, stena, detail, report), okienka pri paneli, vzhľad, prehľad, tablet prstom
   test/rez-uzly.test.mjs    zárez, úkosy, krajný a celý prút, rovnomerné miesta, výber viacerých v reze · rez-uprava.test.mjs úpravy bodov, presné čísla, Delete v reze · mazanie.test.mjs Delete na ploche a výkrese
   test/telesa.test.mjs      každé drevo je uzavreté teleso s presným objemom (kontrola-telies.mjs – aj po každom kroku diagnostiky) · vykres-prepnutie.test.mjs výkres bez čakania, 3D pohľad sa nepohne · prekrytie-listu.mjs čo sa na liste prekrýva
   test/model.test.mjs       výpočty modelu · oplastenie.test.mjs dosky, sponky, rezný plán · murivo.test.mjs murovaný dom · stoji-na.test.mjs stena a stĺp bez dosky po základ (3D, výkaz, výkresy) · stuzenie.test.mjs latky stuženia · kresby.test.mjs čiary, šrafy, texty · popisy.test.mjs označenie prvkov a miesto popisov · skladby.test.mjs skladby · uprava-steny.test.mjs priečniky, diagonály a úprava steny v 3D · subor.test.mjs súbor .lns · vazniky.test.mjs väzníky · upravy.test.mjs úpravy, kontrola a rýchle kreslenie (aj v skúšobni) · rychle.test.mjs rýchlo = pomaly a 3D = 2D · spoje.test.mjs spoje (spoje-modely.mjs)
   test/diagnostika.test.mjs náhodné, opakovateľné ovládanie celej appky ([krokov] [semeno] [behov]); akcie diagnostika-akcie.mjs, vymyslené domy domy.mjs
-  test/priestor.test.mjs    nové prostredie na /test: bez prihlásenia a spojenia, sieť, os, ľavý pás, ovládanie myšou, prstami a perom
+  test/priestor.test.mjs    skúšobná stránka /test: bez prihlásenia a spojenia, sieť, os, obal na rôznych veľkostiach okna, ovládanie myšou, prstami a perom
   test/skusobna.mjs         celá obrazovka zákazky bez prihlásenia a servera (pre testy a snímky) · server.mjs lokálny server jadra
 tools/
   kontrola.mjs              stráži hranice jadra a bezpečnosť (pred nasadením 0 chýb)
   mena.mjs                  nedefinované a nepoužité mená, importy, ktoré v cieli nie sú (0 chýb)
   vplyv.mjs                 čo zmena súboru ovplyvní
-  predcitanie.mjs           zoznamy súborov, ktoré si prehliadač vypýta naraz: prihlásenie v index.html, nové prostredie v test/index.html, prostredie v app/predcitanie.js (po pridaní súboru spustiť znova) · textury.mjs nakreslí obrázky textúr
+  predcitanie.mjs           zoznamy súborov, ktoré si prehliadač vypýta naraz: prihlásenie v index.html, skúšobná stránka v test/index.html, prostredie v app/predcitanie.js (po pridaní súboru spustiť znova) · textury.mjs nakreslí obrázky textúr
   zmeny.mjs                 denník zmien ZMENY.md
-test/                       NOVÉ PROSTREDIE na app.lnstatik.sk/test (25. 12.): len vstupná stránka bez prihlásenia, kód je v app/priestor/ · sw.js vypne service worker po starej appke (jej kód je už len vo vetve stara-appka)
+test/                       skúšobná stránka app.lnstatik.sk/test: len vstupná stránka bez prihlásenia, kód je v app/priestor/ · sw.js vypne service worker po starej appke (jej kód je už len vo vetve stara-appka)
 server/                     STARÝ server (frozen) – drží databázu projektov a dennú zálohu; nová appka ho nevolá
 ```
 
@@ -280,7 +280,7 @@ app/spoje/
   diely.js                 prostriedky (uholníky, strmene, skrutky, kotvy…): názov a rozmery
   znacky.js                tvary značiek – jeden zdroj pre stĺpec, plochu aj výkres
   stav.js                  spoje na obrazovke: výsledok výpočtu, ponuka (bledé značky, Enter), položiť, vymeniť, zmeniť, zmazať
-  stlpec.js                ľavý stĺpec: knižnica, legenda, počty a kontrola v jednom · ikona.js značka ako obrázok
+  zoznam.js                ľavý panel Spoje: knižnica, legenda, počty a kontrola v jednom · rodiny.js rodiny detailov v stĺpci a ich značky v lište · ikona.js značka ako obrázok
   panel.js                 pravý panel spoja, značky v ruke, miesta bez spoja a nového detailu · novy.js skladanie nového detailu
   plocha.js                značky v pôdoryse a kovanie v 3D · tvaryKovania.js tvary kusov · ponuka.js pás „aj na rovnakých – Enter“
   okno.js                  okno Spoje (montáž): výpis, miesta bez spoja a čo nesedí

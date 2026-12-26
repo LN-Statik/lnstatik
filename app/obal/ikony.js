@@ -1,6 +1,6 @@
-// Ikony nového prostredia. Horná lišta: plné znaky ako na telefónoch, ktoré používateľ poslal (25. 12. „cieľ je vzhľad, čo boli na tých mobilných telefónoch“, „ikony môžeš vytvoriť lepšie“).
+// Ikony appky – jedna sada pre všetky obrazovky. Horná lišta: plné znaky ako na telefónoch, ktoré používateľ poslal (25. 12. „cieľ je vzhľad, čo boli na tých mobilných telefónoch“, „ikony môžeš vytvoriť lepšie“).
 //   Jedna sada: mriežka 22 × 22 = 22 px, rovné hrany (aj s obrysom 1 px) ležia na celých bodoch, aby boli ostré aj na monitore bez zväčšenia; znak je z dvoch plných kusov s rovnakou medzerou (strecha nad domom, srdce pod zvonom…), všade rovnaké zaoblenie; farbu dostane od miesta, kde je.
-// Vlastník: tento súbor; zvonka ikona(meno) – plné ikony hornej lišty, ikonaNastroja(meno, px?, x?, y?) – nástroje a časti kruhu, znak(meno) – pravý okraj, pomôcky a drobné znaky → prvok svg.
+// Vlastník: tento súbor; zvonka ikona(meno) – plné ikony hornej lišty, ikonaNastroja(meno, px?, x?, y?) – nástroje a časti kruhu, znak(meno, px?) – pravý okraj, pomôcky a drobné znaky → prvok svg.
 import {s} from '../spolocne/ui.js';
 
 const PLNE = {
@@ -15,8 +15,8 @@ const PLNE = {
 }, CIARY = {domov: 'M3.5 10.2 11 3.8l7.5 6.4', obrazovka: 'M4 9V4h5M13 4h5v5M18 13v5h-5M9 18H4v-5'};      // strecha je hrubá čiara, preto je nad stenami všade rovnaká medzera
 export const ikona = meno => s('svg', {viewBox: '0 0 22 22', 'aria-hidden': 'true'}, CIARY[meno] && s('path', {d: CIARY[meno], class: 'ciara'}), PLNE[meno] && s('path', {d: PLNE[meno]}));
 
-// Ikony nástrojov: len tenká čiara, bez výplní, čo najmenej ťahov (25. 12. 19:22 „čistý chaos“ o hustejších); mriežka 18 v poli 20, posun o 0,75 drží čiaru 1,5 px na celom bode.
-const DOSKA = 'M9 4l8 4-8 4-8-4zM1 8v4l8 4 8-4V8', STENA = 'M1 3h16v12H1zM1 9h16M7 3v6M11 9v6', POSUN = 'M9 1v16M1 9h16M6.5 3.5 9 1l2.5 2.5M6.5 14.5 9 17l2.5-2.5M3.5 6.5 1 9l2.5 2.5M14.5 6.5 17 9l-2.5 2.5';
+// Ikony nástrojov: len tenká čiara, bez výplní, čo najmenej ťahov (25. 12. 19:22 „čistý chaos“ o hustejších); mriežka 18 v poli 20, posun o 0,75 drží čiaru 1,5 px na celom bode. Dvojica = [okolie (slabé), to, čo sa kreslí].
+const DOSKA = 'M9 4l8 4-8 4-8-4zM1 8v4l8 4 8-4V8', STENA = 'M1 3h16v12H1zM1 9h16M7 3v6M11 9v6', STRIESKA = 'M1 13 9 3l8 10', RAM = 'M1 1h16v16H1z', POSUN = 'M9 1v16M1 9h16M6.5 3.5 9 1l2.5 2.5M6.5 14.5 9 17l2.5-2.5M3.5 6.5 1 9l2.5 2.5M14.5 6.5 17 9l-2.5 2.5';
 const NASTROJ = {
   zaklad: 'M6 1v9M12 1v9M1 10h16v6H1z',
   patka: 'M7 1v7M11 1v7M6 8h6l5 8H1z',
@@ -69,12 +69,20 @@ const NASTROJ = {
   predlz: 'M1 9h11M9 6l3 3-3 3M16 1v16',
   odsad: 'M1 17V1h16M7 17V7h10',
   rozdel: 'M1 9h5M12 9h5M11 3 7 15',
+  // rez väzby a pohľad na stenu
+  rezSP: [STRIESKA, 'M1 15h16'], rezHP: ['M1 15h16', STRIESKA], rezDiag: [STRIESKA + 'M1 15h16', 'M5 9l4 6 4-6'], rezKrokva: ['M5 10h8', 'M1 16 9 3l8 13'], rezKliestina: ['M1 16 9 3l8 13', 'M3 11h12'], rezPrut: ['M1 16 9 3l8 13', 'M9 6v10'],
+  rezStojka: ['M1 1h16M1 17h16M2 1v16M16 1v16', 'M9 1v16'], rezPrah: ['M2 2v13M9 2v13M16 2v13M1 2h16', 'M1 16h16'], rezPreklad: ['M1 1h16M3 7v10M15 7v10', 'M1 4h16v3H1z'], rezParapet: ['M3 1v16M15 1v16M7 11v6M11 11v6', 'M3 10h12'], rezPriecnik: ['M1 1h16M1 17h16M4 1v16M14 1v16', 'M4 9h10'],
+  rezDiagonala: [RAM, 'M2 16 16 2'], rezVystuz: [RAM, 'M2 16 16 2M2 2l14 14'], rezKus: ['M1 1h16M1 17h16', 'M4 13 14 5'], rovnomerne: ['M1 2v14M17 2v14', 'M5 9h2M6 8v2M11 9h2M12 8v2'], sumernost: ['M9 1v16', 'M6 6 2 9l4 3M12 6l4 3-4 3'],
+  // report: čo sa vloží na list
+  vkPodorys: 'M1 2h16v14H1zM1 9h6M10 9h7M10 9v3', vkPrvok: 'M1 11 9 2l8 9zM1 16h16M1 14v3M17 14v3', vk3d: 'M9 1l7 4v8l-7 4-7-4V5zM2 5l7 4 7-4M9 9v8', vkDetail: 'M11 2a5 5 0 1 0 0 10A5 5 0 1 0 11 2zM7 11l-5 5', vkTabulka: 'M1 3h16v12H1zM1 7h16M1 11h16M7 7v8',
+  panel: 'M1 2h16v14H1zM6 2v14', zoznam: 'M1 3h2M6 3h11M1 9h2M6 9h11M1 15h2M6 15h11',
   zaklady: DOSKA, stavba: STENA, strechaCast: 'M1 11 9 4l8 7M4 9v7h10V9', spoje: 'M3 1h5v9h9v5H3zM5 4v1M13 12v1'};
-export const ikonaNastroja = (meno, px = 20, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, x, y, class: 'ni', 'aria-hidden': 'true'}, s('path', {d: NASTROJ[meno], transform: 'translate(.75 .75)'}));
+export const ikonaNastroja = (meno, px = 20, x = null, y = null) => s('svg', {viewBox: '0 0 20 20', width: px, height: px, x, y, class: 'ni', 'aria-hidden': 'true'}, ...[NASTROJ[meno]].flat().map((d, i, L) => s('path', {d, class: L.length > 1 && !i ? 's' : null, transform: 'translate(.75 .75)'})));
 
 // Pravý okraj, pomôcky kreslenia a drobné znaky: čiara 2 px; cesta s * na začiatku je plná.
 const ZNAKY = {
   vyber: ['*M5 2.5 17.5 12l-6 .8L8.2 18.5z'], chyt: ['M11 2v5M11 15v5M2 11h5M15 11h5', '*M9 9h4v4H9z'], orto: ['M5 3v14h14'], uhol: ['M4 18h15M4 18 16 6M13 18a9 9 0 0 0-2.6-6.4'], zdom: ['M3 6v10M19 6v10M3 11h16'],
   spat: ['M8 5 3.5 9.5 8 14M4 9.5h9a5 5 0 0 1 0 9.5H9'], dopredu: ['M14 5l4.5 4.5L14 14M18 9.5H9a5 5 0 0 0 0 9.5h4'], info: ['M11 9.5V17M11 4.5v2.5'], prvok: ['M3 6h16M3 11h16M3 16h16', '*M6 3.5h4v5H6zM13 8.5h4v5h-4zM7 13.5h4v5H7z'], vidno: ['M11 3 20 8l-9 5-9-5zM3 13l8 4.5 8-4.5'], kontrola: ['M3.5 11.5 8.5 16.5 18.5 6'],
-  len: ['M3 11h16M5 5.5h12M5 16.5h12'], cely: ['M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5', '*M8 8h6v6H8z'], hladat: ['M15 9.5a5 5 0 1 0-10 0 5 5 0 0 0 10 0zM14 13.5l4.5 4.5'], zavri: ['M6 6l10 10M16 6 6 16'], sipka: ['M5 8l6 6 6-6']};
-export const znak = meno => s('svg', {viewBox: '0 0 22 22', class: 'zn', 'aria-hidden': 'true'}, ...ZNAKY[meno].map(d => d[0] === '*' ? s('path', {d: d.slice(1), class: 'p'}) : s('path', {d})));
+  len: ['M3 11h16M5 5.5h12M5 16.5h12'], cely: ['M3 8V3h5M14 3h5v5M19 14v5h-5M8 19H3v-5', '*M8 8h6v6H8z'], hladat: ['M15 9.5a5 5 0 1 0-10 0 5 5 0 0 0 10 0zM14 13.5l4.5 4.5'], zavri: ['M6 6l10 10M16 6 6 16'], sipka: ['M5 8l6 6 6-6'], dalej: ['M8 5l6 6-6 6'], vlavo: ['M14 5l-6 6 6 6'],
+  vodiace: ['M5 12V9M5 6V3M10 17h3M16 17h3', '*M3 15h4v4H3z'], pdf: ['M13 3H5v16h12V7zM13 3v4h4M11 10v6M8 13l3 3 3-3'], oko: ['M2 11s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z', '*M11 8.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z'], sam: ['M11 3a8 8 0 1 0 0 16A8 8 0 1 0 11 3z', '*M11 8a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'], zamok: ['M5 10h12v9H5zM8 10V7a3 3 0 0 1 6 0v3'], kos: ['M4 6h14M8 6V3h6v3M6 6l1 13h8l1-13']};
+export const znak = (meno, px = null) => s('svg', {viewBox: '0 0 22 22', width: px, height: px, class: 'zn', 'aria-hidden': 'true'}, ...ZNAKY[meno].map(d => d[0] === '*' ? s('path', {d: d.slice(1), class: 'p'}) : s('path', {d})));

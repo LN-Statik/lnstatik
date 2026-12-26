@@ -3,18 +3,20 @@
 //   Spustenie: node tools/predcitanie.mjs (prepíše všetky zoznamy) · s --kontrola len povie, či sedia (kontrola.mjs, bod 13).
 //   Nové prostredie má za každou adresou odtlačok obsahu (?v=…): po nahratí sa po jednom obnovení načíta všetko nové naraz. Bez neho si tablet nechal staré súbory v pamäti (25. 12. 17:30 „viackrát som obnovil tablet a stále ukazuje staré rozhranie“).
 //   Mapa adries (importmap) musí byť priamo v stránke, preto CSP dovolí jej presný odtlačok – nič iné.
+//   Štýl appky je styl.css a časti, ktoré si pripája (@import); aj tie sa vypýtajú hneď (preload).
 // Vlastník: tento súbor; zvonka sediPredcitanie() → true | text, čo nesedí; potrebuje(modul) → [súbory].
 import {readFileSync, writeFileSync, existsSync} from 'fs'; import path from 'path'; import {createHash} from 'crypto';
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), STRANKY = [['index.html', 'app/start.js'], ['test/index.html', 'app/priestor/priestor.js', 'app/priestor/priestor.css']], PR = path.join(ROOT, 'app/predcitanie.js'), OD = '<!-- predcitanie: node tools/predcitanie.mjs -->', PO = '<!-- /predcitanie -->';
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), STRANKY = [['index.html', 'app/start.js'], ['test/index.html', 'app/priestor/priestor.js', ['app/spolocne/vzhlad.css', 'app/obal/obal.css', 'app/priestor/priestor.css']]], STYL = 'app/spolocne/styl.css', PR = path.join(ROOT, 'app/predcitanie.js'), OD = '<!-- predcitanie: node tools/predcitanie.mjs -->', PO = '<!-- /predcitanie -->';
 function subory(vstup) {      // všetko, čo vstup potrebuje hneď (dynamický import sa načíta, až keď ho treba)
   const su = new Set(), rad = [vstup]; while (rad.length) { const f = rad.shift(); if (su.has(f)) continue; su.add(f); const t = readFileSync(path.join(ROOT, f), 'utf8'); for (const m of t.matchAll(/(?:^|;)\s*(?:import|export)\s(?:[^'"]*?\sfrom\s*)?['"](\.[^'"]+)['"]/gm)) rad.push(path.normalize(path.join(path.dirname(f), m[1]))); }
   return [...su].sort();
 }
 const odtlacok = (t, a, k) => createHash(a).update(t).digest(k);
-function zoznam([str, vstup, styl]) {      // styl = stránka s odtlačkami v adresách
-  const adresa = f => path.posix.relative(path.posix.dirname(str), f), L = subory(vstup), link = f => `<link rel="modulepreload" href="${f}">`; if (!styl) return [OD, ...L.map(f => link(adresa(f))), PO].join('\n');
+const castiStylu = () => [...readFileSync(path.join(ROOT, STYL), 'utf8').matchAll(/@import url\(([^)]+)\)/g)].map(m => path.posix.join(path.posix.dirname(STYL), m[1]));
+function zoznam([str, vstup, styly]) {      // styly = stránka s odtlačkami v adresách
+  const adresa = f => path.posix.relative(path.posix.dirname(str), f), L = subory(vstup), link = f => `<link rel="modulepreload" href="${f}">`; if (!styly) return [OD, ...castiStylu().map(f => `<link rel="preload" as="style" href="${adresa(f)}">`), ...L.map(f => link(adresa(f))), PO].join('\n');
   const nova = f => adresa(f) + '?v=' + odtlacok(readFileSync(path.join(ROOT, f)), 'sha256', 'hex').slice(0, 10);
-  return [OD, `<link rel="stylesheet" href="${nova(styl)}">`, `<script type="importmap">${JSON.stringify({imports: Object.fromEntries(L.map(f => [adresa(f), nova(f)]))})}</script>`, ...L.map(f => link(nova(f))), `<script type="module" src="${nova(vstup)}"></script>`, PO].join('\n');
+  return [OD, ...styly.map(f => `<link rel="stylesheet" href="${nova(f)}">`), `<script type="importmap">${JSON.stringify({imports: Object.fromEntries(L.map(f => [adresa(f), nova(f)]))})}</script>`, ...L.map(f => link(nova(f))), `<script type="module" src="${nova(vstup)}"></script>`, PO].join('\n');
 }
 function stranka(s) {      // celá stránka tak, ako má byť
   const t = readFileSync(path.join(ROOT, s[0]), 'utf8'), stare = vStranke(s), z = zoznam(s), n = stare ? t.replace(stare, () => z) : t.replace('<script type="module"', () => z + '\n<script type="module"'), mapa = z.match(/<script type="importmap">(.*)<\/script>/);

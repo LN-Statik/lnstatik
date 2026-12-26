@@ -1,0 +1,111 @@
+/* Obal okolo priestoru – vlastník: app/obal/. Matná tmavá bez obrysov; farbu má len to, čo je zapnuté. Všetko leží na ploche, hore lišta nad ňou. Farby: spolocne/vzhlad.css. */
+/* ── horná lišta: vľavo znak a ikony, príkaz presne v strede okna, vpravo ikony */
+.pas{position:relative;flex:none;height:calc(var(--pas) + var(--hore));display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,560px) minmax(max-content,1fr);align-items:end;gap:10px;padding:0 calc(6px + var(--vp)) 0 calc(6px + var(--vl));background:var(--tvar);opacity:.999;z-index:6;-webkit-user-select:none;user-select:none}      /* .999: pod úplne nepriehľadnou lištou prehliadač priestor vynechá a pritom mu dole chýba rovnaký pruh */
+.pas-l,.pas-p{display:flex;align-items:center;height:var(--pas)}.pas-l{padding-left:6px}.pas-p{justify-content:flex-end;grid-column:3}
+.pas-l>button,.pas-p>button{position:relative;width:var(--kus);height:var(--pas);flex:none;display:grid;place-items:center;color:var(--ikona)}
+.pas-l>button>svg,.pas-p>button>svg{position:relative;width:22px;height:22px;display:block;fill:currentColor;fill-rule:evenodd;stroke:currentColor;stroke-width:1;stroke-linejoin:round;stroke-linecap:round}
+.pas .ciara{fill:none;stroke-width:2.2}
+.pas [data-pas=obrazovka] .ciara{stroke-width:2;stroke-linejoin:miter;stroke-linecap:butt}
+.pas-l>button[aria-current],.pas-p>button[aria-current]{color:#FFF}
+.pas-l>button[aria-current]::before,.pas-p>button[aria-current]::before{content:"";position:absolute;left:calc(50% - 17px);top:calc(50% - 17px);width:34px;height:34px;border-radius:50%;background:linear-gradient(150deg,var(--zapnute),var(--zapnute2))}
+.pas button[aria-pressed=false] svg{opacity:.4}      /* mriežka vypnutá */
+.pas-text{margin-right:10px;color:var(--popis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pas-ln{position:relative;margin-right:14px}.pas-znak{width:48px;height:var(--pas);display:grid;place-items:center;flex:none}
+/* svetlé na čiernom vyzerá hrubšie ako čierne na bielom, preto je LN na čiernom o vlások tenšie (17:13 „na čiernom je to také tučko.. rob to narovnako“); posun drží hrany na celých bodoch */
+:root:not([data-vzhlad=svetly]) .pas-znak{--h:6;--p:1px}
+@media(min-resolution:1.5dppx){:root:not([data-vzhlad=svetly]) .pas-znak{--h:7;--p:.5px}}
+.pas-znak svg>path{stroke-width:var(--h,8)}
+.pas-znak path:nth-of-type(1){stroke-linecap:square;transform:translate(calc(-1*var(--p,0px)),var(--p,0px))}
+.pas-znak path:nth-of-type(2){transform:translate(var(--p,0px))}
+.pas[data-tablet-krizik] .pas-znak{visibility:hidden}      /* tablet kreslí na tom mieste vlastný krížik na zavretie celej obrazovky */
+.prikaz{position:relative;grid-column:2;grid-row:1;margin-bottom:8px}
+.prikaz>.zn{position:absolute;left:10px;top:7px;width:18px;height:18px;color:var(--tlm);stroke-width:1.8;pointer-events:none}
+.prikaz input{width:100%;height:32px;padding:0 14px 0 34px;border-radius:16px;background:var(--plocha)}
+.prikaz input:focus-visible{outline:1px solid var(--ciarka);outline-offset:0;border-radius:16px}
+.navrhy{left:0;right:0;top:40px;padding:6px;background:var(--ponuka)}.pas-menu{right:auto;top:calc(var(--pas) + 4px);width:190px}
+.navrhy button,.nas{display:flex;align-items:center;gap:12px;width:100%;height:38px;padding:0 12px;border-radius:9px;white-space:nowrap;color:var(--popis)}
+.navrhy button:hover,.navrhy .prvy,.nas:hover{background:var(--dotyk);color:var(--text)}
+.navrhy p{margin:10px 12px;color:var(--tlm)}
+
+/* ── kruh a stĺpec nástrojov */
+.kruh,.lavy,.spodna,.listy,.kraj,.panel,.pohlady{-webkit-user-select:none;user-select:none}
+.kruh{position:absolute;left:calc(12px + var(--vl));bottom:calc(12px + var(--dole));width:var(--kruh);height:var(--kruh);pointer-events:none;z-index:4}
+.kruh>svg{display:block;width:100%;height:100%;overflow:visible}.kruh .ni{stroke-width:1.9}
+.kruh g[data-cast]{pointer-events:auto;cursor:pointer;outline:0;color:var(--popis)}.kruh g[data-vyp]{opacity:.35;pointer-events:none}
+.kruh .v{fill:var(--tvar);transition:fill .15s}
+.kruh .o{fill:none;stroke:var(--znak);stroke-width:1.5;visibility:hidden}
+.kruh g:hover>.v,.kruh g:focus-visible>.v,.kruh g[aria-expanded=true]>.v{fill:var(--vys)}
+.kruh g[aria-expanded=true]{color:var(--text)}.kruh g[aria-expanded=true]>.o{visibility:inherit}
+.kruh .stred{pointer-events:auto;position:absolute;inset:33%;border-radius:50%;display:grid;place-items:center;background:var(--tvar);color:var(--ikona)}
+.kruh .stred:focus-visible{border-radius:50%}.kruh .stred .zn{width:16px;height:16px}.kruh .stred .ni{stroke-width:1.9}
+.kruh .stred.kresli{background:linear-gradient(var(--zapnute),var(--zapnute2));color:#FFF}
+/* ľavý okraj: karta podlaží odhora, stĺpec nástrojov odspodu; keď je málo miesta, podlažia sa posúvajú */
+.lavy{position:absolute;left:calc(12px + (var(--kruh) - 80px)/2 + var(--vl));top:12px;bottom:calc(20px + var(--kruh) + var(--dole));width:80px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;pointer-events:none;z-index:3}
+.lavy>.sklo{position:relative;pointer-events:auto;padding:4px;border-radius:12px;scrollbar-width:none;touch-action:pan-y}
+.podlazia{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}.podlazia .riadky{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.podlazia button{height:var(--riadok);border-radius:8px;font-size:11px;color:var(--popis)}.podlazia button:hover{background:var(--dotyk);color:var(--text)}
+.podlazia .hlavicka{flex:none;display:flex}.podlazia .hlavicka button{flex:1;display:grid;place-items:center}.podlazia [aria-pressed=true]{color:var(--znak)}
+.podlazia .riadky button{position:relative;display:block;width:100%;padding:0 4px 0 12px;text-align:left}.podlazia .riadky span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.podlazia .tlm{opacity:.4}
+.podlazia [aria-current]{color:var(--text);font-weight:650}.podlazia [aria-current]::before{content:"";position:absolute;left:2px;top:calc(50% - 7px);width:2px;height:14px;background:var(--znak)}
+.stlpec{flex:none;max-height:calc(100% - 4*var(--riadok) - 16px);overflow-y:auto;overscroll-behavior:contain}
+.stlpec>div+div{margin-top:4px;border-top:1px solid var(--ciarka);padding-top:4px}
+.nas{gap:6px;height:var(--riadok);padding:0 0 0 5px;border-radius:8px;font-size:11px}.nas .ni{stroke-width:1.9}.nas[aria-current]{color:var(--text);font-weight:650}.nas[aria-current] .ni{color:var(--znak)}.nas:disabled{opacity:.35;background:none}
+
+/* ── dole: 2D kreslenie a úpravy presne v strede okna, nad nimi lišta nástroja; spolu presne také vysoké ako kruh */
+.spodna{left:0;right:0;bottom:calc(12px + var(--dole));width:max-content;height:var(--lista);margin:0 auto;display:flex;align-items:center;padding:0 6px;gap:16px;border-radius:12px;background:var(--slabo);z-index:3}
+.spodna>div{display:flex}.spodna>div+div{position:relative}.spodna>div+div::before{content:"";position:absolute;left:-8px;top:calc(50% - 9px);width:1px;height:18px;background:var(--ciarka)}
+.spodna button{min-width:40px;height:calc(var(--lista) - 6px);display:grid;place-items:center;border-radius:8px;color:var(--popis)}.spodna button:hover{background:var(--dotyk);color:var(--text)}.spodna button[aria-current],.spodna button[aria-pressed=true]{background:var(--dotyk);color:var(--znak)}.spodna button:disabled{opacity:.3;background:none}.spodna .ni{stroke-width:1.7}
+.listy{position:absolute;left:calc(24px + var(--kruh) + var(--vl));right:calc(12px + var(--vp));bottom:calc(18px + var(--lista) + var(--dole));pointer-events:none;z-index:4}.listy>*{pointer-events:auto}
+.volby{position:relative;height:var(--lista);display:flex;align-items:center;gap:14px;padding:0 10px 0 8px;overflow:hidden;border-radius:12px;background:var(--slabo)}
+.volby.len-pom{padding:0;background:none;pointer-events:none}.volby.len-pom>.vol-pom{height:100%;padding:0 10px;border-radius:12px;background:var(--slabo);pointer-events:auto}.volby>div:empty{display:none}.volby>.vol-pom{margin-left:auto}
+.volby>div{position:relative;flex:none;height:40px;display:grid;place-items:center}
+.volby>.vol-miera{flex:1;min-width:150px}.vol-miera b{white-space:nowrap;font-size:14px;font-weight:650}.vol-drz{width:60px}.volby>.vol-pom{display:flex;align-items:center}
+.vol-druhy:first-child{padding-left:12px}.vol-druhy b,.vol-nadpis b{font-size:14px;font-weight:650;white-space:nowrap}.volby>.vol-nadpis{padding-left:12px}.volby>.vol-druhy:has(b){display:flex;gap:18px;flex:0 1 auto;min-width:0}.vol-rada{color:var(--popis);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.volby:has(.vol-rada)>.vol-miera{min-width:0;flex:1 1 0}
+.vol-vyber{position:relative;height:40px;display:flex;align-items:center;padding:0 28px;font-weight:650;white-space:nowrap}
+.vol-vyber span{display:grid;justify-items:center}.vol-vyber i{grid-area:1/1;font-style:normal}.vol-vyber i[aria-hidden]{visibility:hidden}
+.vol-vyber .zn{position:absolute;right:7px;top:calc(50% - 8px);width:16px;height:16px;color:var(--popis);transition:transform .15s}.vol-vyber[aria-expanded=true] .zn{transform:rotate(180deg)}
+.vol-mat.dalej::after{content:"";position:absolute;right:-7px;top:11px;width:1px;height:18px;background:var(--ciarka)}
+.volby .vol-sada{grid-area:1/1;justify-self:start;display:flex}.volby .vol-sada[aria-hidden]{visibility:hidden}
+.volby .vol-sada button{position:relative;height:40px;padding:0 9px;white-space:nowrap;opacity:.5;transition:opacity .15s}
+.volby .vol-sada button[data-t]::after{content:attr(data-t);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:650}
+.volby .vol-sada button:hover{opacity:.85}.volby .vol-sada button[aria-current]{opacity:1;font-weight:650}
+.volby .vol-sada button[aria-current]::before{content:"";position:absolute;left:calc(50% - 10px);bottom:2px;width:20px;height:2px;background:var(--znak)}
+.volby .vol-sada .vol-obr{width:34px;padding:0;display:grid;place-items:center}.vol-obr svg{width:26px;height:20px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.vol-obr .srafa{stroke-width:.9}.vol-obr .p{fill:currentColor;stroke:none}
+.volby .vol-sada .vol-slovo{width:auto;padding:0 7px;grid-auto-flow:column;gap:5px;font-size:12px}
+.zoz{bottom:calc(100% + 6px);padding:6px;transform:translateX(-50%);display:grid;background:var(--ponuka);max-height:calc(100vh - 160px);overflow-y:auto;scrollbar-width:none;touch-action:pan-y}
+.zoz button{position:relative;height:40px;padding:0 22px;border-radius:9px;white-space:nowrap;color:var(--popis)}.zoz button:hover{background:var(--dotyk);color:var(--text)}
+.zoz button[aria-current]{color:var(--text);font-weight:650}.zoz button[aria-current]::after{content:"";position:absolute;left:calc(50% - 10px);bottom:5px;width:20px;height:2px;background:var(--znak)}
+.kol{--z:0px;position:relative;width:100%;height:40px;overflow:hidden;cursor:grab;touch-action:none;-webkit-mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.kol.pevne{-webkit-mask:none;mask:none;cursor:pointer}.kol.tah{cursor:grabbing}
+.kol>div{position:absolute;left:50%;top:0;height:40px;display:flex;transition:transform .22s cubic-bezier(.3,.7,.2,1)}.kol.tah>div{transition:none}
+.kol span{position:relative;flex:none;height:40px;display:grid;place-items:center;padding-bottom:11px;color:var(--popis);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kol span.on{color:var(--text);font-weight:650;font-size:14px}
+.kol span::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:6px;background:repeating-linear-gradient(90deg,var(--ciarka) 0 1px,transparent 1px 20%)}
+.kol::after{content:"";position:absolute;left:calc(50% - 1px);bottom:2px;width:2px;height:12px;background:var(--znak);transform:translateX(var(--z))}.kol.plyn::after{transition:transform .22s cubic-bezier(.3,.7,.2,1)}
+.kol input{position:absolute;left:50%;top:1px;height:28px;border-radius:8px;background:var(--tvar);font-weight:650;text-align:center;z-index:1}
+.drz{width:60px;height:40px;display:grid;place-items:center}.drz svg{width:50px;height:37px;display:block}
+.drz .t{fill:var(--dotyk)}.drz .c{fill:none;stroke:var(--tlm);stroke-width:1.5}.drz .on{fill:none;stroke:var(--znak);stroke-width:2.5}.drz circle{fill:var(--tlm)}.drz .zap{fill:var(--znak)}.drz .kl{fill:transparent;cursor:pointer}
+.vol-pom>button{width:40px;height:40px;display:grid;place-items:center;opacity:.32}.vol-pom>button[aria-pressed=true]{opacity:1}.vol-pom>button:hover{opacity:.7}
+
+/* ── pravý okraj a panely: všetky rovnako veľké, od hornej lišty po spodné (20:17 „toto daj na väčšiu výšku“) */
+.kraj{position:absolute;right:calc(12px + var(--vp));top:0;bottom:0;height:max-content;margin:auto 0;display:grid;border-radius:12px;background:var(--slabo);z-index:3}
+.kraj button{position:relative;width:44px;height:44px;display:grid;place-items:center;opacity:.5}.kraj .zn{width:19px;height:19px}
+.kraj button:hover{opacity:.8}.kraj button:disabled{opacity:.22;cursor:default}.kraj button[aria-pressed=true]{opacity:1;color:var(--znak)}.kraj .pocet{right:3px;top:3px}.kraj button:has(.pocet){opacity:1}
+.kraj hr{height:12px;border:0;margin:0}
+.panel{display:flex;flex-direction:column;width:272px;top:12px;bottom:calc(24px + var(--kruh) + var(--dole));padding:4px 8px 10px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;z-index:3}
+.panel>*{flex:none}.panel>.lp,.panel>.spj{flex:1;min-height:0;height:auto}
+.panel.vlavo{left:calc(24px + var(--kruh) + var(--vl))}.panel.vpravo{right:calc(64px + var(--vp))}
+.panel h2{height:44px;color:var(--text);margin:0;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:650}.panel h2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.panel p{margin:8px 10px;color:var(--tlm)}
+.panel::-webkit-scrollbar,.panel *::-webkit-scrollbar,.lavy *::-webkit-scrollbar,.zoz::-webkit-scrollbar{display:none}
+
+/* ── pohľady */
+.pohlady{--n:0;position:absolute;right:calc(12px + var(--vp));bottom:calc(12px + var(--dole));display:grid;grid-template-columns:44px 44px 68px;padding:0 12px;border-radius:12px;background:var(--slabo);z-index:3}
+.pohlady button{height:var(--lista);opacity:.5;transition:opacity .15s}.pohlady button:hover{opacity:.8}.pohlady button[aria-current]{opacity:1;font-weight:650}
+.pohlady i{position:absolute;left:23px;top:2px;width:22px;height:2px;background:var(--znak);transform:translateX(calc(var(--n)*44px + max(0,var(--n) - 1)*12px));transition:transform .28s cubic-bezier(.3,.7,.2,1)}.pohlady[data-ziadny] i{visibility:hidden}
+
+/* ── menšie okno: stred spodnej lišty je medzi kruhom a pohľadmi; tablet nastojato: 2D a úpravy pod sebou, aj lišta nástroja má dva riadky */
+@media(max-width:1300px){.volby{gap:10px}}
+@media(max-width:1180px){.spodna{left:calc(24px + var(--kruh) + var(--vl));right:calc(204px + var(--vp))}}
+@media(max-width:1000px){.panel{bottom:calc(214px + var(--dole))}.listy{bottom:calc(110px + var(--dole))}.volby{height:92px;flex-wrap:wrap;align-content:center;gap:4px 8px}.volby.len-pom{height:44px}.volby>.vol-druhy{flex:1 0 calc(100% - 220px);justify-items:start}.volby>.vol-miera{flex:1 0 200px}.volby>div:empty{display:none}.spodna{width:auto;height:92px;flex-wrap:wrap;justify-content:center;align-content:center;gap:0 12px;padding:0 4px}.spodna>div+div::before{left:-6px}.spodna button{min-width:43px;height:44px}.spodna>div:nth-child(4)::before{display:none}}
+@media(max-width:700px){.prikaz,.pas [data-pas=prehlad],.pas [data-pas=spravy],.pas [data-pas=mriezka],.pas [data-pas=obrazovka]{display:none}.volby>.vol-drz{display:none}.volby .vol-sada button{padding:0 4px;font-size:12px}}

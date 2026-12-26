@@ -25,7 +25,7 @@ export function stenovy({druh, typy}) {
   }
   const typ = (i, id) => { T[i] = id; };
   return {
-    nastroje: NASTROJE, prazdny: druh === 'roh' ? PRAZDNY : PRAZDNY.slice(1), volby: {lezi: false}, okraj: {l: 370, p: 320, h: 90, d: 170},
+    nastroje: NASTROJE, prazdny: druh === 'roh' ? PRAZDNY : PRAZDNY.slice(1), volby: {lezi: false}, okraj: {l: 70, p: 40, h: 90, d: 80},
     nacitaj(model, k) { D = {druh, T: T.map(id => typSteny(model.typy, id))}; const L = vsetkyDetaily(druh, model.typy), q = L.find(x => x[0] === k) || L.find(x => x[0] === (druh === 'roh' ? ROH0 : STYK0)); return {kluc: q[0], nazov: q[1], K: kopiaDetailu(druh, q[0], model.typy, D.T)}; },
     rozsah: () => rozsah(druh, D.T), kresli: ({K, V, v, tah, miera}) => kresliDetail({druh, K, T: D.T, V, vyber: v && v.i, tah, miera}), uchopy: (K, v) => uchopy(P(K), K, v && v.i), vyberZ: q => ({i: q.i}),
     zacni(K, v, u, bod) { const q = kdeJe(K, D, v.i), w = st(K, v.i); return {v, co: u ? u.co : 'stred', st: w, q, od: bod ? P(K).zPlanu[w](...bod)[0] - q.od : 0}; },

@@ -1,11 +1,12 @@
 // Okno detailu cez celú plochu: roh a styk drevených stien v pôdoryse, orámovanie okna a dverí v pohľade – z čoho je, od čoho sa ktorý kus meria, a všetko sa dá zmeniť (24. 12. používateľ: „chcem si vedieť tvoriť vlastné.. upraviť existujúce.. vedieť, ako fungujú veci a nech má užívateľ čo najväčšiu kontrolu“).
 //   Hotový detail sa prvou zmenou stane vlastným (hotový ostane, ako bol) a hneď platí tam, odkiaľ sa okno otvorilo. Vlastné detaily si pamätá aj počítač, preto sú v každom projekte (zakazka/pamatStien.js).
+//   Vpravo je jeden panel: hore nastavenia, pod nimi údaje (25. 12.: ľavá tabuľka preč).
 //   Klik vyberie kus, bodka v strede ho posúva, bodky na krajoch menia rozmer; hrana sa chytí hrany iného kusa, steny alebo otvoru – a kus sa odvtedy meria od nej. Číslo + Enter = presná vzdialenosť, Tab = od čoho, Delete zmaže, Esc späť.
-// Vlastník: tento súbor (pohľad, myš, klávesy, uloženie); čo v detaile je, ako sa kreslí a mení, vie jeho druh – stenovy.js (roh, styk) a otvorovy.js (orámovanie). Zvonka detail(plocha, {stav, druh: 'roh' | 'styk' | 'otvor', kluc(m) → ktorý detail tam teraz platí (null = to miesto už nie je), prirad(m, kľúč), typy: [id typu steny…], novy? (začať prázdnym), naZavri, …(čo potrebuje druh)}) → {zavri()}.
-//   Druh detailu dá: nastroje [[kľúč, ikona, popis, nápis]…], prazdny (kusy nového), okraj {l, p, h, d} (px miesta okolo), nacitaj(m, kľúč) → {kluc, nazov, K}, rozsah() → [x0, y0, x1, y1] mm, kresli({K, V, v, tah, miera}) → [svg…], uchopy(K, v) → [{co, i, x, y, tichy, …}…], vyberZ(prvok svg) → v | null (v = {i, …} vybratý kus), zacni(K, v, úchop | null, bod | null) → {v, co, …}, tahaj(tah, bod, dosah) → {K, nazov},
+// Vlastník: tento súbor (pohľad, myš, klávesy, uloženie); čo v detaile je, ako sa kreslí a mení, vie jeho druh – stenovy.js (roh, styk) a otvorovy.js (orámovanie). Zvonka detail(plocha, {stav, druh: 'roh' | 'styk' | 'otvor', kluc(m) → ktorý detail tam teraz platí (null = to miesto už nie je), prirad(m, kľúč), typy: [id typu steny…], novy? (začať prázdnym), naZavri, naZmenu() (obal sa má pozrieť znova), …(čo potrebuje druh)}) → {zavri(), V (čo má obal ukázať, zakazka/volba.js)}.
+//   Druh detailu dá: nastroje [[kľúč, ikona, popis, nápis]…], prazdny (kusy nového), okraj {l, p, h, d} (px voľného miesta medzi lištami a panelom), nacitaj(m, kľúč) → {kluc, nazov, K}, rozsah() → [x0, y0, x1, y1] mm, kresli({K, V, v, tah, miera}) → [svg…], uchopy(K, v) → [{co, i, x, y, tichy, …}…], vyberZ(prvok svg) → v | null (v = {i, …} vybratý kus), zacni(K, v, úchop | null, bod | null) → {v, co, …}, tahaj(tah, bod, dosah) → {K, nazov},
 //     miery(K, v, tah) → [{kl, popis, d (mm), …}…] (od čoho kus je; vlastna = podľa toho leží), cislom(K, v, miera, číslo, tah) → K, navrh(K, nástroj, bod, voľby, dosah) → {K, v, nazov, miery: áno?} | {chyba} | null (nový kus pri kurzore), zmaz(K, v) → K, tipNad(K, v) → tabuľka nad kurzorom?, udaje(c), nastavenia(c) → riadky panelov.
 import {h, s, vymen} from '../spolocne/ui.js';
-import {ikonaK} from '../spolocne/ikonyK.js';
+import {volne} from '../obal/volne.js';
 import {ZAREZ, plynule} from '../spolocne/plynule.js';
 import {druhKolieska} from '../zakazka/koliesko.js';
 import {riadokMiery} from '../zakazka/mieryKladenia.js';
@@ -19,7 +20,7 @@ import {otvorovy} from './otvorovy.js';
 const CHYT_PX = 10, DOSAH_PX = 9, POHNUTE_PX = 4, DVOJKLIK_MS = 400, K_MIN = 0.1, K_MAX = 8;      // px, ms, px na mm
 const mm = v => Math.round(v).toLocaleString('sk-SK'), podpis = q => JSON.stringify(q, (_, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v);      // rovnaké kusy bez ohľadu na poradie údajov
 
-export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false, naZavri, ...ine}) {
+export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false, naZavri, naZmenu = () => {}, ...ine}) {
   const D = (druh === 'otvor' ? otvorovy : stenovy)({druh, ...ine}), stare = plocha.classList.contains('v-reze'); let kluc, nazov, K, vyber = null, nastroj = 'vyber', volby = {...D.volby}, tah = null, kurzor = null, pisane = '', akt = null, posledny = null, posunO = null, stredne = 0;      // akt = od čoho platí číslo (kľúč miery)
   const V = {k: 1, x: 0, y: 0, w: 1, h: 1, X: v => V.w / 2 + (v - V.x) * V.k, Y: v => V.h / 2 - (v - V.y) * V.k}, zPx = (px, py) => [V.x + (px - V.w / 2) / V.k, V.y - (py - V.h / 2) / V.k], dosah = () => CHYT_PX / V.k;
   function nacitaj() { ({kluc, nazov, K} = D.nacitaj(S.p.model, klucV(S.p.model))); if (vyber && !K.some(k => k.i === vyber.i)) vyber = null; }
@@ -27,10 +28,13 @@ export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false
   // zmena: hotový detail sa stane vlastným a hneď sa použije; kus položený tam, kde bol, nič nemení
   function zmen(K1, v = vyber) { vyber = v; tah = null; pisane = ''; if (podpis(K1) === podpis(K)) { tip.hidden = true; return vsetko(); } S.zmen(m => { const t = vlastny() && m.typy.find(q => q.id === kluc); if (t) t.K = K1; else prirad(m, novyDetail(m, druh, K1).id); }); if (typTu()) zapamatajDetail(typTu()); }
 
-  const model = s('g'), nahlad = s('g', {'pointer-events': 'none'}), obraz = s('svg', {class: 'rz-obr dt-obr'}, model, nahlad), tip = h('div', {trieda: 'zp-tip rz-presne', hidden: true}), bok = h('aside', {trieda: 'rp rz-bok', 'aria-label': 'Nastavenie detailu'}), info = h('aside', {trieda: 'rp rz-info', 'aria-label': 'Údaje detailu'});
-  const tl = [['vyber', 'vyber', 'Výber – klik vyberie kus, bodka ho posúva, Delete zmaže', null], ...D.nastroje].map(([k, ik, n, znak]) => h('button', {type: 'button', trieda: znak ? 'rz-druh' : '', title: n, 'aria-label': n.split(' – ')[0], 'data-detail-nastroj': k, onclick: () => zapni(nastroj === k ? 'vyber' : k)}, ikonaK(ik), znak ? h('small', {}, znak) : null)), odd = () => h('i', {trieda: 'zd-odd'});
-  const lista = h('div', {trieda: 'zd rz-lista'}, h('div', {trieda: 'zd-panel'}, h('div', {trieda: 'zd-g'}, tl[0], odd(), tl.slice(1), odd(), h('button', {type: 'button', title: 'celý detail – aj dvojklik kolieskom', 'aria-label': 'celý detail', 'data-detail-cely': '', onclick: () => cely()}, ikonaK('celyPohlad')), odd(), h('button', {type: 'button', trieda: 'dt-hotovo', title: 'späť – aj Esc', 'data-detail-hotovo': '', onclick: () => naZavri()}, 'Hotovo'))));
-  const koren = h('div', {trieda: 'rz dt'}, obraz, tip, bok, info, lista);
+  const model = s('g'), nahlad = s('g', {'pointer-events': 'none'}), obraz = s('svg', {class: 'rz-obr dt-obr'}, model, nahlad), tip = h('div', {trieda: 'zp-tip rz-presne', hidden: true}), bok = h('div', {trieda: 'rp rz-bok', role: 'group', 'aria-label': 'Nastavenia detailu'}), info = h('div', {trieda: 'rp rz-info', role: 'group', 'aria-label': 'Údaje detailu'}), ktory = h('div', {trieda: 'rz-ktora'});
+  const koren = h('div', {trieda: 'rz dt'}, obraz, tip);
+  // čo má obal ukázať, kým je detail otvorený: jeho kusy v stĺpci a jeden panel vpravo (ktorý detail to je a Hotovo, nastavenia, pod nimi údaje)
+  const VYBER = 'Výber – klik vyberie kus, bodka ho posúva, Delete zmaže', nast = ([k, ik, n, kratko]) => ({k, ik, n, kratko, on: nastroj === k, klik: () => zapni(nastroj === k ? 'vyber' : k), data: {'data-detail-nastroj': k}}), zapnuty = () => D.nastroje.find(q => q[0] === nastroj);
+  const priestor = {k: 'detail', cast: 'stavba', stlpec: () => [D.nastroje.map(nast)], pomocky: () => null,
+    stred() { const q = zapnuty(); return q ? {ik: q[1], n: q[3] + ' – klik ukončí kreslenie', klik: () => zapni('vyber')} : {ik: null, n: VYBER, klik() {}}; }, lista() { const q = zapnuty(), t = q && q[2].split(' – ')[1]; return q ? {n: q[3], rada: t[0].toUpperCase() + t.slice(1), kroky: [], miera: null, drz: null} : null; },
+    kraj: () => [{k: 'len', n: 'Len toto podlažie', vyp: true, klik() {}}, {k: 'cely', n: 'Celý detail – aj dvojklik kolieskom', klik: () => cely(), data: {'data-detail-cely': ''}}], prvok: {prvok: h('div', {trieda: 'rz-panel'}, ktory, bok, info), plny: () => true}};
 
   // ── kreslenie: raz za snímok
   let raf = 0; const kresli = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; nakresli(); }); };
@@ -53,13 +57,13 @@ export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false
 
   function zapni(k) { nastroj = k; tah = null; pisane = ''; akt = null; if (k !== 'vyber') vyber = null; obraz.classList.toggle('kresli', k !== 'vyber'); vsetko(); }
   function kresliPanely() {
-    tl.forEach(b => b.classList.toggle('on', b.dataset.detailNastroj === nastroj)); const c = {m: S.p.model, druh, kluc, nazov, vlastny: vlastny(), K, vyber: vyber && vyber.i, v: vyber, nastroj, volby, zvol(i) { nastroj = 'vyber'; vyber = i == null ? null : {i}; akt = null; vsetko(); }, zmen: K1 => zmen(K1), obnov() { nacitaj(); vsetko(); cely(); },
+    naZmenu(); const c = {m: S.p.model, druh, kluc, nazov, vlastny: vlastny(), K, vyber: vyber && vyber.i, v: vyber, nastroj, volby, zvol(i) { nastroj = 'vyber'; vyber = i == null ? null : {i}; akt = null; vsetko(); }, zmen: K1 => zmen(K1), obnov() { nacitaj(); vsetko(); cely(); },
       premenuj(t) { if (!t) return false; S.zmen(m => { m.typy.find(q => q.id === kluc).n = t.slice(0, 40); }); zapamatajDetail(typTu()); return true; }, kopia() { vyber = null; S.zmen(m => { prirad(m, novyDetail(m, druh, K).id); }); zapamatajDetail(typTu()); }, zmaz() { const id = kluc; vyber = null; S.zmen(m => { nahrad(m, id); m.typy = m.typy.filter(t => t.id !== id); }); zabudniDetail(id); }, zmazKus, nastavVolby(v) { volby = {...volby, ...v}; vsetko(); }};
-    vymen(info, D.udaje(c)); if (bok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; vymen(bok, D.nastavenia(c));
+    vymen(ktory, h('header', {}, h('span', {}, {roh: 'Detail rohu', styk: 'Detail styku', otvor: 'Orámovanie'}[druh] + ' ', h('b', {}, '· ' + nazov)), h('button', {type: 'button', trieda: 'rz-hotovo', title: 'Hotovo – späť; aj Esc', 'data-detail-hotovo': '', onclick: () => naZavri()}, 'Hotovo'))); vymen(info, D.udaje(c)); if (bok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return; vymen(bok, D.nastavenia(c));
   }
   const vsetko = () => { kresliPanely(); kresli(); };
   function zmazKus() { if (vyber) zmen(D.zmaz(K, vyber), null); }
-  let kCely = 0; function cely() { PL.zastav(); const [x0, y0, x1, y1] = D.rozsah(), O = D.okraj, w = Math.max(200, V.w - O.l - O.p), v = Math.max(150, V.h - O.h - O.d); V.k = kCely = Math.min(w / (x1 - x0), v / (y1 - y0)); V.x = (x0 + x1) / 2 + (O.p - O.l) / 2 / V.k; V.y = (y0 + y1) / 2 + (O.h - O.d) / 2 / V.k; kresli(); }
+  let kCely = 0; function cely() { PL.zastav(); const [x0, y0, x1, y1] = D.rozsah(), zakryte = volne(plocha), O = Object.fromEntries(Object.entries(D.okraj).map(([k, v]) => [k, v + zakryte[k]])), w = Math.max(200, V.w - O.l - O.p), v = Math.max(150, V.h - O.h - O.d); V.k = kCely = Math.min(w / (x1 - x0), v / (y1 - y0)); V.x = (x0 + x1) / 2 + (O.p - O.l) / 2 / V.k; V.y = (y0 + y1) / 2 + (O.h - O.d) / 2 / V.k; kresli(); }
 
   // ── myš: bodku alebo kus chytím klikom a ďalším klikom položím, alebo držím a pustím
   const naPlatne = ev => { const r = obraz.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
@@ -69,7 +73,7 @@ export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false
   function zrusTah() { tah = null; pisane = ''; tip.hidden = true; kresli(); }
   obraz.addEventListener('contextmenu', ev => ev.preventDefault()); obraz.addEventListener('mousedown', ev => { if (ev.button === 1) ev.preventDefault(); });
   obraz.addEventListener('pointerdown', ev => { posledny = ev; if (document.activeElement && bok.contains(document.activeElement)) document.activeElement.blur(); const [px, py] = naPlatne(ev);
-    if (ev.button) { const t = performance.now(); if (ev.button === 1) { if (t - stredne < DVOJKLIK_MS) { stredne = 0; return cely(); } stredne = t; } posunO = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, tl: ev.button}; obraz.setPointerCapture(ev.pointerId); return; }
+    if (ev.button) { const t = ev.timeStamp; if (ev.button === 1) { if (t - stredne < DVOJKLIK_MS) { stredne = 0; return cely(); } stredne = t; } posunO = {x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, tl: ev.button}; obraz.setPointerCapture(ev.pointerId); return; }
     if (nastroj !== 'vyber') { kurzor = zPx(px, py); return vloz(); } if (tah) { tahaj(ev); return poloz(); }
     const e = ev.target.closest('[data-miera]'); if (e) { ev.preventDefault(); return pisMieru(e); } const u = uchopPod(px, py), v = u ? D.vyberZ(u) : ev.target.dataset && ev.target.dataset.kus ? D.vyberZ({...ev.target.dataset, i: +ev.target.dataset.kus}) : null; vyber = v; akt = null; if (v) { tah = {...D.zacni(K, v, u, zPx(px, py)), K0: K, K: null, px, py, zacal: false, stlacene: true, zBodky: !!u}; obraz.setPointerCapture(ev.pointerId); } vsetko(); });
   obraz.addEventListener('pointermove', ev => { posledny = ev; const [px, py] = naPlatne(ev); if (posunO) { V.x -= (ev.clientX - posunO.x) / V.k; V.y += (ev.clientY - posunO.y) / V.k; posunO.x = ev.clientX; posunO.y = ev.clientY; return kresli(); } if (tah) return tahaj(ev); if (nastroj !== 'vyber') { kurzor = zPx(px, py); pisane = ''; return kresli(); } const u = uchopPod(px, py); model.querySelectorAll('.rz-uzol').forEach(e => e.classList.toggle('nad', !!u && e.dataset.uchop === u.co + ':' + u.i + (u.S || ''))); });
@@ -95,5 +99,5 @@ export function detail(plocha, {stav: S, druh, kluc: klucV, prirad, novy = false
   const velkost = new ResizeObserver(() => { const r = obraz.getBoundingClientRect(), prvy = V.w <= 1; V.w = r.width; V.h = r.height; if (prvy) cely(); else kresli(); });
   if (novy) S.zmen(m => { prirad(m, novyDetail(m, druh, D.prazdny).id); }); nacitaj(); if (novy) zapamatajDetail(typTu());
   plocha.append(koren); plocha.classList.add('v-reze'); velkost.observe(obraz); vsetko();
-  return {zavri() { odhlas(); velkost.disconnect(); PL.zastav(); cancelAnimationFrame(raf); document.removeEventListener('keydown', klavesy, true); if (!stare) plocha.classList.remove('v-reze'); koren.remove(); }};
+  return {V: priestor, zavri() { odhlas(); velkost.disconnect(); PL.zastav(); cancelAnimationFrame(raf); document.removeEventListener('keydown', klavesy, true); if (!stare) plocha.classList.remove('v-reze'); koren.remove(); }};
 }

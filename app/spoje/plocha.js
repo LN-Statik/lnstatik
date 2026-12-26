@@ -7,12 +7,13 @@ import {tvarKovania, kusyKovania} from './tvaryKovania.js';
 import {diel} from './diely.js';
 import {miestaCisel, STRANA, POLOVICA} from './polohy.js';
 import {ramPasu} from '../model/ramy.js';
+import {naPlochu, podklad} from '../zakazka/farbyPlochy.js';
 
 const NAJMENEJ = 17, PX3 = 20, KLIK = 0.46, KLIK_PX = 8, KOV_PX = 3, CISLO_OD = 24, PRED = 0.25;      // mm, px, px; polomer kliku: podiel strany značky, najmenej px, pri kovaní px okolo neho; px, od ktorých je číslo pri značke čitateľné; m: o koľko je značka v 3D pred svojím miestom
 const MM = STRANA / 20;      // mm modelu na jednotku značky
 export function rozmiestniCisla(SP, L, V) { if (L.some(q => q.cislo && q.kam == null)) miestaCisel(L, {pol: STRANA * POLOVICA, cislo: q => q.cislo ? {r: dosahZnacky(SP.detail(q.kod)) * MM, m: rozmerCisla(q.cislo).map(v => v * MM)} : null, dreva: V.filter(x => x.tvar && x.p.a && x.sirka).map(x => ({pd: x.p.pd, R: ramPasu(x)}))}); }
 export const miestoZnaciek = L => ({body: L.map(q => [q.x, q.y, q.uhol]), r: STRANA * POLOVICA, cisla: L.filter(q => q.ramC).map(q => q.ramC)});
-const TLMENA = '#16181B', BIELA = '#F2F4F6', NAD = '#AEBBCB', CHYBA = '#E5484D';
+const BIELA = '#F2F4F6', NAD = '#AEBBCB', CHYBA = '#E5484D';
 // ── tvar značky: vyplnené plochy a čiary so šírkou ako trojuholníky v štvorci 1 × 1; jas = koľko z farby (výplň uholníkov je tlmená), biela = číslo
 const jed = ([x, y]) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 function pas(B, zavrety, w) {
@@ -31,9 +32,9 @@ const STVOREC = new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, 
 const POLOHA = `attribute vec3 miesto; attribute vec2 smer; uniform float strana, najmenej, pevne, pred; uniform vec2 platno; varying float px;
   vec4 na(vec2 q, vec2 smer) { vec4 s = modelViewMatrix * vec4(miesto, 1.), k = projectionMatrix * s; px = pevne > 0. ? pevne : max(najmenej, strana * projectionMatrix[1][1] * platno.y * .5 / k.w); k.xy += vec2(q.x * smer.x - q.y * smer.y, q.x * smer.y + q.y * smer.x) * px * 2. / platno * k.w;
     if (pred > 0.) { vec4 h = projectionMatrix * (s + vec4(0., 0., pred, 0.)); k.z = h.z / h.w * k.w; } return k; }`;
-const farba = f => { const c = new THREE.Color(); c.setStyle(f, THREE.LinearSRGBColorSpace); return [c.r, c.g, c.b]; };      // hodnoty tak, ako sú napísané
-const material = (d3, vertexShader, fragmentShader) => new THREE.ShaderMaterial({uniforms: {strana: {value: STRANA * 0.001}, najmenej: {value: NAJMENEJ}, pevne: {value: d3 ? PX3 : 0}, pred: {value: d3 ? PRED : 0}, platno: {value: new THREE.Vector2(1, 1)}}, vertexShader, fragmentShader, transparent: true, depthWrite: false, depthTest: d3, toneMapped: false, side: THREE.DoubleSide});
-const ZNAK = d3 => material(d3, POLOHA + `attribute float jas, biela, sila; attribute vec3 farba; varying vec4 f; void main() { f = vec4(mix(${'vec3(' + farba(TLMENA).join() + ')'}, mix(farba, ${'vec3(' + farba(CISLO_FARBA).join() + ')'}, biela), jas), sila); gl_Position = na(position.xy, biela > .5 ? vec2(1., 0.) : smer); if (biela > .5 && px < ${CISLO_OD}.) gl_Position = vec4(2., 2., 2., 1.); }`, 'varying vec4 f; void main() { gl_FragColor = f; }');
+const farba = f => { const c = new THREE.Color(); c.setStyle(naPlochu(f), THREE.LinearSRGBColorSpace); return [c.r, c.g, c.b]; };      // hodnoty tak, ako sú napísané
+const material = (d3, vertexShader, fragmentShader) => new THREE.ShaderMaterial({uniforms: {strana: {value: STRANA * 0.001}, najmenej: {value: NAJMENEJ}, pevne: {value: d3 ? PX3 : 0}, pred: {value: d3 ? PRED : 0}, platno: {value: new THREE.Vector2(1, 1)}, tlmena: {value: new THREE.Vector3()}, cislo: {value: new THREE.Vector3()}}, vertexShader, fragmentShader, transparent: true, depthWrite: false, depthTest: d3, toneMapped: false, side: THREE.DoubleSide});
+const ZNAK = d3 => material(d3, POLOHA + `attribute float jas, biela, sila; attribute vec3 farba; uniform vec3 tlmena, cislo; varying vec4 f; void main() { f = vec4(mix(tlmena, mix(farba, cislo, biela), jas), sila); gl_Position = na(position.xy, biela > .5 ? vec2(1., 0.) : smer); if (biela > .5 && px < ${CISLO_OD}.) gl_Position = vec4(2., 2., 2., 1.); }`, 'varying vec4 f; void main() { gl_FragColor = f; }');
 const KRUH = d3 => material(d3, POLOHA + 'attribute vec4 chyba, kruzok; varying vec4 v, r; varying vec2 q; void main() { v = chyba; r = kruzok; q = position.xy; gl_Position = na(position.xy * .62, smer); }',
   'varying vec4 v, r; varying vec2 q; varying float px; void main() { float d = length(q) * .62 * px, a = v.a * (1. - smoothstep(.5, 1.5, abs(d - px * .43))), o = r.a * (1. - smoothstep(.2, 1.3, abs(d - px * .5 - .4))); if (max(a, o) < .01) discard; gl_FragColor = vec4(mix(v.rgb, r.rgb, o), max(a, o)); }');
 const MAT = {'2d': {znak: ZNAK(false), kruh: KRUH(false)}, '3d': {znak: ZNAK(true), kruh: KRUH(true)}};
@@ -47,7 +48,7 @@ const ZIADNA = [0, 0, 0, 0], SILA = {plny: 1, bledy: 0.42, nie: 0.14, bez: 0};
 const vzhlad = (q, f, vyb, nad, tlmene) => ({farba: farba(f), sila: SILA[q.stav] * (tlmene ? 0.35 : 1), chyba: q.stav === 'bez' || q.zle && q.stav !== 'nie' ? [...farba(CHYBA), q.stav === 'bledy' ? 0.6 : 1] : ZIADNA, kruzok: vyb ? [...farba(BIELA), 1] : nad ? [...farba(NAD), 1] : q.kod || q.stav === 'bez' ? ZIADNA : [...farba(NAD), 0.35]});
 const smer = u => [Math.cos(u * Math.PI / 180), Math.sin(u * Math.PI / 180)];
 function kresliZnacky(c, L) {
-  const D3 = c.pohlad !== '2d', mat = MAT[D3 ? '3d' : '2d'], G = new Map(), kruhy = {miesto: [], smer: [], chyba: [], kruzok: []};
+  const D3 = c.pohlad !== '2d', mat = MAT[D3 ? '3d' : '2d'], U = mat.znak.uniforms; U.tlmena.value.set(...farba(podklad())); U.cislo.value.set(...farba(CISLO_FARBA)); const G = new Map(), kruhy = {miesto: [], smer: [], chyba: [], kruzok: []};
   for (const q of L) { const t = tvarZnacky(q.kod && (q.d ? {...q.d, kod: q.kod} : c.spoje.SP.detail(q.kod)), q.cislo, q.kam), x = vzhlad(q, t.farba, q.id && c.vyber(q.id), q.nad || c.nad(q.kl), c.spoje.SP.st.bez && q.kod && !q.nad), m = [q.x * 0.001, q.y * 0.001, q.z * 0.001], s = D3 ? [1, 0] : smer(q.uhol); kruhy.miesto.push(...m); kruhy.smer.push(...s); kruhy.chyba.push(...x.chyba); kruhy.kruzok.push(...x.kruzok);
     if (!q.kod) continue; const g = G.get(t) || G.set(t, {n: 0, miesto: [], smer: [], farba: [], sila: []}).get(t); g.n++; g.miesto.push(...m); g.smer.push(...s); g.farba.push(...x.farba); g.sila.push(x.sila); }
   if (!L.length) return []; return [naraz({position: STVOREC}, {miesto: [kruhy.miesto, 3], smer: [kruhy.smer, 2], chyba: [kruhy.chyba, 4], kruzok: [kruhy.kruzok, 4]}, L.length, mat.kruh, 20), ...[...G].map(([t, g]) => naraz(t, {miesto: [g.miesto, 3], smer: [g.smer, 2], farba: [g.farba, 3], sila: [g.sila, 1]}, g.n, mat.znak, 21))];

@@ -1,42 +1,65 @@
-// Čo je práve zvolené: časť kruhu, nástroj, jeho druh, rozmer a miesto držania, otvorený panel a pohľad. Jediné miesto, kde sa to mení; časti obrazovky sa len prekreslia.
-//   Každý nástroj si pamätá svoj druh, každý materiál svoj naposledy zvolený druh a každý druh svoj rozmer.
-// Vlastník: tento súbor; zvonka volba() → V {naZmenu(fn), nastroj (kľúč | null), cast, otvorene (je stĺpec nástrojov vidno), vlavo, vpravo (otvorený panel | null), pohlad, pom, materialy (je zoznam otvorený), podlazia [zhora nadol], podlazie a akcie nižšie}.
-import {CASTI, NASTROJE, DRUHY, KROKY, KRATKO, RAMY} from './nastroje.js';
+// Čo je na skúšobnej stránke práve zvolené: časť kruhu, nástroj, jeho druh, rozmer a miesto držania, podlažie, otvorený panel a pohľad. Jediné miesto, kde sa to mení; obal (obal/obal.js) si odtiaľto berie, čo má ukázať a čo sa po kliknutí stane. Druhy a rozmery sú v nastroje.js.
+//   Každý nástroj si pamätá svoj druh, každý materiál svoj naposledy zvolený druh a každý druh svoj rozmer. V priestore zatiaľ nič nie je, preto panely hovoria, že sú prázdne – nič sa nepredstiera.
+// Vlastník: tento súbor; zvonka volba({naSiet(on), naVzhlad(), naCele()}) → V (všetko, čo žiada obal, a navyše pohlad, zavriVlavo(), spat() – Esc).
+import {h, vymen} from '../spolocne/ui.js';
+import {znak} from '../obal/ikony.js';
+import {nadpisPanela} from '../obal/panely.js';
+import {CASTI, KRESBA, UPRAVY, NASTROJE, DRUHY, KROKY, KRATKO, RAMY, MIERA, RADA} from './nastroje.js';
+import {ciaraSvg, srafaSvg} from '../zakazka/vzorkovnik.js';
 
-const castNastroja = k => Object.keys(CASTI).find(c => CASTI[c].skupiny.flat().some(q => q.k === k)), holy = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const STRECHA = 'Strecha', ZAKLADY = 'Základy', castPodlazia = n => n === STRECHA ? 'strecha' : n === ZAKLADY ? 'zaklady' : 'stavba';
-export const POHLADY = [['3d', '3D'], ['2d', '2D'], ['vykres', 'Report']];
+const POHLADY = [['3d', '3D'], ['2d', '2D'], ['vykres', 'Report']], POMOCKY = [['chyt', 'Chytanie'], ['orto', 'Rovno'], ['uhol', 'Po 30°'], ['zdom', 'Dĺžka pri kurzore']], IKONY = {zaklady: 'zaklady', stavba: 'stavba', strecha: 'strechaCast', spoje: 'spoje'};
+const VLAVO = {domov: ['Domov', 'Zatiaľ prázdne.'], oznamenia: ['Oznámenia', 'Nič nové.'], prehlad: ['Prehľad', 'Zatiaľ nič nakreslené.'], spravy: ['Poznámky'], podlazia: ['Podlažia']}, VPRAVO = {prvok: ['Nastavenia prvku', 'Nič nie je vybraté.'], kontrola: ['Kontrola', 'Nie je čo kontrolovať.'], sklad: ['Sklad', 'Zatiaľ prázdny.'], nastavenia: ['Nastavenia', 'Zatiaľ prázdne.']};
+const castNastroja = k => Object.keys(CASTI).find(c => CASTI[c].skupiny.flat().some(q => q.k === k)), holy = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), cislo = x => parseFloat(x.replace(/[^\d,]/g, '').replace(',', '.')), metre = mm => (mm < 0 ? '−' : '+') + (Math.abs(mm) / 1000).toFixed(3).replace('.', ',');
 
-export function volba() {
-  const P = [], druh = {}, posledny = {}, rozmer = {}, miesto = {}, vlastne = {}, zmena = () => P.forEach(f => f());
-  const podlaCasti = () => { if (['zaklady', 'stavba', 'strecha'].includes(V.cast) && castPodlazia(V.podlazie) !== V.cast) V.podlazie = V.cast === 'strecha' ? STRECHA : V.cast === 'zaklady' ? ZAKLADY : V.podlazia[1]; };
-  const V = {nastroj: null, cast: 'stavba', stlpec: true, vlavo: null, vpravo: null, pohlad: '3d', materialy: false, podlazia: [STRECHA, '1.NP', ZAKLADY], podlazie: '1.NP', pom: {chyt: true, orto: true, uhol: false, zdom: false}, naZmenu: f => { P.push(f); f(); },
-    get otvorene() { return V.stlpec; }, get nazov() { return (NASTROJE.find(q => q.k === V.nastroj) || {n: ''}).n; },
-    // ── zvolený druh
-    druhy: () => DRUHY[V.nastroj] || [], druh: () => druh[V.nastroj] || 0, coJe: () => V.druhy()[V.druh()] || {n: '', r: null, a: 0, p: null}, kroky: () => KROKY[V.nastroj] || [['', V.druhy().map((_, i) => i)]],
-    krok: () => V.kroky().findIndex(q => q[1].includes(V.druh())), ramy: () => (RAMY[V.nastroj] || {})[V.druh()] || null, kratko: i => V.nastroj === 'stlp' && i === 4 ? 'Hranatý' : KRATKO[V.druhy()[i].n] || V.druhy()[i].n,
-    // ── rozmery: tie z appky a k nim vlastné, ktoré napísal
-    rozmery() { const r = V.coJe().r; return r && (vlastne[V.nastroj + V.druh()] || r); }, rozmer: () => rozmer[V.nastroj + V.druh()] ?? V.coJe().a, dajRozmer(i) { rozmer[V.nastroj + V.druh()] = i; },
-    pridajRozmer(t) { const k = V.nastroj + V.druh(), R = [...V.rozmery()], cislo = x => parseFloat(x.replace(/[^\d,]/g, '').replace(',', '.')); if (!R.includes(t)) { const j = R.findIndex(x => cislo(x) > cislo(t)); R.splice(j < 0 ? R.length : j, 0, t); vlastne[k] = R; } rozmer[k] = R.indexOf(t); zmena(); },
-    miesto() { const p = V.coJe().p; return p ? miesto[V.nastroj] ?? p.a : null; }, dajMiesto(i) { miesto[V.nastroj] = i; zmena(); },
-    // ── podlažia zhora nadol; zvolené podlažie a časť kruhu idú spolu
-    vyberPodlazie(n) { V.podlazie = n; V.cast = castPodlazia(n); V.materialy = false; zmena(); }, pridajPodlazie() { const n = V.podlazia.length - 1 + '.NP'; V.podlazia.splice(1, 0, n); V.vyberPodlazie(n); },
-    daSaOdobrat: n => V.podlazia.length > 3 && n === V.podlazia[1], odoberPodlazie(n) { V.podlazia = V.podlazia.filter(x => x !== n); V.vyberPodlazie(V.podlazia[1]); },
-    // ── akcie
-    vyberCast(k) { const je = V.cast === k && V.otvorene; V.cast = k; V.stlpec = !je; V.materialy = false; podlaCasti(); zmena(); },
-    vyberNastroj(k) { V.nastroj = k === V.nastroj ? null : k; V.materialy = false; zmena(); }, koniec() { V.nastroj = null; V.materialy = false; zmena(); },
-    vyberDruh(i, typ = null) { (posledny[V.nastroj] ||= {}); druh[V.nastroj] = i; posledny[V.nastroj][V.krok()] = i; if (typ != null) V.dajRozmer(typ); V.materialy = false; zmena(); },
-    vyberKrok(j) { if (j !== V.krok()) druh[V.nastroj] = (posledny[V.nastroj] || {})[j] ?? V.kroky()[j][1][0]; V.materialy = false; zmena(); },
-    ukazMaterialy(on = !V.materialy) { if (on !== V.materialy) { V.materialy = on; zmena(); } }, prepniPomocku(k) { V.pom[k] = !V.pom[k]; zmena(); },
-    panelVlavo(k) { V.vlavo = V.vlavo === k ? null : k; V.materialy = false; zmena(); }, panelVpravo(k) { V.vpravo = V.vpravo === k ? null : k; zmena(); }, vyberPohlad(k) { V.pohlad = k; zmena(); },
-    // ── príkaz: nájde nástroj, druh (tehla = stena z tehly) aj pohľad, bez dĺžňov a mäkčeňov
-    najdi(t) {
-      const h = holy(t.trim()), O = []; if (!h) return O; const pozri = (n, x, v = 0) => { const m = holy(n), a = m.startsWith(h) ? 0 : m.split(/[ ,]+/).some(w => w.startsWith(h)) ? 1 : 9; if (a < 9 && !O.some(o => o.n === n)) O.push({n, ...x, a: a + v}); };
-      for (const [pohlad, n] of POHLADY) pozri(n, {pohlad});
-      for (const podlazie of V.podlazia) pozri(podlazie, {podlazie});
-      for (const q of NASTROJE) { pozri(q.n, {k: q.k}); const D = DRUHY[q.k] || []; if (D.length > 1) D.forEach((x, i) => pozri(`${q.n}, ${/^[A-ZŽ]{2}/.test(x.n) ? x.n : x.n.toLowerCase()}`, {k: q.k, i}, 0.5)); }
-      return O.sort((a, b) => a.a - b.a).slice(0, 7);
+export function volba({naSiet, naVzhlad, naCele}) {
+  const P = [], druh = {}, posledny = {}, rozmer = {}, miesto = {}, vlastne = {}, poznamky = [], pom = {chyt: true, orto: true, uhol: false, zdom: false}, zmena = () => P.forEach(f => f());
+  let cast = 'stavba', stlpec = true, nastroj = null, siet = true, L = [{id: 'S', n: 'Strecha', cast: 'strecha'}, {id: 'p1', n: '1.NP', cast: 'stavba', z: 0, h: 2800}, {id: 'Z', n: 'Základy', cast: 'zaklady', teren: 300, mraz: 800}], podlazie = 'p1', otvorene = {vlavo: null, vpravo: null}, cislovanie = 1, pohlad = '3d';
+  // ── zvolený druh, rozmer a miesto držania
+  const druhy = () => DRUHY[nastroj] || [], akt = () => druh[nastroj] || 0, coJe = () => druhy()[akt()] || {r: null, a: 0, p: null}, kroky = () => KROKY[nastroj] || [['', druhy().map((_, i) => i)]], krok = () => kroky().findIndex(q => q[1].includes(akt())), kluc = () => nastroj + akt(), rozmery = () => coJe().r && (vlastne[kluc()] || coJe().r), mam = () => rozmer[kluc()] ?? coJe().a;
+  const zvolDruh = (i, typ = null) => { (posledny[nastroj] ||= {}); druh[nastroj] = i; posledny[nastroj][krok()] = i; if (typ != null) rozmer[kluc()] = typ; zmena(); }, zvolKrok = j => { if (j !== krok()) druh[nastroj] = (posledny[nastroj] || {})[j] ?? kroky()[j][1][0]; zmena(); };
+  function vlastny(t) { const R = [...rozmery()]; if (!R.includes(t)) { const j = R.findIndex(x => cislo(x) > cislo(t)); R.splice(j < 0 ? R.length : j, 0, t); vlastne[kluc()] = R; } rozmer[kluc()] = R.indexOf(t); zmena(); }
+  const zapni = k => { nastroj = k === nastroj ? null : k; zmena(); }, otvor = (kde, k) => { otvorene[kde] = otvorene[kde] === k ? null : k; zmena(); };
+  // ── podlažia zhora nadol; zvolené podlažie a časť kruhu idú spolu
+  const naPodlazie = id => { podlazie = id; cast = L.find(x => x.id === id).cast; zmena(); }, zvolCast = k => { const je = cast === k && stlpec; cast = k; stlpec = !je; if (k !== 'spoje' && L.find(x => x.id === podlazie).cast !== k) podlazie = L.find(x => x.cast === k).id; zmena(); };
+  function pridaj() { const N = L.filter(x => x.z != null), p = N[0], id = 'p' + ++cislovanie; L.splice(L.indexOf(p), 0, {id, n: N.length + 1 + '.NP', cast: 'stavba', z: p.z + p.h, h: p.h}); naPodlazie(id); }
+  const odober = id => { L = L.filter(x => x.id !== id); naPodlazie(L[1].id); };
+
+  // ── panely
+  function panelPodlazi() {
+    const telo = h('div'), pole = (n, x, k) => h('label', {}, n, h('input', {value: x[k], 'aria-label': n, onkeydown: ev => { ev.stopPropagation(); if (ev.key === 'Enter') ev.target.blur(); }, onchange: ev => { const v = k === 'n' ? ev.target.value.trim() : Math.round(+ev.target.value.replace(',', '.')); if (k === 'n' ? v : Number.isFinite(v)) { if (k === 'h') for (const y of L) if (y.z > x.z) y.z += v - x.h; x[k] = v; } zmena(); }}));
+    const kresli = () => vymen(telo, nadpisPanela('Podlažia'), L.map(x => [h('button', {type: 'button', trieda: 'rad', 'data-rad': x.id, 'aria-current': x.id === podlazie ? 'true' : null, onclick: () => naPodlazie(x.id)}, h('span', {}, x.n), x.z != null ? h('i', {}, metre(x.z)) : null),
+      ...(x.id !== podlazie ? [] : x.z != null ? [pole('Názov', x, 'n'), pole('Podlaha', x, 'z'), pole('Výška stien', x, 'h'), L.filter(y => y.z != null).length > 1 ? h('button', {type: 'button', trieda: 'pridat', 'data-odober': '', onclick: () => odober(x.id)}, 'Zmazať podlažie') : null] : x.teren != null ? [pole('Terén pod podlahou', x, 'teren'), pole('Nezámrzná hĺbka', x, 'mraz')] : [])]), h('button', {type: 'button', trieda: 'pridat', onclick: pridaj}, 'Pridať podlažie'));
+    P.push(kresli); kresli(); return {prvok: telo, zrus() { P.splice(P.indexOf(kresli), 1); }};
+  }
+  function panelPoznamok() {
+    const novaP = h('input', {placeholder: 'Nová poznámka', 'aria-label': 'Nová poznámka', autocomplete: 'off', maxlength: 120, onkeydown: ev => { ev.stopPropagation(); if (ev.key === 'Enter' && novaP.value.trim()) { poznamky.unshift(novaP.value.trim()); novaP.value = ''; zoznam(); } else if (ev.key === 'Escape') novaP.blur(); }}), listP = h('div');
+    const zoznam = () => vymen(listP, poznamky.length ? poznamky.map((t, i) => h('div', {trieda: 'pozn'}, h('span', {}, t), h('button', {type: 'button', title: 'Zmazať poznámku', 'aria-label': 'Zmazať poznámku', onclick: () => { poznamky.splice(i, 1); zoznam(); }}, znak('zavri')))) : h('p', {}, 'Zatiaľ žiadna.')); zoznam(); return {prvok: [nadpisPanela('Poznámky'), novaP, listP]};
+  }
+  const OBSAH = {podlazia: panelPodlazi, spravy: panelPoznamok};
+
+  // ── čo žiada obal
+  const nast = q => ({k: q.k, ik: q.k, n: q.n, kratko: q.kratko, on: q.k === nastroj, klik: () => zapni(q.k)}), ikona = kde => ([k, n]) => ({k, n, on: otvorene[kde] === k, klik: () => otvor(kde, k)});
+  return {naZmenu: f => { P.push(f); f(); }, get pohlad() { return pohlad; }, zavriVlavo() { if (!otvorene.vlavo || otvorene.vlavo === 'podlazia') return false; otvorene.vlavo = null; zmena(); return true; },
+    spat() { if (nastroj) { nastroj = null; zmena(); } else if (otvorene.vlavo) otvor('vlavo', otvorene.vlavo); else if (otvorene.vpravo) otvor('vpravo', otvorene.vpravo); },
+    horna: () => ({menu: [], prikaz: true, vlavo: ['domov', 'oznamenia', 'prehlad', 'spravy'].map(k => ikona('vlavo')([k, VLAVO[k][0]])), vpravo: [ikona('vpravo')(['sklad', 'Sklad']), {k: 'mriezka', n: 'Mriežka', zap: siet, klik() { siet = !siet; naSiet(siet); zmena(); }}, {k: 'vzhlad', n: 'Tmavý / svetlý', klik: naVzhlad}, ikona('vpravo')(['nastavenia', 'Nastavenia'])]}),
+    karta: () => ({n: 'Podlažia', pridaj: {n: 'Pridať podlažie', klik: pridaj}, rozbal: {n: 'Presné nastavenia podlaží', on: otvorene.vlavo === 'podlazia', klik: () => otvor('vlavo', 'podlazia')}, L: L.map(x => ({k: x.id, n: x.n, on: x.id === podlazie, klik: () => naPodlazie(x.id), data: {'data-podlazie': x.n}}))}),
+    casti: () => Object.entries(CASTI).map(([k, {n}]) => ({k, n, ik: IKONY[k], on: stlpec && cast === k, klik: () => zvolCast(k)})), stred: () => ({ik: nastroj, n: nastroj ? NASTROJE.find(q => q.k === nastroj).n + ' – klik ukončí kreslenie' : 'Výber', klik() { nastroj = null; zmena(); }}),
+    stlpec: () => stlpec ? CASTI[cast].skupiny.map(S => S.map(nast)) : null, spodna: () => [...KRESBA, ...UPRAVY].map(S => S.map(nast)),
+    lista() {
+      if (!nastroj) return null; const D = druhy(), R = rozmery(), ramy = (RAMY[nastroj] || {})[akt()], p = coJe().p, meno = i => nastroj === 'stlp' && i === 4 ? 'Hranatý' : KRATKO[D[i].n] || D[i].n;
+      const typy = i => D[i].r.map((n, j) => ({k: 'typ' + j, n, kratko: n, on: akt() === i && mam() === j, klik: () => zvolDruh(i, j)})), jeden = i => ({k: String(i), n: D[i].n, kratko: meno(i), on: i === akt(), klik: () => zvolDruh(i), ...(D[i].vzor ? {obrazok: () => nastroj === 'srafa' ? srafaSvg(D[i].vzor, 32, 24) : ciaraSvg(D[i].vzor, 32, 20)} : {})});
+      return {n: NASTROJE.find(q => q.k === nastroj).n, rada: RADA[nastroj], kroky: D.length > 1 ? kroky().map(([n, I], j) => ({n, on: j === krok(), klik: () => zvolKrok(j), druhy: nastroj === 'stena' && I[0] === 4 ? typy(4) : I.map(jeden)})) : [], typ: ramy && ramy[mam()], miera: R && !ramy ? {n: MIERA[nastroj] || 'hrúbka', H: R, i: mam(), naHodnotu(i) { rozmer[kluc()] = i; }, naVlastnu: vlastny} : null, drz: p && {typ: p.typ, L: p.L, akt: miesto[nastroj] ?? p.akt, daj(v) { miesto[nastroj] = v; zmena(); }}};
     },
-    urob(o) { if (o.pohlad) return V.vyberPohlad(o.pohlad); if (o.podlazie) return V.vyberPodlazie(o.podlazie); const c = castNastroja(o.k); if (c) { V.cast = c; V.stlpec = true; podlaCasti(); } V.vlavo = null; V.nastroj = o.k; if (o.i != null) V.vyberDruh(o.i); else zmena(); }};
-  return V;
+    pomocky: () => nastroj ? POMOCKY.map(([k, n]) => ({k, n, zap: pom[k], klik() { pom[k] = !pom[k]; zmena(); }})) : null,
+    kraj: () => [[{k: 'spat', n: 'Späť', vyp: true}, {k: 'dopredu', n: 'Dopredu', vyp: true}], ['prvok', 'kontrola'].map(k => ({k, n: VPRAVO[k][0], zap: otvorene.vpravo === k, klik: () => otvor('vpravo', k)})), [{k: 'len', n: 'Len toto podlažie', vyp: true}, {k: 'cely', n: 'Celý dom', klik: naCele}]],
+    panel(kde) { const k = otvorene[kde], q = k && (kde === 'vlavo' ? VLAVO : VPRAVO)[k]; return q ? {k, n: q[0], daj: OBSAH[k] || (() => ({prvok: [nadpisPanela(q[0]), h('p', {}, q[1])]}))} : null; },
+    pohlady: () => POHLADY.map(([k, n]) => ({k, n, on: k === pohlad, klik() { pohlad = k; zmena(); }})),
+    // príkaz: nájde nástroj, druh (tehla = stena z tehly) aj pohľad, bez dĺžňov a mäkčeňov
+    najdi(t) {
+      const hl = holy(t.trim()), O = []; if (!hl) return O; const pozri = (n, x, v = 0) => { const m = holy(n), a = m.startsWith(hl) ? 0 : m.split(/[ ,]+/).some(w => w.startsWith(hl)) ? 1 : 9; if (a < 9 && !O.some(o => o.n === n)) O.push({n, ...x, a: a + v}); };
+      const urob = (k, i = null) => () => { const c = castNastroja(k); if (c) { cast = c; stlpec = true; if (c !== 'spoje' && L.find(x => x.id === podlazie).cast !== c) podlazie = L.find(x => x.cast === c).id; } otvorene.vlavo = null; nastroj = k; if (i != null) zvolDruh(i); else zmena(); };
+      for (const [k, n] of POHLADY) pozri(n, {klik() { pohlad = k; zmena(); }}); for (const x of L) pozri(x.n, {klik: () => naPodlazie(x.id)});
+      for (const q of NASTROJE) { pozri(q.n, {ik: q.k, klik: urob(q.k)}); const D = DRUHY[q.k] || []; if (D.length > 1) D.forEach((x, i) => pozri(`${q.n}, ${/^[A-ZŽ]{2}/.test(x.n) ? x.n : x.n.toLowerCase()}`, {ik: q.k, klik: urob(q.k, i)}, 0.5)); }
+      return O.sort((a, b) => a.a - b.a).slice(0, 7);
+    }};
 }

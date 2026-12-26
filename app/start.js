@@ -1,8 +1,9 @@
 // Štart appky: bez platnej relácie len prihlásenie (jadro). Po prihlásení rovno pracovné prostredie (21. 12. používateľ: „rovno do prázdneho projektu“):
 //   #/zakazka/<číslo> = otvorený projekt · inak prostredie bez projektu (otvorí sa Správca projektu) · #/nastavenia (správca, v ráme s hlavičkou)
 // Obrazovky dostanú len overeného používateľa – k prihláseniu, heslám ani tokenu prístup nemajú.
-import {h, vymen, pozadie} from './spolocne/ui.js';
-import {logoMenu, roh} from './spolocne/roh.js';
+import {h, vymen} from './spolocne/ui.js';
+import {horna} from './obal/horna.js';
+import {zacniVzhlad, prepniVzhlad} from './spolocne/vzhlad.js';
 import {volaj, mamRelaciu, zabudniRelaciu, priOdhlaseni} from './jadro/api.js';
 import {prihlasenie, zmenaHesla} from './jadro/obrazovka.js';
 import {napoveda} from './spolocne/napoveda.js';
@@ -11,7 +12,7 @@ import {nastavenia} from './obrazovky/nastavenia.js';
 import {pripravZoznam} from './projekt/zakazky.js';
 import {predcitaj} from './predcitanie.js';
 
-const koren = document.getElementById('appka'); napoveda();
+const koren = document.getElementById('appka'); zacniVzhlad(); napoveda();
 let ja = null, ohlasenie = null, prva = true, uprac = null, spatZNastaveni = '#/', zoznam = null;      // zoznam projektov pripravený počas načítavania (pre Správcu)      // uprac = {zrus, ohlasenie?} aktuálnej obrazovky
 const pracovisko = () => { predcitaj(); return import('./zakazka/zakazka.js'); };      // pracovné prostredie (s 3D knižnicou) – načíta sa, až keď je kto prihlásený; jeho súbory si prehliadač vypýta všetky naraz
 
@@ -28,21 +29,20 @@ async function spusti(N0) {
   prva = true; obsah = null; cesta();
   clearInterval(ohlasenie); if (ja.rola === 'spravca') ohlasenie = setInterval(obnovOhlasenie, 60000);
 }
-const koniec = () => { odideZObrazovky(); if (LM) { LM.zrus(); LM = null; } ja = null; obsah = null; clearInterval(ohlasenie); prihlasenie(koren, spusti); };
+const koniec = () => { odideZObrazovky(); zrusRam(); ja = null; clearInterval(ohlasenie); prihlasenie(koren, spusti); };
 priOdhlaseni(koniec);
 async function odhlas() { try { await volaj('/jadro/odhlasit', {}); } catch (e) { /* aj tak zabudnúť */ } zabudniRelaciu(); history.replaceState(null, '', location.pathname); koniec(); }
 function odideZObrazovky() { if (uprac) { uprac.zrus(); uprac = null; } }
 
-let obsah = null, R = null, LM = null;
-// rám nastavení: logo (menu Odhlásiť sa), vpravo meno + spoločný roh (obnoviť, celá obrazovka, koliesko)
+let obsah = null, R = null;      // R = {H (horná lišta), kresli()} rámu nastavení
+const zrusRam = () => { if (R) R.H.zrus(); R = null; obsah = null; };
+// rám nastavení: tá istá horná lišta ako v pracovnom prostredí – znak LN s ponukou, vpravo meno, vzhľad a koliesko (vráti späť)
 function ram() {
-  if (LM) LM.zrus(); LM = logoMenu({naOdhlasenie: odhlas}); R = roh({spravca: ja.rola === 'spravca', pred: [h('span', {trieda: 'zl-meno'}, ja.meno)]});
-  obsah = h('div', {trieda: 'ram-obsah'});
-  vymen(koren, h('div', {trieda: 'ram'}, pozadie(), h('header', {trieda: 'zl'}, h('div', {trieda: 'zl-vlavo'}, LM.prvok), h('span'), R.prvok), obsah));
-  R.ohlasenie(ja.caka);
+  zrusRam(); let kresli = () => {}; const V = {naZmenu(f) { kresli = f; f(); }, najdi: () => [], horna: () => ({menu: [['Načítať najnovšiu verziu', () => location.reload()], ['Odhlásiť sa', odhlas]], prikaz: false, vlavo: [], text: ja.meno, vpravo: [{k: 'vzhlad', n: 'Tmavý / svetlý', klik: prepniVzhlad}, {k: 'nastavenia', n: 'Zavrieť nastavenia', on: true, pocet: ja.caka, klik: () => { location.hash = spatZNastaveni; }}]})};
+  R = {H: horna(V), kresli: () => kresli()}; obsah = h('div', {trieda: 'ram-obsah'}); vymen(koren, h('div', {trieda: 'ram'}, R.H.prvok, obsah));
 }
 // ohlásenie pre správcu: počet zariadení, ktoré čakajú na schválenie (číslo na koliesku – v ráme aj v lište)
-function ukazOhlasenie(n) { ja.caka = n; if (uprac && uprac.ohlasenie) uprac.ohlasenie(n); if (R && obsah) R.ohlasenie(n); }
+function ukazOhlasenie(n) { ja.caka = n; if (uprac && uprac.ohlasenie) uprac.ohlasenie(n); if (R) R.kresli(); }
 async function obnovOhlasenie() { try { const j = await volaj('/jadro/ja'); ukazOhlasenie(j.caka); } catch (e) { /* pri 401 sa odhlási samo */ } }
 
 const CISLO = /^\/zakazka\/([0-9A-Za-z]{2,20})$/;
@@ -52,7 +52,7 @@ function cesta() {
   odideZObrazovky();
   const c = trasa(), zk = CISLO.exec(c); if (c !== '/nastavenia') spatZNastaveni = '#' + c;
   if (c === '/nastavenia' && ja.rola === 'spravca') {
-    if (!obsah || !obsah.isConnected) ram(); R.koliesko(true, spatZNastaveni);
+    if (!obsah || !obsah.isConnected) ram();
     uprac = nastavenia(obsah, {ja, priZmene: obnovOhlasenie, naZavri: () => { location.hash = spatZNastaveni; }}); return;
   }
   if (!zk && c !== '/') { history.replaceState(null, '', '#/'); spatZNastaveni = '#/'; }
@@ -61,7 +61,7 @@ function cesta() {
 async function otvorPracovisko(cislo, h0) {
   let m; try { m = await pracovisko(); } catch (e) { return; }
   if (!ja || (location.hash || '#/') !== h0) return;      // medzitým odišiel inam
-  if (LM) { LM.zrus(); LM = null; } obsah = null; R = null;
+  zrusRam();
   uprac = m.zakazka(koren, {cislo, spravca: ja.rola === 'spravca', caka: ja.caka, zoznam: cislo ? null : zoznam, naOdhlasenie: odhlas}); zoznam = null;
 }
 addEventListener('hashchange', () => cesta());

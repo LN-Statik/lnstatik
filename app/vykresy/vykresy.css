@@ -1,0 +1,27 @@
+/* Report: listy papiera v priestore cez celú plochu, obal okolo ostáva. Farby na papieri sú farby kresby, ostatné zo spolocne/vzhlad.css. */
+.vk{position:absolute;inset:0;z-index:1;background:var(--plocha)}
+.vk-obr{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:url(../spolocne/kriz-papier.svg) 12 12,crosshair}
+.vk-papier{fill:#fff}
+.vk-obr text{font-family:Geist,sans-serif;font-kerning:none;font-variant-ligatures:none;font-feature-settings:"kern" 0,"liga" 0,"calt" 0;letter-spacing:0;white-space:pre}      /* presne ako v PDF */
+.vk-obr .vk-napoveda{fill:#8A9099}
+.vk-c{stroke-width:max(calc(var(--w)*1px),calc(var(--min)*1px));stroke-linejoin:round;stroke-linecap:round}.vk-c.rovne{stroke-linejoin:miter;stroke-linecap:butt}.vk-svetlo{opacity:.2}
+.vk-vrstvy > .on .vk-c:not(.vk-spodok){stroke:#2B6BE4}
+.vk-vrstvy > .on path:not([fill=none],[fill='#FFFFFF'],.vk-spodok),.vk-vrstvy > .on text{fill:#2B6BE4}      /* biely podklad čísla ostane biely */
+.vk-vrstvy > .nad .vk-c:not(.vk-spodok){stroke:#6F9BEF}
+.vk-vrstvy > .nad path:not([fill=none],[fill='#FFFFFF'],.vk-spodok),.vk-vrstvy > .nad text{fill:#6F9BEF}
+.vk-nahlad{pointer-events:none}.vk-nahlad > *{fill:none}.vk-nad{stroke:#8FB3F2}.vk-ram{stroke:#2B6BE4;stroke-width:1.2}.vk-ram.obsah{stroke:#C75A6E;stroke-width:2.2}.vk-vod{stroke:#C75A6E}
+.vk-nahlad > .vk-uchop{fill:#fff;stroke:#2B6BE4;stroke-width:1.5}.vk-nahlad > .vk-uchop.nad{fill:#2B6BE4}.vk-stred{stroke:#2B6BE4;stroke-width:2}.vk-stred.nad{stroke:#C75A6E;stroke-width:2.6}
+.vk-nahlad > .vk-okno{fill:rgba(91,155,255,.12);stroke:#5B9BFF}.vk-nahlad > .vk-okno.dotyk{fill:rgba(95,197,143,.12);stroke:#5FC58F}.vk-nahlad > .vk-hranica{stroke:#B03A48;stroke-width:2.4;opacity:.75}.vk-nahlad > .vk-bod{fill:#fff;stroke:#15181C}.vk-nahlad > .rz-znacka{stroke:#C07A00;stroke-width:1.8}      /* hranica pri predĺžení */
+.vk-pis{position:absolute;z-index:3;padding:0;border-radius:0;background:#fff;outline:1px solid #2B6BE4;color:#000;font-family:Geist,sans-serif;font-kerning:none;letter-spacing:0}.vk-pis::placeholder{color:#9AA0A8}
+/* ponuky vedľa ikony: čo vložiť na list, PDF */
+.vk-ponuka{z-index:6;width:220px;max-height:calc(100% - 16px);padding:6px;overflow-y:auto;overflow-x:hidden;background:var(--ponuka)}.vk-ponuka.siroka{width:300px;padding:8px 10px 10px}
+.vk-ponuka>button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:var(--rad);padding:0 12px;border-radius:9px;color:var(--popis);text-align:left}.vk-ponuka>button:hover{background:var(--dotyk);color:var(--text)}.vk-ponuka>button small{color:var(--tlm);font-size:12px}
+.vk-skup{padding:6px 0 4px}.vk-skup-n{display:block;margin-bottom:6px;color:var(--tlm);font-size:12px;font-weight:600}
+.vk-cipy{display:flex;flex-wrap:wrap;gap:4px}.vk-cipy button{min-height:26px;padding:0 10px;border-radius:8px;background:var(--dotyk);color:var(--popis);font-weight:600}.vk-cipy button:hover{background:var(--dotyk2);color:var(--text)}.vk-cipy button.on{background:var(--dotyk2);color:var(--text);box-shadow:inset 0 -2px 0 var(--znak)}
+.rp .vk-cipy{margin:3px 10px 5px}.vk-cipy.cisla button{flex:1 0 21%;padding:0}
+@media(pointer:coarse){.vk-cipy button{min-height:34px}}
+/* panely Listy a nastavenia listu */
+.vk-listy{display:flex;flex-direction:column;margin-bottom:6px}.panel .vk-listy .rad{touch-action:none}.vk-listy .taha{background:var(--dotyk2)}.vk-listy:has(.taha) .vk-list-udaje{display:none}.vk-list-udaje{padding:2px 0 8px}
+.rp-r.vk-tr{grid-template-columns:78px minmax(0,1fr)}.rp-r.vk-tr input{text-align:left}.vk-riadky{width:100%;padding:7px 10px;border-radius:9px;background:var(--dotyk);font-weight:600;line-height:1.35;resize:none;overflow:hidden;white-space:pre}.vk-mierka i{padding-left:10px}.vk-zar button,.vk-dva button{padding:0}
+/* pohľad nesedí s 3D: ostane svietiť, kým sa to nenapraví; pod krátkymi hláseniami */
+.vk-nesedi{top:60px;max-width:min(640px,calc(100% - 640px))}.vk-zle{margin:0;padding:0;list-style:none;color:var(--popis);line-height:1.45}.vk-zle li+li{margin-top:8px}.vk-zle b{display:block;color:var(--text);font-weight:650}

@@ -1,4 +1,4 @@
-// Panely okna orámovania: vľavo údaje (z čoho je, od čoho sa ktorý kus meria, aké široké drevo je popri otvore, kde je použité), vpravo nastavenia vybratého kusa alebo celého orámovania.
+// Panel okna orámovania: hore nastavenia vybratého kusa alebo celého orámovania, pod nimi údaje (z čoho je, od čoho sa ktorý kus meria, aké široké drevo je popri otvore, kde je použité).
 // Vlastník: tento súbor; zvonka udaje(c), nastavenia(c) → riadky; c = to, čo dá detail.js, a U (na čom sa ukazuje – kresbaOtvoru.js), tid (typ steny), skus({tid?, v?, o?}) (vyskúšať na inom otvore alebo stene).
 import {h} from '../spolocne/ui.js';
 import {cast, hodnota, nadpis, pole, seg, prepinac} from '../zakazka/polia.js';
@@ -17,7 +17,7 @@ const popisMiesta = (K, M, k, S) => velke(merane(K, M, k.i, S).map(({co, m, d}) 
 
 export function udaje(c) {
   const {K, U, vyber} = c, {M, Z} = ukazka(K, U), sirka = S => Math.max(0, ...Z.zvisle.filter(q => q.S === S && !q.vnutri).map(q => S === 'l' ? M.x0 - q.s0 : q.s1 - M.x1)), rozmer = k => { const Q = (lezi(k) ? Z.lezate : Z.zvisle).filter(q => q.i === k.i), q = Q[0]; if (!q) return M.dole <= M.zp && (lezi(k) ? k.co !== 'preklad' && (polohaKusa(K, M, k.i).z[1] <= M.hore) : true) ? ' – pri dverách nie je' : ' – nezmestí sa'; const n = lezi(k) ? Q.length : Q.filter(x => x.S === q.S).length; return ' ' + (lezi(k) ? mm(q.z1 - q.z0) + ' × ' + mm(q.t || M.h) : mm(q.s1 - q.s0) + ' × ' + mm(M.h)) + (n > 1 ? ' · ' + n + ' ks' : '') + (!lezi(k) && k.s ? k.s === 'l' ? ' · vľavo' : ' · vpravo' : ''); };
-  return [nadpis('Orámovanie', c.nazov), h('div', {trieda: 'dt-vypis'}, ...K.map(k => h('button', {type: 'button', trieda: vyber === k.i ? 'on' : '', 'data-kus-detailu': k.i, onclick: () => c.zvol(vyber === k.i ? null : k.i)}, h('b', {}, String(cislo(K, k.i))), h('span', {}, nazov(k) + rozmer(k), h('small', {}, popisMiesta(K, M, k, strana(k, 'l'))))))),
+  return [nadpis('Údaje'), h('div', {trieda: 'dt-vypis'}, ...K.map(k => h('button', {type: 'button', trieda: vyber === k.i ? 'on' : '', 'data-kus-detailu': k.i, onclick: () => c.zvol(vyber === k.i ? null : k.i)}, h('b', {}, String(cislo(K, k.i))), h('span', {}, nazov(k) + rozmer(k), h('small', {}, popisMiesta(K, M, k, strana(k, 'l'))))))),
     cast('Stĺpiky popri otvore spolu'), hodnota('Vľavo', mm(sirka('l'))), hodnota('Vpravo', mm(sirka('p'))), ...(Z.chyby.length ? [cast('Pozor'), ...Z.chyby.map(t => h('div', {trieda: 'rp-pozn zle'}, velke(t)))] : []), ...riadkyPouzitia(c)];
 }
 

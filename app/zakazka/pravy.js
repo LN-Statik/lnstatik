@@ -1,4 +1,4 @@
-// Pravý panel: nastavenia práve používaného nástroja alebo vybratých prvkov. Bez nástroja a výberu je skrytý.
+// Pravý panel „Nastavenia prvku“: nastavenia práve používaného nástroja alebo vybratých prvkov. Kedy ho vidno, rozhoduje volba.js.
 // Rozdelený na časti (21. 12. používateľ: „nie je to kategorizované… pomiešané nastavenie pomúrnice s nastavením steny“; voľby čo najkratšie):
 //   nadpis (názov + značka), časti s malým nadpisom (Stena / Pomúrnica, Vzhľad / Tvar…), rozmery, ktoré patria k sebe, v jednom poli (300 × 2800).
 //   Stena (nástroj): kreslí sa os / ľavý / pravý líc, hrúbka, výška (prázdne = podľa podlažia), pomúrnica; materiál, preklady, veniec, základ: pravyMurivo.js.
@@ -8,8 +8,9 @@
 //   Drevená stena: pravyStena.js, okno a dvere: app/prvky/otvor.js. Krov (väzník, väzba, väznica): pravyKrov.js. Ďalšie druhy (stĺp…): app/prvky/.
 //   Strešná rovina: sklon, presah, odkvap: čo na stene leží (krokva, HP, SP), skutočný rez okrajom a výška; presahy strán sú na ploche – presahy.js (hrany nie – tie cez plochu). Plocha strechy: druh (ikony), sklon, výška polvalby, bod do stredu jej hrany.
 // Hodnoty sa zapisujú po Enter alebo odchode z poľa; pri viacerých prvkoch s rôznou hodnotou je pole prázdne („rôzne“).
-// Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie, spoje, naRez(id), naSkladbu(id) (skladba na karte Projekt), naDetail (okno detailu rohu a styku)}) → {prvok}.
-import {h, s} from '../spolocne/ui.js';
+// Vlastník: tento súbor; zvonka pravyPanel({stav, kreslenie, zobrazenie, spoje, naRez(id), naSkladbu(id) (skladba na karte Projekt), naDetail (okno detailu rohu a styku)}) → {prvok, plny() (je čo nastavovať)}.
+import {h, s, vymen} from '../spolocne/ui.js';
+import {odZaciatku} from '../obal/panely.js';
 import {POMURNICE} from '../projekt/model.js';
 import {odcitaj, jednotkovy, kolmy, dlzka, skalar} from '../model/rovina.js';
 import {spojSteny} from '../model/ciaraPrvku.js';
@@ -46,8 +47,7 @@ const TVARY_STIEN = [['retaz', ikonaTvaru('M1 10 6 3h9'), 'Po bodoch'], ['obdlzn
 const DRUHY_HRAN = [['sklon', ikonaHrany('sklon'), 'Sklon'], ['stit', ikonaHrany('stit'), 'Štít'], ['polvalba', ikonaHrany('polvalba'), 'Polvalba']];
 
 export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naRez, naSkladbu, naDetail}) {
-  const prvok = h('aside', {trieda: 'rp', hidden: true});
-  ['pointerdown', 'wheel'].forEach(t => prvok.addEventListener(t, ev => ev.stopPropagation(), {passive: true}));
+  const prvok = h('div', {trieda: 'rp'}); let plny = false;
 
   // prepínač s ikonami (čiara steny, druh hrany) je v stĺpci hodnôt; s textom cez celú šírku
   const REF = lica();
@@ -187,12 +187,12 @@ export function pravyPanel({stav: S, kreslenie: K, zobrazenie: Z, spoje: SP, naR
   }
 
   const spolu = new Set();      // kusy, ktoré sa zmenia s vybratými (23. 12. používateľ: čo sa zmení spolu, to sa aj spolu vyznačí)
-  let oSpojoch = false;      // panel ukazuje spoje; inak sa po ich výpočte v pozadí neprekresľuje – tlačidlo by sa vymenilo pod kurzorom a klik by sa stratil
+  const naZaciatok = odZaciatku(prvok); let oSpojoch = false;      // panel ukazuje spoje; inak sa po ich výpočte v pozadí neprekresľuje – tlačidlo by sa vymenilo pod kurzorom a klik by sa stratil
   function kresli() {
     if (prvok.contains(document.activeElement) && document.activeElement.tagName === 'INPUT' && document.activeElement.type !== 'checkbox') return;      // nerušiť písanie
     spolu.clear(); const n = K.aktivny(), ids = K.vybrane(), miesto = SP.st.miesto && SP.V().miesta.find(g => g.id === SP.st.miesto), obsah = n === 'stena' ? nastrojStena() : n === 'dstena' ? nastrojDrevenej({S, K, Z, REF, naSkladbu, naDetail}) : n === 'strecha' ? nastrojStrecha() : JE_KROV(n) ? nastrojKrovu({S, K, Z}, n) : NAZOV_KRESBY[n] ? nastrojKresba(n) : NASTROJE_PRVKOV[n] && NASTROJE_PRVKOV[n].panel ? [NASTROJE_PRVKOV[n].nadpis ? nadpis(...NASTROJE_PRVKOV[n].nadpis(K.moznosti[n], S.p.model)) : nadpis(vsetkyNastroje().find(x => x.k === n).n), ...NASTROJE_PRVKOV[n].panel({...ctx(), o: K.moznosti[n]})] : ids.length ? vyber(ids) : miesto ? [nadpis('Miesto'), ...panelMiesta(ctx(), miesto)] : null;
-    oSpojoch = n === 'spoj' || !!miesto || ids.some(id => (S.p.model.prvky.find(p => p.id === id) || {}).typ === 'spoj'); prvok.hidden = !obsah; if (obsah) prvok.replaceChildren(...obsah.filter(Boolean)); K.spolu([...spolu]);
+    oSpojoch = n === 'spoj' || !!miesto || ids.some(id => (S.p.model.prvky.find(p => p.id === id) || {}).typ === 'spoj'); plny = !!obsah; vymen(prvok, obsah || [nadpis('Nastavenia prvku'), h('p', {}, 'Nič nie je vybraté.')]); naZaciatok(n + ' ' + ids.join()); K.spolu([...spolu]);
   }
   prvok.addEventListener('obnov', kresli); K.naZmenu(kresli); S.naZmenu(kresli); Z.naZmenu(kresli); SP.naZmenu(() => { if (oSpojoch || SP.st.miesto) kresli(); }); kresli();
-  return {prvok};
+  return {prvok, plny: () => plny};
 }

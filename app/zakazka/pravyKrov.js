@@ -101,7 +101,7 @@ function castKoncov(x, uprav) {
 // štítový väzník pod rebríkom: horný pás o výšku rebríka nižšie, ostatné väzníky ostanú
 function castStitu(S, x) {
   const m = S.p.model, D = drevaModelu(m.prvky, m.typy, m.podlazia), C = cislaModelu(D), V = D.filter(v => v.p.typ === 'vaznik' && v.tvar && predpona(v.typ.id) === 'V' && !v.typ.reb && Math.abs(v.u[0] * x.u[1] - v.u[1] * x.u[0]) < 0.01 && Math.abs((x.p.a[0] - v.p.a[0]) * v.n[0] + (x.p.a[1] - v.p.a[1]) * v.n[1]) < x.p.w / 2 - v.sirka); if (!V.length) return [];
-  return [tlacidlo('Znížiť štítový väzník pod rebrík (−' + mm(x.typ.v) + ')', 'data-stit', () => S.zmen(M => typNaZmenu(M, C, V.map(v => v.p.id)).forEach(t => { t.reb = x.typ.v; })))];
+  return [tlacidlo('Znížiť štítový väzník pod rebrík (−' + mm(x.typ.v) + ')', 'data-stit', () => S.zmen(M => typNaZmenu(M, C, V.map(v => v.p.id), V.map(v => v.typ)).forEach(t => { t.reb = x.typ.v; })))];
 }
 
 // rozostup radu: číslo, alebo zoznam polí „1000 5x840 1000“ (posledné sa opakuje)
@@ -171,9 +171,9 @@ export function vyberKrovu({S, K, spolu}, W, zmiesane) {
   return out;
   // rozmery: menia sa všetkým kusom s rovnakou značkou, alebo len vybratým; ostatné kusy sa nepohnú
   function castZnacky() {
-    const menia = len ? ids : rovnakych, Z = new Set(W.map(p => znackaPrvku(C, p))), kto = Z.size > 1 ? 'rovnaké' : [...Z][0], T = [...new Map(V.map(x => [x.typ.id, x.typ])).values()], zmen = zmenaTypov(S, M => typNaZmenu(M, C, menia)), zmenKusy = fn => drzane(S, M => M.prvky.forEach(p => { if (menia.includes(p.id)) fn(p, M); }));
+    const menia = len ? ids : rovnakych, Z = new Set(W.map(p => znackaPrvku(C, p))), kto = Z.size > 1 ? 'rovnaké' : [...Z][0], T = [...new Map(V.map(x => [x.typ.id, x.typ])).values()], zmen = zmenaTypov(S, M => typNaZmenu(M, C, menia, T)), zmenKusy = fn => drzane(S, M => M.prvky.forEach(p => { if (menia.includes(p.id)) fn(p, M); }));
     const R = [cast(znacky(Z) + ' · ' + (len ? ids.length + ' z ' : '') + rovnakych.length + ' ks')], viacKusov = rovnakych.length > ids.length;
-    menia.forEach(id => spolu.add(id)); if (viacKusov) R.push(seg('Zmeniť', len ? 'len' : 'vsetky', [['vsetky', 'Všetky ' + kto, 'všetky kusy s rovnakou značkou'], ['len', ids.length > 1 ? 'Len vybraté' : 'Len tento', 'ostatné rovnaké ostanú, ako sú']], v => { lenTieto = v === 'len' ? ids.join() : ''; K.vyber(ids); }, 'data-rozsah-zmeny'));
+    menia.forEach(id => spolu.add(id)); if (viacKusov) R.push(seg('', len ? 'len' : 'vsetky', [['vsetky', 'Všetky ' + kto, 'všetky kusy s rovnakou značkou'], ['len', ids.length > 1 ? 'Len vybraté' : 'Len tento', 'ostatné rovnaké ostanú, ako sú']], v => { lenTieto = v === 'len' ? ids.join() : ''; K.vyber(ids); }, 'data-rozsah-zmeny'));
     if (jeden && druh === 'vaznik') R.push(...castPrepravy(S, jeden)); if (jeden && pred === 'V' && !viac && rozneSteny(jeden)) R.push(...castSchodu(jeden.typ, zmen, false));
     if (pred === 'N' || pred === 'PN') R.push(pole('Horný pás za väzník', spolocne(W, p => p.za == null ? null : p.za), 'mm', v => zmenKusy(p => { if (v == null) delete p.za; else p.za = v; }), {prazdne: true, min: 0, placeholder: mm(spolocne(T, t => t.za) || 0)}));      // kus ho má podľa miesta, kde stojí (prázdne = podľa rozmerov)
     R.push(...castTypu(T, zmen, null, ['za', 'vrstvy'])); if (viacKusov) R.push(tlacidlo('Vybrať všetky ' + kto, 'data-vsetky', () => K.vyber(rovnakych)));

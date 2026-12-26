@@ -17,7 +17,7 @@ export function riadokMiesta({nazov, co, L, P, hrana, zmen, samo = () => ({}), p
   return h('div', {trieda: 'rp-r dt-miesto'}, h('span', {}, nazov), h('div', {}, sel, i || h('i')));
 }
 // nič nie je vybraté: názov detailu, na čom ho vyskúšať (stred), kópia a zmazanie
-export const riadkyDetailu = (c, stred) => [nadpis('Nastavenie'), cast('Detail'), c.vlastny ? poleTextu('Názov', c.nazov, c.premenuj) : hodnota('Názov', c.nazov), ...stred, c.vlastny ? tlacidlo('Kópia', 'data-kopia-detailu', c.kopia) : null, c.vlastny ? h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-detail': '', onclick: c.zmaz}, 'Zmazať detail') : null].filter(Boolean);
+export const riadkyDetailu = (c, stred) => [nadpis('Nastavenia'), c.vlastny ? poleTextu('Názov', c.nazov, c.premenuj) : hodnota('Názov', c.nazov), ...stred, c.vlastny ? tlacidlo('Kópia', 'data-kopia-detailu', c.kopia) : null, c.vlastny ? h('button', {trieda: 'rp-zmaz', type: 'button', 'data-zmaz-detail': '', onclick: c.zmaz}, 'Zmazať detail') : null].filter(Boolean);
 const miestoPouzitia = (m, {w, o}) => { const W = m.prvky.find(p => p.id === w), q = o && W.otvory.find(x => x.id === o); return hodnota(q ? q.d === 'okno' ? 'Okno' : 'Dvere' : 'Len tu', znackaSteny(W, m.typy)); };
 export function riadkyPouzitia({m, vlastny, kluc}) {
   const U = vlastny ? pouzitia(m, kluc) : []; return U.length ? [cast('Použitý'), ...U.map(u => u.typ ? hodnota('Typ steny', typSteny(m.typy, u.typ).n + (u.d ? u.d === 'okno' ? ' – okná' : ' – dvere' : '')) : miestoPouzitia(m, u))] : [];

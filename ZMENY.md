@@ -1,6 +1,13 @@
 # ZMENY – denník (posledné hore, najviac 60)
 Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“ ukazuje, kde hľadať, 3) `git log -p -- <súbor>` ukáže presný kód.
 
+## 2026-12-26 02:59 – Nové rozloženie v celej appke podľa /test: príkaz v strede hore, podlažia rozbaliteľné na panel, kruh s nástrojmi, 2D a úpravy v strede dole, jeden panel vpravo (nastavenia aj údaje), 3D / 2D / Report; svetlý vzhľad; opravy nájdené pri skúšaní
+- Obal: nové `app/obal/` (horna, karta, kruh, lista, spodna, kraj, panely, pohlady, volne, sleduj, ikony, koliesko, obal.css) – spoločný pre ostrú appku aj /test; čo má ukázať, povie `app/zakazka/volba.js` (nové volbyNastroja, pomocky, stavbaPanel, domov, prehlad, oznamenia, poznamky, hladinyKarta, farbyPlochy). Zrušené lavy, dolna, lista, rychleVolby, prikaz, pomockyLista, stlpec spojov, ikonyK, ikonyStavby, ikonyTelesa, roh. Dotýka sa: každá obrazovka (3D, 2D, rez, stena, detail, report, spoje, nastavenia).
+- Vzhľad: farby a rozmery len v `app/spolocne/vzhlad.css` (tmavý aj svetlý), štýly rozdelené (obal, plocha, panely, rez, vykresy); pozadie a sieť kreslí `app/zakazka/zem.js`, prsty a pero idú aj v ostrej appke (prsty.js).
+- Panel vpravo: rez a stena majú nastavenia aj údaje v jednom (`rez/rez.js`, `rez/rez.css`), detail má Hotovo v hlavičke, okienka pri paneli `zakazka/oknoVedla.js`.
+- Opravy: kóta presne 500 mm od šikmej čiary (`model/kresba.js`), meranie v pohľade na stenu (`rez/prichytenie.js`), zmena rozmeru kusa, ktorého typ ešte nie je v projekte (`model/rovnakeKusy.js`, `pravyKrov.js`), zub na šikmo odrezanom páse (`model/podStrechou.js`), dvojklik sa meria časom kliknutia (scena, rez, detail, vykresy, prsty).
+- Jadro prihlásenia a server bez zmeny.
+
 ## 2026-12-25 20:27 – Nové prostredie (test): podlažia pod znakom, panely na celú výšku, dlhší príkaz, 2D a úpravy ako ikony úplne dole, v kruhu Základy, Stavba, Strecha a Spoje
 - app/priestor/: nové podlazia; zmenené volba, nastroje, kresba, kruh, panely, ikony, priestor, priestor.css. Dotýka sa len /test, ostrej appky nie.
 
@@ -597,8 +604,3 @@ Keď niečo prestane fungovať: 1) pozri posledné záznamy, 2) „dotýka sa“
 - `app/zakazka/diagnostika.js`
 - `app/zakazka/spravca.js`
 - `app/zakazka/zakazka.js`
-
-## 2026-12-21 19:16 – Pravý panel po častiach (Stena / Pomúrnica s prepínačom, Vzhľad / Tvar, Rozmer / Úpravy), rozmery v jednom poli, čiara steny ikonami, značka prvku v nadpise; náhľad steny ukazuje spojenie s rohom inej steny
-- `app/spolocne/styl.css`
-- `app/zakazka/kreslenie.js`
-- `app/zakazka/pravy.js`

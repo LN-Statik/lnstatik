@@ -49,7 +49,7 @@ export function logo(vyska = 14) {
 
 // pozadie – jemné vrstevnice (dve skupiny)
 export function pozadie() {
-  const g = s('g', {fill: 'none', stroke: '#fff'});
+  const g = s('g', {fill: 'none', stroke: 'currentColor'});
   for (const [cx, cy] of [[260, 220], [1200, 700]]) for (let k = 0; k < 16; k++) {
     const p = []; for (let i = 0; i <= 360; i += 4) { const a = i * Math.PI / 180, r = 40 + k * 34 + 18 * Math.sin(a * 3 + k * .45) + 10 * Math.sin(a * 5 - k * .8); p.push(Math.round(cx + r * Math.cos(a) * 1.3) + ',' + Math.round(cy + r * Math.sin(a) * .85)); }
     g.append(s('polygon', {points: p.join(' '), 'stroke-opacity': k % 5 ? .028 : .05}));

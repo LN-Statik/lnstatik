@@ -17,7 +17,7 @@ export function spravca(plocha, {projekt, jeSpravca, karta = projekt ? 'projekt'
   const NADPIS = {projekt: 'Projekt', otvorit: 'Otvoriť projekt', import: 'Import zákazky', umiestnenia: 'Umiestnenia', licencie: 'Licencie'};
   let aktivna = karta; const diag = riadokDiagnostiky();
   const taby = h('div', {trieda: 'sp-karty'}), obsah = h('div', {trieda: 'sp-obsah'}), nadpis = h('h1', {});
-  const telo = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav sp-nav'}, taby, h('p', {trieda: 'sp-verzia'}, 'LNStatik · verzia ' + VERZIA)), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
+  const telo = h('div', {trieda: 'sp'}, h('nav', {trieda: 'ns-nav'}, taby, h('p', {trieda: 'sp-verzia'}, 'LNStatik · verzia ' + VERZIA)), h('div', {trieda: 'sp-telo'}, nadpis, obsah));
   const P = panel(plocha, {kluc: 'spravca', nazov: 'Správca projektu', hlava: false, telo, zatvorit: !!projekt, naZavri});
 
   // riadok tabuľky: popis | hodnota (text alebo pole)

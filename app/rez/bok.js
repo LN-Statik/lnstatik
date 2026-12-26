@@ -21,7 +21,7 @@ let lenTato = false;      // pomúrnice: meniť len vybratú alebo všetky na po
 
 export function riadkyRezu({S, x, D, uprav, styk, sumerne, vyber, zmenVyplne, zmaz, nastroj, rozmer, zmenRozmer, obnov, naUdaj, lenTento}) {
   const m = S.p.model, vaznik = x.p.typ === 'vaznik', znacka = znackaVazby(x), kusov = spoluS(m, {...x, lenTento: false}).length, typ = znacka + ' · ' + (x.lenTento && kusov > 1 ? '1 z ' : '') + kusov + ' ks', out = [], nastav = druh => castTypu([x.typ], zmenaTypov(S, M => [typVModeli(M, x)]), druh);
-  if (kusov > 1) out.push(seg('Zmeniť', x.lenTento ? 'tento' : 'vsetky', [['vsetky', 'Všetky ' + znacka, 'všetky kusy s rovnakou značkou'], ['tento', 'Len tento', 'ostatné rovnaké ostanú, ako sú']], v => lenTento(v === 'tento'), 'data-rozsah-zmeny'));
+  if (kusov > 1) out.push(seg('', x.lenTento ? 'tento' : 'vsetky', [['vsetky', 'Všetky ' + znacka, 'všetky kusy s rovnakou značkou'], ['tento', 'Len tento', 'ostatné rovnaké ostanú, ako sú']], v => lenTento(v === 'tento'), 'data-rozsah-zmeny'));
   const NOVY = {dp: 'Nový kus spodného pásu', hp: 'Nový kus horného pásu', di: 'Nová diagonála', kr: 'Nová krokva', kl: 'Nová klieština 2 ×', prut: 'Nový prút'}[nastroj];
   if (NOVY) return [cast(NOVY), vaznik ? pole('Štandardná výška', rozmer.v, 'mm', v => zmenRozmer({v})) : dvojica('Štandardný rozmer', [['šírka', rozmer.s, s => zmenRozmer({s})], ['výška', rozmer.v, v => zmenRozmer({v})]])];
   const {druh, prut, viac, usek, uchop, opora} = vyber, d = prut != null && x.dreva.find(q => q.i === prut), q = D.uchopy(x, vyber).find(u => u.kluc === (uchop || (druh === 'vaz' ? opora : null))), vaz = druh === 'vaz' && x.tvar.vaznice.find(v => !opora || v.x.p.id === opora);
@@ -63,7 +63,7 @@ function riadkyPom(S, x, O, opora, obnov) {
   const m = S.p.model, P = O.filter(o => o.pom), ids = opora ? [opora] : P.map(o => o.id), pd = x.p.pd, vsetky = M => M.prvky.filter(p => p.typ === 'stena' && p.pd === pd && p.pom).flatMap(idyPom); if (!ids.length) return [hodnota('Pomúrnica', 'nie je')];
   const kus = id => { const {stena, i} = rozlozId(id), w = m.prvky.find(p => p.id === stena); return w && w.pom ? (w.pom.kusy ? w.pom.kusy[i] : w.pom) : null; }, K = ids.filter(jePom).map(kus).filter(Boolean);
   const daj = k => v => S.zmen(M => drzOdkvap(M, () => rozmerPom(M.prvky, lenTato ? ids : vsetky(M), k, v))), w = opora && m.prvky.find(p => p.id === rozlozId(opora).stena), rozsah = v => { lenTato = v === 'tato'; obnov(); };
-  return [cast('Pomúrnica' + (opora ? ' ' + rozlozId(opora).stena.toUpperCase() : '')), seg('Zmeniť', lenTato ? 'tato' : 'vsetky', [['vsetky', 'Všetky', 'všetky na podlaží'], ['tato', ids.length > 1 ? 'Tieto' : 'Táto', 'len vybraté']], rozsah, 'data-rozsah'),
+  return [cast('Pomúrnica' + (opora ? ' ' + rozlozId(opora).stena.toUpperCase() : '')), seg('', lenTato ? 'tato' : 'vsetky', [['vsetky', 'Všetky', 'všetky na podlaží'], ['tato', ids.length > 1 ? 'Tieto' : 'Táto', 'len vybraté']], rozsah, 'data-rozsah'),
     dvojica('Šírka × výška', [['šírka pomúrnice', spolocne(K, k => k.s), daj('s')], ['výška pomúrnice', spolocne(K, k => k.v), daj('v')]]),
     w && w.pom && !w.pom.kusy ? pole('Posun od osi', w.pom.e || 0, 'mm', v => S.zmen(M => { const p = M.prvky.find(q => q.id === w.id).pom; if (v) p.e = v; else delete p.e; }), {min: -1e4, max: 1e4}) : null];
 }

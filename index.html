@@ -2,20 +2,29 @@
 <html lang="sk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://lnstatik-jadro.lnstatika.workers.dev; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>LNStatik</title>
-<meta name="theme-color" content="#0B0C0E">
+<meta name="theme-color" content="#18181A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="app/spolocne/styl.css">
 <!-- predcitanie: node tools/predcitanie.mjs -->
+<link rel="preload" as="style" href="app/spolocne/vzhlad.css">
+<link rel="preload" as="style" href="app/obal/obal.css">
+<link rel="preload" as="style" href="app/zakazka/plocha.css">
+<link rel="preload" as="style" href="app/zakazka/panely.css">
+<link rel="preload" as="style" href="app/rez/rez.css">
+<link rel="preload" as="style" href="app/vykresy/vykresy.css">
 <link rel="modulepreload" href="app/jadro/api.js">
 <link rel="modulepreload" href="app/jadro/obrazovka.js">
 <link rel="modulepreload" href="app/jadro/zariadenie.js">
+<link rel="modulepreload" href="app/obal/horna.js">
+<link rel="modulepreload" href="app/obal/ikony.js">
+<link rel="modulepreload" href="app/obal/sleduj.js">
 <link rel="modulepreload" href="app/obrazovky/nastavenia.js">
 <link rel="modulepreload" href="app/predcitanie.js">
 <link rel="modulepreload" href="app/projekt/subor.js">
@@ -25,9 +34,9 @@
 <link rel="modulepreload" href="app/spolocne/napoveda.js">
 <link rel="modulepreload" href="app/spolocne/okno.js">
 <link rel="modulepreload" href="app/spolocne/priecinok.js">
-<link rel="modulepreload" href="app/spolocne/roh.js">
 <link rel="modulepreload" href="app/spolocne/skratky.js">
 <link rel="modulepreload" href="app/spolocne/ui.js">
+<link rel="modulepreload" href="app/spolocne/vzhlad.js">
 <link rel="modulepreload" href="app/start.js">
 <link rel="modulepreload" href="app/vendor/qrcode.js">
 <!-- /predcitanie -->

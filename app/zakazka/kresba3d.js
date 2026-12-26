@@ -6,6 +6,7 @@ import {farbaCiary, useckyNaPloche, skupinaVzoru, SIRKA} from './ciary.js';
 import {kresbaPrvku, vzorka, jeKresba, druhKresby, jePopis, vyplnKresby} from '../model/kresba.js';
 import {pomocneKot, sCislami} from '../model/koty.js';
 import {textNaPloche, textKPohladu} from './text3d.js';
+import {naPlochu} from './farbyPlochy.js';
 
 const M = 0.001, PX_NA_MM = 4, SLABA = 0.25, BODKY = [0.02, 0.05], MAT = new Map(), KOTY = new Set(['kota', 'kotaU', 'kotaR']), FARBA_VYBER = '#C9D1DC', FARBA_NAD = '#FFFFFF';
 const sirkaPx = mm => Math.max(SIRKA, mm * PX_NA_MM);
@@ -18,7 +19,7 @@ function vypln(L, z, material) {
 }
 export function objektyKresby(p, z, stav, {pomocne = null, vrch = false, k3d = false} = {}) {
   const PORADIE = vrch ? 500 : p.typ === 'srafa' ? 2.5 : 3, hlbka = vrch ? {depthTest: false, transparent: true} : {};      // navrchu (22. 12. používateľ: „popis má byť na vrchu“): cez steny, pod úchopmi; šrafa pod čiarami
-  const farba = stav === 'vyber' ? FARBA_VYBER : stav === 'nad' ? FARBA_NAD : p.farba, out = [], O = kresbaPrvku(p), spodok = vyplnKresby(p); if (spodok) out.push(...objektyKresby(spodok, z, null));      // výplň uzavretej čiary; výber mení len jej obrys
+  const farba0 = stav === 'vyber' ? FARBA_VYBER : stav === 'nad' ? FARBA_NAD : p.farba, farba = naPlochu(farba0), out = [], O = kresbaPrvku(p), spodok = vyplnKresby(p); if (spodok) out.push(...objektyKresby(spodok, z, null));      // výplň uzavretej čiary; výber mení len jej obrys
   const ciary = (L, px, slaba, kryt = 1) => { const P = L.flatMap(([a, b]) => [a[0] * M, a[1] * M, z * M, b[0] * M, b[1] * M, z * M]), k = [farba, px, slaba, vrch, kryt].join('|');
     const m = MAT.get(k) || MAT.set(k, farbaCiary({color: farba, px, toneMapped: false, transparent: slaba || kryt < 1, opacity: slaba ? SLABA : kryt, vzor: slaba ? BODKY : null, ...hlbka})).get(k);      // materiály sa opakovane používajú; slabá = bodkovaná pomocná čiara kóty (22. 12. používateľ)
     return useckyNaPloche(P, m, PORADIE); };
@@ -27,7 +28,7 @@ export function objektyKresby(p, z, stav, {pomocne = null, vrch = false, k3d = f
   if (U.length) { const c = ciary(U, px, false), nahrada = !V ? null : p.typ === 'srafa' ? plocha([[p.body, ...(p.diery || [])]], V.podiel) : ciary(kresbaPrvku({...p, ciara: 'plna'}).useky, px, false, V.podiel); out.push(...(nahrada ? skupinaVzoru(c, nahrada, V.perioda * M) : [c])); }
   if (O.vypln) out.push(plocha([O.vypln.S], O.vypln.k)); if (S.length) out.push(ciary(S, SIRKA, true));
   if (O.plochy.length) out.push(plocha(O.plochy.map(B => [B])));      // šípky, trojuholník výškovej kóty, bloky izolácie
-  for (const t of O.texty) { const m = k3d && KOTY.has(p.typ) ? textKPohladu(t, z, farba) : textNaPloche(t, z, farba); m.renderOrder = PORADIE + 1; Object.assign(m.material, hlbka); out.push(m); }
+  for (const t of O.texty) { const m = k3d && KOTY.has(p.typ) ? textKPohladu(t, z, farba0) : textNaPloche(t, z, farba); m.renderOrder = PORADIE + 1; Object.assign(m.material, hlbka); out.push(m); }
   return out.filter(Boolean);
 }
 

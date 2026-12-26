@@ -12,7 +12,20 @@
 - **Jednotný dizajn** (25. 12. používateľ: „hlavne nech je to jednotný dizajn .. nie že toto vyzerá takto potom hento zase inak“): všetky obrazovky – plocha, rez, výkresy, okná, správca, prihlásenie – sa skladajú z jednej sady dielov (doska, pásik, riadok, pole, tlačidlo, prepínač, ponuka). Súpis pred prerobením: 78 rôznych podkladov, 20 zaoblení, 29 tieňov.
 - Návrhy A (mäkká) a B (technická) dostal 25. 12.; kým nevyberie, v appke sa vzhľad nemení.
 
-## Panel (karta) – rozmery a farby
+## Rozloženie appky (25. 12. 20:32 používateľ: „aplikuj to na normálnu verziu“, 20:34 „tabuľku s informáciami vľavo.. to nebude.. skombinuj to na pravej strane dokopy“) – platí všade
+Vyskúšané na /test, od 25. 12. rovnaké v celej appke. Kreslí ho `app/obal/`, čo má ukázať, povie `app/zakazka/volba.js`; farby a rozmery sú len v `app/spolocne/vzhlad.css`.
+- **Hore** 48 px: znak LN (odhlásiť sa), domček (projekt, zadanie, skladby, spoje), oznámenia, prehľad, poznámky · **príkaz presne v strede okna** · sklad, mriežka, tmavý / svetlý, nastavenia, celá obrazovka.
+- **Vľavo hore** pod znakom LN podlažia zhora nadol (v reporte listy), + pridá ďalšie, ikona vedľa ich **rozbalí na panel**: Podlažia (názov, podlaha, výšky, kópia, poradie) · Prvky · Hladiny. Panel zavrie len jeho ikona.
+- **Vľavo dole** kruh (Základy, Stavba, Strecha, Spoje), nad ním stĺpec nástrojov; v strede zvolený nástroj, klik ukončí kreslenie.
+- **Dole v strede okna** 2D kreslenie a úpravy, len ikony, vždy na tých istých miestach aj v reze a reporte – čo sa tam nedá, je stlmené. Nad nimi lišta zvoleného nástroja: materiál, druh, rozmer, poloha, vpravo pomôcky (chytanie, rovno, po uhloch, vodiace).
+- **Vpravo** na okraji späť, dopredu · nastavenia prvku, kontrola · len toto podlažie, celý dom. **Jeden pravý panel** 272 px na všetko: nastavenia prvku, sklad, kontrola; pri vybratom prvku sa ukáže sám, pri kreslení až po kliknutí na ikonu (pamätá si to). Vpravo dole 3D · 2D · Report, nad nimi pomôcky: obe karty 180 px, pravé hrany pod okrajom.
+- **Rez, pohľad na stenu, detail:** ten istý obal; pravý panel má hore, čo je otvorené, s malým pôdorysom, potom Nastavenia a pod čiarou Údaje s výpisom.
+- **Podklad:** všetko, čo leží na ploche, má matný podklad `--slabo` (lišty, okraj, pohľady) alebo `--okno` (karty a panely), nech je čitateľné aj nad drevom a papierom; okienka nad nimi `--ponuka`. List papiera nemá tieň.
+- **Tablet:** polia 38 px s medzerou 6 px, písmo rovnaké ako na počítači.
+- **Nízke okno** (menej ako 820 px): riadky podlaží a nástrojov sú nižšie, aby sa zmestili bez posúvania.
+- Staršie body nižšie a v časti Nové prostredie, ktoré hovoria o ľavej lište 44 / 64 px, hornej lište s názvami Projekt … Tlač, dolnej lište 1220 × 52, rýchlych voľbách s hviezdičkou a paneli s údajmi vľavo, opisujú stav **do 25. 12.**; farby a šírky v časti Panel takisto (teraz hodnota 116 × 30 px, nadpisy bez veľkých písmen).
+
+## Panel (karta) – rozmery a farby (do 25. 12.; čo je iné teraz, je v časti Rozloženie appky)
 - Karta: pozadie `#16181B`, zaoblenie 14 px, odsadenie 12–16 px, písmo 12 px, sivý text `#8A96A3`.
 - Nadpis: názov 13–14 px, hrubšie (650), biely `#F2F4F6` + **značka** prvku (S1, C1) v malom sivom štítku.
 - Časti: malý nadpis VEĽKÝMI písmenami 10,5 px, riedko (0,08 em), sivý; nad ním tenká čiara `rgba(255,255,255,.06)` (prvá časť pod nadpisom bez čiary). Prepínač časti (napr. Pomúrnica) vpravo v nadpise.
@@ -29,7 +42,7 @@
 
 - Posuvník (zvislý): tenký 8 px, bez šípok, tmavý polopriesvitný, pod kurzorom svetlejší – jeden pre celú appku (styl.css).
 
-## Nové prostredie (25. 12., app.lnstatik.sk/test)
+## Nové prostredie (25. 12., app.lnstatik.sk/test) – ako vznikal terajší vzhľad
 - **Cieľ: „vzhľad, čo boli na tých mobilných telefónoch“** (poslal tri obrázky matného tmavého telefónu: „obrazovka takmer splýva s telefónom.. dáva to taký dobrý pocit a wau efekt“). Čím to je, zmerané: podložka a obrazovka majú takmer tú istú neutrálnu sivú (`#363636` a `#383838`, inde `#313131` a `#2D2D2D`), bez rámu a kariet; znaky sú plné a biele, ležia priamo na ploche; farebné je len 0,2 – 5 % obrazu a je to vždy jedna vec; písmo je buď veľké, alebo drobné; veľa prázdna.
 - **Plocho:** „zakrivenie okraju je kvôli telefónu.. ty to tam nemusíš dávať“ – pás ani panely nemajú zakrivený okraj, tieň ani obrys, len vlastný odtieň sivej.
 - **Farby príjemné pre oči** (25. 12. 15:59, obrázok vežiaka na čiernej: „omnoho menej unavujú oči a sú omnoho krajšie.. rob to tmavšie“): priestor je hlboká čierna bez nádychu – okolie `#131313`, hore `#0A0A0A`, v strede na zemi mäkké svetlo `#2B2B2B`, rohy do čiernej; pás `#0E0E0E`, ikony `#CDCFD2`, zapnuté biele `#ECEDEE`. Zmeraná sivá z telefónov (`#383838`) bola na tablete vyblednutá.
@@ -37,7 +50,7 @@
 - **Kontrast** (25. 12. „celkový ten kontrast si prejdi“, vzor biely telefón z 16:10 „mega čisté, mega pekné farby“): plocha pokojná a neutrálna, znaky na nej ostré – na svetlom takmer čierne, na tmavom takmer biele (aspoň 9 : 1), biela na bordovej aspoň 6 : 1, pás sa jemne líši od priestoru, sieť vidno, ale neruší.
 - **Čierna** (16:15 „biela vyzerá celkom dobre.. ale tá čierna ešte nie je ono“): sivá hmla na obzore a pás svetlejší než priestor ju kazili. Pás je v oboch vzhľadoch svetlejší než priestor vedľa neho. „Tento dizajn musí byť fakt premakané.“
 - Vzor pocitu je aj svetlý telefón z 16:01 („pekné sýte farby, úplne príjemnej štruktúry.. to isté chcem, len v tmavom“): takmer neutrálna plocha s mäkkým prechodom svetla, plné ikony, jedna hlboká červená. Svetlý vzhľad sa dá prepnúť („sprav aj v tejto bielej verzii.. nech sa to dá prepínať“) ikonou v páse; základ je tmavý.
-- Sieť „iba veľmi jemná, nerušivá“: 1 m, z diaľky 10 a 100 m. V 0, 0, 0 je os, každé rameno 1 m. Hodnoty sú hore v `app/priestor/zem.js`.
+- Sieť „iba veľmi jemná, nerušivá“: 1 m, z diaľky 10 a 100 m. V 0, 0, 0 je os, každé rameno 1 m. Hodnoty sú hore v `app/zakazka/zem.js`.
 - **Ľavý pás** 64 px, od vrchu po spodok. Poradie ikon podľa jeho obrázka: znak LN, domov, oznámenia, prehľad, správy, odspodu celá obrazovka, nastavenia, tmavý / svetlý vzhľad a mriežka (17:30; mriežka nemá oko, ale deväť bodiek pri pohľade zboku – 17:41 „A nie je zlé.. ale zatiaľ daj E“, vypnutá je stlmená; ikony po 48 px, pod LN väčšia medzera) (z toho obrázka sa berie len to, kde čo je – „farby odtiaľ nezober“). Ikony sú plné, z dvoch kusov s rovnakou medzerou (strecha nad domom, srdce pod zvonom). Zapnutá je biela na bordovom kruhu, kruh sa pri prepnutí presunie; názov sa ukáže vedľa pásu pod kurzorom, po ťuknutí na chvíľu.
 - **Myš, prst aj pero:** „chcem si to skúšať aj na tablete.. aby sa dala používať aj applepen a aj posuny rukou, čo otočenia, nech sú korektné“. Každá nová vec musí ísť všetkými tromi: políčko aspoň 44 px, nič nesmie byť dostupné len prejdením kurzora. Jeden prst otáča, dva posúvajú, približujú a krútia, dvojité ťuknutie vráti pohľad.
 - **Skutočná čierna a sýtosť** (16:25 „čierna je ešte stále.. farby sú vyblednuté a ikony málo ostré“; platí pred staršími hodnotami vyššie): okolie `#000`, pás `#1E1E20` (16:52 „na bielom je lišta pekne oddelená od priestoru.. na čiernom to tak nie je“ – oddeľuje ho odtieň, nie čiara ani tieň), svetlo v strede `#1E1E1F`; ikony biele, 22 px, kruh zapnutej 34 px (16:36 „super, teraz je to ok.. okrem LN daj tie ikony menšie“, 16:42 „o 20 % ešte menšie“). Jeho monitor má širší rozsah farieb a bežný zápis na ňom vybledne (namerané: poslaná `#922C44`, na snímke `#833644`), preto má bordová aj zápis pre široký rozsah (`display-p3`). Osi X `#E0405C`, Y `#3DB86C`, Z `#3D8FEE`.
@@ -52,19 +65,19 @@
 - Ďalšie veci pribudnú, až keď povie, čo kam dať.
 
 ## Ukážky v rozhovore
-- Ukážka je zo skutočných častí appky (ikony z `ikonyK.js`, farby a rozmery zo `styl.css`, 1 : 1 na snímke appky) – ukázať len to, čo sa presne tak spraví (22. 12.).
+- Ukážka je zo skutočných častí appky (ikony z `app/obal/ikony.js`, farby a rozmery zo `spolocne/vzhlad.css`, 1 : 1 na snímke appky) – ukázať len to, čo sa presne tak spraví (22. 12.).
 - Rovnaké farby a rozmery ako appka (tmavé karty, tablety, segmenty), viac variant vedľa seba s krátkym popisom pod každou; pri geometrii (steny, rohy) skutočne vypočítaný tvar, nie od oka.
-- Ikony nástrojov Stavba (23. 12. používateľ vybral návrh 1 „Modré pridávam, červené vyrezávam“): každá je malé teleso premietnuté v troch tónoch (vrch svetlý, čelo stredné, bok tmavý) v tmavom okolí – **modré je to, čo tým nástrojom pridám, červené to, čo vyrežem** (okno, dvere, otvor). Kreslí ich `spolocne/ikonyStavby.js` z tvarov `ikonyTelesa.js`; nová ikona = nové teleso tam, nikdy vlastný obrázok. Druhy v rýchlych voľbách majú skutočnú farbu materiálu.
+- (Do 25. 12.; teraz jednoduché čiarové ikony so slovom, časť Nové prostredie.) Ikony nástrojov Stavba (23. 12. používateľ vybral návrh 1 „Modré pridávam, červené vyrezávam“): každá je malé teleso premietnuté v troch tónoch (vrch svetlý, čelo stredné, bok tmavý) v tmavom okolí – **modré je to, čo tým nástrojom pridám, červené to, čo vyrežem** (okno, dvere, otvor).
 - Poradie nástrojov (23. 12.: „najprv hlavné prvky… potom otvory… potom nosníky… potom doplnky“): hlavné | otvory | nosníky, veniec, komín | doplnky; ukazujú sa len tie, ktoré patria otvorenej úrovni (Základy, podlažie, Strecha).
 - Názov nástroja musí presne hovoriť, čo s ním robím (22. 12.): Priečna väzba (krokvy), Pozdĺžna väzba (väznica so stĺpikmi), Nosník (trám, prievlak, preklad). Krov je názov celku, nie nástroja.
 
 - Hrany strešnej roviny (22. 12., fialová bola „moc výrazná“): tmavšia sivá #737C87 – rovnako v 2D, 3D, reze aj obrázku odkvapu; plocha strechy len naznačená (0,08).
 - Rez: modré body = obrys na vonkajšej hrane, červené = spoločné uzly výplne na vnútornej hrane pásu, šípky na koncoch prúta (v osi = celý / zarezaný, po bokoch = tá hrana ide uzlom); výber body nemení, modré a červené sú rovnako výrazné; osi reziva jemné modré (22. 12.).
-- Dolná lišta v strede celej plochy, ľavý panel končí nad ňou (22. 12.). Lišta nemení šírku ani miesto svojich častí – dlhší zoznam ide do okna nad tlačidlom.
+- Dolná lišta v strede celej plochy, ľavý panel končí nad ňou (22. 12.; platí aj v novom rozložení). Lišta nemení šírku ani miesto svojich častí – dlhší zoznam ide do okna nad tlačidlom.
 - Nápoveda (22. 12.): názov tučne, pod ním najviac 3–4 krátke kroky, klávesy ako štítky; žiadna tabuľka prehliadača.
 - Čísla na ploche (presahy, sklony strechy – 22. 12. používateľ: „menej nápadne a decentne“): 11 px, sivé, bez pozadia, pozdĺž hrany ako kóta; rozsvietia sa až pod kurzorom.
-- Dolná lišta 1220 × 52 „Tri slová“ (23. 12. vybral používateľ): Výber · Stavba · Kresba · Úpravy | nástroje | rýchle voľby | pomôcky a pohľad. Rýchle voľby = najviac 5 bežných druhov ako ikony (vyberá si ich hviezdičkou), rozmer a poloha; Ctrl + koliesko = ďalší rozmer, Shift + koliesko = ďalšia poloha. Prichytenie, orto, uhol a mriežka sú vo vyskakovacej lište nad jednou ikonou. Stráži `lista.test.mjs`.
-- Rýchle voľby = prierezy (24. 12. používateľ: „hlavná ikona nech ostane v tvare 3D ako veniec či nosník.. ale pri rýchlom výbere chcem vidieť prierezy“): nástroj v lište je teleso, druhy vedľa neho sú rez – tvar profilu, rozmer v pomere, materiál farbou (`ikonyTelesa.js`, `ikonyStavby.js`).
+- (Do 25. 12.) Dolná lišta 1220 × 52 „Tri slová“ (23. 12. vybral používateľ): Výber · Stavba · Kresba · Úpravy | nástroje | rýchle voľby | pomôcky a pohľad. Rýchle voľby = najviac 5 bežných druhov ako ikony (vyberá si ich hviezdičkou), rozmer a poloha; Ctrl + koliesko = ďalší rozmer, Shift + koliesko = ďalšia poloha. Prichytenie, orto, uhol a mriežka sú vo vyskakovacej lište nad jednou ikonou. Z toho platí ďalej: Ctrl + koliesko = rozmer, Shift + koliesko = poloha; terajšie rozloženie stráži `lista.test.mjs`.
+- (Do 25. 12.; teraz sú druhy v lište nástroja slová, obrázok majú čiary, šrafy a značky spojov.) Rýchle voľby = prierezy (24. 12. používateľ: „hlavná ikona nech ostane v tvare 3D ako veniec či nosník.. ale pri rýchlom výbere chcem vidieť prierezy“): nástroj v lište je teleso, druhy vedľa neho sú rez – tvar profilu, rozmer v pomere, materiál farbou.
 - Vybratá stena, strop a základ si nechajú farbu svojho materiálu, len sú plnšie (24. 12. používateľ: „keď označím stenu, tak už nevidím, že by bola oranžová“).
 - 3D je bez tieňov (24. 12. používateľ: „tieto fľaky v 3D ma hnevajú.. nechcem to“). Tvar ukáže rozdielny odtieň plôch podľa smeru a hrana kusa; na rovnej ploche nesmie byť žiadny pás ani fľak. Stráži `volne-kreslenie.test.mjs`.
 - **Značky, čísla a popisy nemajú podfarbenie** – ani biele na papieri, ani tmavé na ploche (23. 12. používateľ: „zakrýva to veľkú časť strechy“, „nedávajme ich tam“). Čitateľnosť rieši miesto: číslo stojí vedľa svojej značky, popisy sa značkám aj sebe vyhnú (`model/ramy.js`), text cez text je chyba. Stav spoja je tenký krúžok okolo značky: červený = nesedí alebo chýba, biely = vybratá.

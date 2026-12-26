@@ -1,4 +1,4 @@
-// Panely okna detailu: vľavo údaje (z čoho detail je, od čoho sa ktorý kus meria, na čom držia dosky, kam sa dostane izolácia, kde je použitý), vpravo nastavenia vybratého kusa alebo celého detailu.
+// Panel okna detailu: hore nastavenia vybratého kusa alebo celého detailu, pod nimi údaje (z čoho detail je, od čoho sa ktorý kus meria, na čom držia dosky, kam sa dostane izolácia, kde je použitý).
 // Vlastník: tento súbor; zvonka udaje(c) a nastavenia(c) → riadky; c = {m (model), druh, kluc, nazov, vlastny, K, vyber (číslo kusa), nastroj, volby (nového kusa), zvol(i | null), zmen(K), premenuj(text), kopia(), zmaz(), zmazKus(), nastavVolby(zmeny) (detail.js), D (upravyDetailu.js), typy: [id, id], typ(poradie, id) (stenovy.js)}.
 import {h, s} from '../spolocne/ui.js';
 import {cast, hodnota, nadpis, pole, seg} from '../zakazka/polia.js';
@@ -19,7 +19,7 @@ function popisMiesta(K, D, k) {
 export function udaje(c) {
   const {druh, K, D, vyber} = c, kde = i => kdeJe(K, D, i), skupina = (st, n) => { const L = K.filter(k => k.st === st); return L.length ? [h('div', {trieda: 'dt-sk'}, n), ...L.map(k => { const q = kde(k.i), kusov = q ? q.n : 0, T = D.T[st - 1], v = k.v == null ? T.h : typeof k.v === 'string' ? T[k.v] : k.v; return h('button', {type: 'button', trieda: vyber === k.i ? 'on' : '', 'data-kus-detailu': k.i, onclick: () => c.zvol(vyber === k.i ? null : k.i)}, h('b', {}, String(cislo(K, k.i))), h('span', {}, (kusov > 1 ? kusov + ' × ' : '') + nazov(k) + (q ? ' ' + mm(q.w / Math.max(1, kusov)) + ' × ' + mm(v) : ''), h('small', {}, popisMiesta(K, D, k)))); })] : []; };
   const dut = dutiny(druh, K, D.T);
-  return [nadpis(druh === 'roh' ? 'Detail rohu' : 'Detail styku', c.nazov), h('div', {trieda: 'dt-vypis'}, ...skupina(1, druh === 'roh' ? 'Stena cez roh' : 'Priebežná stena'), ...skupina(2, 'Dosadajúca stena')),
+  return [nadpis('Údaje'), h('div', {trieda: 'dt-vypis'}, ...skupina(1, druh === 'roh' ? 'Stena cez roh' : 'Priebežná stena'), ...skupina(2, 'Dosadajúca stena')),
     cast('Drevo pod okrajom dosky'), ...doskyDetailu(druh, K, D.T).map(d => { const r = hodnota(velke(d.co), d.mm === 'rozpery' ? 'rozpery' : mm(d.mm)); if (!d.ok) r.classList.add('zle'); return r; }),
     cast('Izolácia'), ...(dut.length ? dut.map(q => hodnota('Dutina ' + mm(q.x1 - q.x0) + ' × ' + mm(q.y1 - q.y0), q.kde === 'zvonka' ? 'len zvonka' : 'uzavretá')) : [hodnota('Všade zvnútra', '✓')]),
     ...riadkyPouzitia(c)];

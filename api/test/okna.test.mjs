@@ -16,13 +16,13 @@ try {
     for (const o of ['Vitajte', 'Zariadenia', 'Skratky']) { await p.$$eval('#skuska-ns .ns-nav button', (B, o) => B.find(b => b.textContent === o).click(), o); await pockaj(150); if (o === 'Zariadenia') await p.evaluate(() => { const T = document.querySelector('#skuska-ns .ns-obsah'); for (let i = 0; i < 14; i++) { const d = document.createElement('div'); d.className = 'ns-zar'; d.textContent = 'Zariadenie ' + i; T.append(d); } }); await over(n('Nastavenia – ' + o), '#skuska-ns .ns'); }
     const posun = await p.evaluate(() => { const T = document.querySelector('#skuska-ns .ns-obsah'), H = document.querySelector('#skuska-ns h1'), y0 = H.getBoundingClientRect().top; T.scrollTop = 1e5; const L = T.lastElementChild.getBoundingClientRect(), b = T.getBoundingClientRect(); return {nadpis: H.getBoundingClientRect().top - y0, koniec: L.bottom - b.bottom, da: T.scrollHeight - T.clientHeight}; }); chk(n('Nastavenia – Skratky: nadpis stojí, zoznam sa posunie až na koniec'), posun.nadpis === 0 && posun.koniec <= 1 && (vyska > 600 || posun.da > 0), posun);
     await p.evaluate(() => { window.__ns.zrus(); document.getElementById('skuska-ns').remove(); });
-    // okná z hornej lišty
-    for (const k of await p.$$eval('.zl [data-panel]', B => B.map(b => b.dataset.panel))) { await p.$eval(`.zl [data-panel="${k}"]`, b => b.click()); await pockaj(250); if (await p.$('.zpn')) { await over(n('okno ' + k), '.zpn'); await p.keyboard.press('Escape'); await pockaj(80); } if (await p.$('.zpn')) { await p.$eval('.zpn [aria-label="zavrieť"]', b => b.click()); await pockaj(80); } }
+    // okná z domčeka
+    for (const k of ['zadanie', 'skladby', 'spoje']) { await p.click('[data-pas=domov]'); await pockaj(80); await p.click(`[data-domov=${k}]`); await pockaj(250); chk(n('okno ' + k + ' sa otvorilo'), !!await p.$('.zpn')); if (await p.$('.zpn')) { await over(n('okno ' + k), '.zpn'); await p.keyboard.press('Escape'); await pockaj(80); } if (await p.$('.zpn')) { await p.$eval('.zpn [aria-label="zavrieť"]', b => b.click()); await pockaj(80); } }
     // Správca projektu: každá karta
     await p.evaluate(async () => { const {spravca} = await import('/app/zakazka/spravca.js'), d = document.querySelector('.zp').parentElement; window.__sp = spravca(d, {projekt: {S: window.__P.S, subor: {name: 'Skúška.lns'}}, jeSpravca: true, naZavri() {}}); });
     for (const k of await p.$$eval('[data-karta-sp]', B => B.map(b => b.dataset.kartaSp))) { await p.$eval(`[data-karta-sp="${k}"]`, b => b.click()); await pockaj(120); await over(n('Správca – ' + k), '.zpn-spravca'); }
     await p.evaluate(() => window.__sp.zavri()); }
-  chk('prešli sa všetky okná', okna.length >= 24, okna); const K = [...kde.values()]; chk('krížik je v každom okne na tom istom mieste', K.every(k => k.split(',').every((v, i) => Math.abs(v - K[0].split(',')[i]) <= 2)), [...kde]);
+  chk('prešli sa všetky okná', okna.length >= 22, okna); const K = [...kde.values()]; chk('krížik je v každom okne na tom istom mieste', K.every(k => k.split(',').every((v, i) => Math.abs(v - K[0].split(',')[i]) <= 2)), [...kde]);
   chk('žiadna chyba v konzole', !S.chyby.filter(c => !/Failed to load|net::|404/.test(c)).length, S.chyby);
 } catch (e) { chk('postup dobehol', false, e.stack); } finally { await S.zavri(); }
 console.log(`OKNÁ: OK ${ok} · ZLE ${zle.length}`); process.exit(zle.length ? 1 : 0);

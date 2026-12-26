@@ -39,7 +39,7 @@ export const STUZ_UI = {
   panel(c, P) {
     const ids = new Set(P.map(p => p.id)), daj = fn => c.S.zmen(M => M.prvky.filter(p => ids.has(p.id)).forEach(fn)), sp = f => spolocne(P, f), d = sp(p => p.d), V = drevaModelu(c.m.prvky, c.m.typy, c.m.podlazia).filter(x => ids.has(x.p.id)), Q = vypisStuzenia(V), zle = [...new Set(V.flatMap(x => x.chyby.map(q => q.t)))];
     return [seg('Druh', d, DRUHY_STUZENIA.map(([k, zn, n]) => [k, zn, n]), v => daj(p => { p.d = v; if (v !== 'pd') delete p.str; }), 'data-druh-stuzenia'), ...zle.map(t => h('div', {trieda: 'rp-kol'}, t[0].toUpperCase() + t.slice(1) + '.')), ...riadky(hodnoty(sp), daj, d),
-      cast('Výpis'), hodnota('Väzníkov', String(V.reduce((s, x) => s + (x.vaznikov || 0), 0))), ...Q.map(q => h('div', {trieda: 'rp-r rp-vypis'}, h('span', {}, q.znacka), h('b', {trieda: 'rp-hodn'}, q.kusy.map(([L, n]) => n + ' × ' + mm(L)).join(', '))))].filter(Boolean);
+      cast('Výpis'), hodnota('Väzníkov', String(V.reduce((s, x) => s + (x.vaznikov || 0), 0))), ...Q.map(q => h('div', {trieda: 'rp-r'}, h('span', {}, q.znacka), h('b', {trieda: 'rp-hodn'}, q.kusy.map(([L, n]) => n + ' × ' + mm(L)).join(', '))))].filter(Boolean);
   },
   // konce idú po rade (sadnú na najbližší väzník), stred po dĺžke väzníkov
   uchopy: (p, z, x) => { const M = miestaDreva(x), S = [(p.a[0] + p.b[0]) / 2, (p.a[1] + p.b[1]) / 2]; return [['a', p.a, p.b, 'a'], ['b', p.b, p.a, 'b'], ['s', S, S, 'stred']].map(([k, bod, pevny, m]) => ({id: p.id, k, bod: bod.slice(), ...(M ? {vid: M[m].slice(0, 2)} : {}), os: bod.slice(), pevny: pevny.slice(), z: M ? M[m][2] : z})); },

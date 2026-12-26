@@ -1,10 +1,12 @@
 // Čo sa dá nakresliť: časti kruhu, ich nástroje, druhy, rozmery a miesto, za ktoré sa prvok drží (návrh „Rozloženie ostrej verzie“, 25. 12.). Druhy a rozmery sú tie, čo má appka.
 //   Zatiaľ sa z nich len vyberá – kreslenie do priestoru pribudne neskôr.
-// Vlastník: tento súbor (čisté údaje); zvonka CASTI {kľúč: {n, skupiny: [[nástroj…]…]}} (kruh), KRESBA a UPRAVY [[nástroj…]…] (spodná lišta), NASTROJE [nástroj {k, n (celý názov), kratko}], DRUHY {nástroj: [druh {n, r (rozmery) | null, a (bežný), p {typ, L, a} | null}]}, KROKY {nástroj: [[materiál, [poradie druhu…]]…]}, KRATKO, MIERA, RADA, RAMY.
+// Vlastník: tento súbor (čisté údaje); zvonka CASTI {kľúč: {n, skupiny: [[nástroj…]…]}} (kruh), KRESBA a UPRAVY [[nástroj…]…] (spodná lišta), NASTROJE [nástroj {k, n (celý názov), kratko}], DRUHY {nástroj: [druh {n, r (rozmery) | null, a (bežný), p {typ, L, akt} | null, vzor (typ čiary alebo šrafy) | null}]}, KROKY {nástroj: [[materiál, [poradie druhu…]]…]}, KRATKO, MIERA, RADA, RAMY.
+import {SKUPINY_CIAR} from '../model/typyCiar.js';
+import {SKUPINY_SRAF} from '../model/srafy.js';
 const HRUBKY = ['0,13', '0,18', '0,25', '0,35', '0,5', '0,7', '1', '1,4', '2'], HUSTOTA = ['50', '75', '100', '150', '200', '300'];
-// za čo sa prvok drží pri kreslení: typ obrázka, názvy a bežná voľba
-const OS = {typ: 'lice', L: ['os', 'ľavé líce', 'pravé líce'], a: 0}, KRAJ = {typ: 'lice', L: ['os', 'ľavý kraj', 'pravý kraj'], a: 0}, PANTY = {typ: 'panty', L: ['pánty vľavo', 'pánty vpravo'], a: 0};
-const BOD = {typ: 'bod', L: ['stred', 'ľavá hrana', 'roh vľavo hore', 'horná hrana', 'roh vpravo hore', 'pravá hrana', 'roh vpravo dole', 'dolná hrana', 'roh vľavo dole'], a: 0}, PARAPET = {typ: 'parapet', L: ['parapet 0', 'parapet 600', 'parapet 900', 'parapet 1 200', 'parapet 1 500'], a: 2};
+// za čo sa prvok drží pri kreslení: typ obrázka, [hodnota, názov] a bežná voľba (bod = miesto v mriežke 3 × 3 po riadkoch)
+const OS = {typ: 'lice', L: [['os', 'os'], ['l', 'ľavé líce'], ['p', 'pravé líce']], akt: 'os'}, KRAJ = {typ: 'lice', L: [['os', 'os'], ['l', 'ľavý kraj'], ['p', 'pravý kraj']], akt: 'os'}, PANTY = {typ: 'panty', L: [['l', 'pánty vľavo'], ['p', 'pánty vpravo']], akt: 'l'};
+const BOD = {typ: 'bod', L: [[4, 'stred'], [3, 'ľavá hrana'], [0, 'roh vľavo hore'], [1, 'horná hrana'], [2, 'roh vpravo hore'], [5, 'pravá hrana'], [8, 'roh vpravo dole'], [7, 'dolná hrana'], [6, 'roh vľavo dole']], akt: 4}, PARAPET = {typ: 'parapet', L: [0, 600, 900, 1200, 1500].map(v => [v, 'parapet ' + v]), akt: 900};
 
 const cast = (n, ...S) => ({n, skupiny: S.map(L => L.map(([k, n, kratko = n]) => ({k, n, kratko})))});
 export const CASTI = {
@@ -15,7 +17,7 @@ export const CASTI = {
 export const KRESBA = cast('2D', [['ciara', 'Čiara'], ['obdlznik', 'Obdĺžnik'], ['kruh', 'Kruh'], ['obluk', 'Oblúk']], [['srafa', 'Šrafa'], ['pomocna', 'Pomocná čiara', 'Pomocná'], ['meranie', 'Meranie']], [['kota', 'Kóty', 'Kóta'], ['popis', 'Popis'], ['text', 'Text']]).skupiny, UPRAVY = cast('Úpravy', [['posun', 'Posunúť', 'Posun'], ['kopia', 'Kopírovať', 'Kópia'], ['zrkadlo', 'Zrkadliť', 'Zrkadlo'], ['otoc', 'Otočiť', 'Otoč']], [['predlz', 'Predĺžiť / skrátiť', 'Dĺžka'], ['odsad', 'Odsadiť', 'Odstup'], ['rozdel', 'Rozdeliť', 'Rozdeľ']]).skupiny;      // vždy po ruke v spodnej lište
 export const NASTROJE = [...Object.values(CASTI).flatMap(c => c.skupiny.flat()), ...KRESBA.flat(), ...UPRAVY.flat()];
 
-const S6 = ['Ø6 × 80', 'Ø6 × 100', 'Ø6 × 120', 'Ø8 × 120', 'Ø8 × 160'], S8 = ['Ø8 × 100', 'Ø8 × 160', 'Ø8 × 240', 'Ø8 × 300'], UH = ['70 × 70 × 55', '90 × 90 × 65', '105 × 105 × 90'];
+const vzory = (S, R) => S.flatMap(([, L]) => L).map(([k, n]) => [n[0].toUpperCase() + n.slice(1), R, 2, null, k]), S6 = ['Ø6 × 80', 'Ø6 × 100', 'Ø6 × 120', 'Ø8 × 120', 'Ø8 × 160'], S8 = ['Ø8 × 100', 'Ø8 × 160', 'Ø8 × 240', 'Ø8 × 300'], UH = ['70 × 70 × 55', '90 × 90 × 65', '105 × 105 × 90'];
 const ZAPIS = {
   zaklad: [['Pod stenu', ['400 × 500', '500 × 500', '600 × 500', '600 × 800'], 1], ['Voľný', ['400 × 500', '500 × 500', '600 × 500', '600 × 800'], 1, KRAJ]],
   patka: [['', ['500 × 500', '600 × 600', '800 × 800', '1 000 × 1 000'], 1, BOD]],
@@ -39,8 +41,7 @@ const ZAPIS = {
   vaznica: [['', ['jedna', 'dve krajné', 'po 2 000', 'po 2 500', 'po 3 000'], 0, KRAJ]],
   prut: [['', ['80 × 80', '100 × 140', '120 × 120', '140 × 140'], 1]],
   stresneOkno: [['', ['550 × 780', '550 × 980', '660 × 980', '660 × 1 180', '780 × 980', '780 × 1 180', '780 × 1 400', '780 × 1 600', '940 × 1 180', '940 × 1 400', '1 140 × 1 180', '1 140 × 1 400', '1 340 × 980'], 5]],
-  ciara: ['Plná', 'Čiarkovaná', 'Bodkočiarkovaná', 'Bodkovaná', 'Dvojbodkočiarkovaná', 'Čiarkovaná krátka', 'Čiarkovaná dlhá', 'Čiarkovaná riedka', 'Bodkočiarkovaná krátka', 'Trojbodkočiarkovaná', 'Dlhá a krátka čiarka', 'Dlhá a dve krátke', 'So zalomením', 'Voľnou rukou', 'Hydroizolácia', 'Izolácia všeobecne', 'Viacvrstvová izolácia', 'Fólia, geotextília', 'Parozábrana', 'Minerálna vlna', 'Tvrdá izolácia', 'Zváraná sieť', 'Dvojitá', 'Zvar', 'Búrané', 'Obláčik', 'Upravený terén', 'Pôvodný terén', 'Svah', 'Plot drôtený', 'Plot drevený', 'Plot murovaný', 'Živý plot', 'Zábradlie', 'Záber staveniska', 'Vodovod', 'Kanalizácia', 'Splašková', 'Dažďová', 'Plynovod', 'Elektrina NN', 'Elektrina VN', 'Verejné osvetlenie', 'Telekomunikácie', 'Teplovod', 'Drenáž', 'Uzemnenie'].map(n => [n, HRUBKY, 2]),
-  srafa: ['Šikmá', 'Železobetón', 'Tehla', 'Drevo priečne', 'Tepelná izolácia', 'Krížová', 'Rovnobežná', 'Mriežka', 'Bodky', 'Plná', 'Prostý betón', 'Ľahký betón', 'Dielce', 'Betón, kamenivo', 'ŽB, kamenivo', 'Tvárnice', 'Pórobetón', 'Debniace tvárnice', 'Kamenné murivo', 'Drevo pozdĺžne', 'Vlákna dreva', 'Lepené lamely', 'Drevené dosky', 'OSB', 'Akustická izolácia', 'EPS', 'XPS', 'PUR, PIR', 'Drevovláknitá izolácia', 'Izolácia všeobecne', 'Rastlý terén', 'Zásyp, násyp', 'Ornica', 'Štrk', 'Drvené kamenivo', 'Piesok', 'Íl', 'Hornina', 'Voda', 'Kovy', 'Omietka, sadra', 'Kameň', 'Sklo', 'Ploché sklo', 'Terazzo', 'Sendvič', 'Búrané', 'Tehlová väzba', 'Lomový kameň', 'Dlažba', 'Zámková dlažba', 'Parkety', 'Drevený obklad', 'Škridla', 'Falcovaný plech', 'Trapézový plech', 'Rošt', 'Trávnik'].map(n => [n, HUSTOTA, 2]),
+  ciara: vzory(SKUPINY_CIAR, HRUBKY), srafa: vzory(SKUPINY_SRAF, HUSTOTA),      // typy čiar a šrafy appky
   kota: [['Kóta'], ['Výšková'], ['Uhlová'], ['Polomer']],
   sjKotva: [['Kotva', ['M10 × 120', 'M12 × 180', 'M12 × 220', 'M12 × 280', 'M16 × 200'], 1], ['Tyč s kotvou', ['M12', 'M16'], 0], ['Tyč s chémiou', ['M12', 'M16'], 0]], sjPatka: [['', ['140'], 0]],
   sjSkrutka: [['2 hore', S6, 1], ['2 dole', S6, 1], ['4 dole aj hore', S6, 1], ['Zhora', S8, 1], ['Cez čelo', S8, 1]], sjSvornik: [['', ['M12 × 180', 'M12 × 200', 'M12 × 240', 'M12 × 280', 'M16 × 240'], 0]],
@@ -48,16 +49,14 @@ const ZAPIS = {
   sjPas: [['Z oboch strán', ['40 × 300'], 0], ['Z jednej strany', ['40 × 300'], 0]], sjZavetrenie: [['Bez dosky'], ['S doskou'], ['Po dĺžke']], sjCiapka: [['2 skrutky', ['Ø8 × 120', 'Ø8 × 160'], 1], ['Uholník']],
   text: [['', ['1,8', '2,5', '3,5', '5', '7'], 1]], kopia: [['', ['1', '2', '3', '4', '5', '6', '8', '10'], 0]]};
 for (const k of ['obdlznik', 'kruh', 'obluk']) ZAPIS[k] = ZAPIS.ciara;
-export const DRUHY = Object.fromEntries(Object.entries(ZAPIS).map(([k, L]) => [k, L.map(([n, r = null, a = 0, p = null]) => ({n, r, a, p}))]));
+export const DRUHY = Object.fromEntries(Object.entries(ZAPIS).map(([k, L]) => [k, L.map(([n, r = null, a = 0, p = null, vzor = null]) => ({n, r, a, p, vzor}))]));
 
 // prvý krok výberu je materiál (zoznam), druhý jeho druhy
-const rozsah = (...N) => { let i = 0; return N.map(([n, kolko]) => [n, Array.from({length: kolko}, () => i++)]); }, CIARY = rozsah(['Základné', 14], ['Stavba', 12], ['Terén', 9], ['Siete', 12]);
-const podlaMien = (k, L) => L.map(([n, t]) => [n, t.split('|').map(x => DRUHY[k].findIndex(q => q.n === x))]);
+const poSkupinach = S => { let i = 0; return S.map(([n, L]) => [n, L.map(() => i++)]); }, CIARY = poSkupinach(SKUPINY_CIAR);
 export const KROKY = {
   stena: [['Murovaná', [0, 1, 5, 6, 7]], ['Betónová', [3, 2]], ['Drevená', [4]], ['Bez materiálu', [8]]], stlp: [['Drevo', [0]], ['Oceľ', [1, 6, 7, 8, 2, 3]], ['Betón', [4, 5]]], nosnik: [['Drevo', [0]], ['Oceľ', [1, 2, 4, 5, 6]], ['Betón', [3]]],
   preklad: [['Podľa steny', [0]], ['Keramický', [1, 2]], ['Pórobetónový', [3]], ['Železobetónový', [4]], ['S vencom', [5]]], ciara: CIARY, obdlznik: CIARY, kruh: CIARY, obluk: CIARY,
-  srafa: podlaMien('srafa', [['Všeobecné', 'Šikmá|Krížová|Rovnobežná|Mriežka|Bodky|Plná'], ['Betón', 'Železobetón|Prostý betón|Ľahký betón|Dielce|Betón, kamenivo|ŽB, kamenivo'], ['Murivo', 'Tehla|Tvárnice|Pórobetón|Debniace tvárnice|Kamenné murivo'], ['Drevo', 'Drevo priečne|Drevo pozdĺžne|Vlákna dreva|Lepené lamely|Drevené dosky|OSB'],
-    ['Izolácie', 'Tepelná izolácia|Akustická izolácia|EPS|XPS|PUR, PIR|Drevovláknitá izolácia|Izolácia všeobecne'], ['Zemina', 'Rastlý terén|Zásyp, násyp|Ornica|Štrk|Drvené kamenivo|Piesok|Íl|Hornina|Voda'], ['Ostatné', 'Kovy|Omietka, sadra|Kameň|Sklo|Ploché sklo|Terazzo|Sendvič|Búrané'], ['Povrchy', 'Tehlová väzba|Lomový kameň|Dlažba|Zámková dlažba|Parkety|Drevený obklad|Škridla|Falcovaný plech|Trapézový plech|Rošt|Trávnik']])};
+  srafa: poSkupinach(SKUPINY_SRAF)};
 export const KRATKO = {'Keramické tvárnice': 'Keramika', 'Vápennopieskové': 'Vápno', 'Debniace tvárnice': 'Debniaca', 'Betón okrúhly': 'Okrúhly', 'Plná tehla': 'Tehla', 'Keramický nosný': 'Nosný', 'Keramický plochý': 'Plochý', 'Krokva na pomúrnici': 'Krokva', 'Väzník – presah horným pásom': 'Väzník, horný pás', 'Väzník – presah dolným pásom': 'Väzník, dolný pás', 'Kríže na diagonálach': 'Kríže', 'Pozdĺžne diagonál': 'Pozdĺžne', 'Otvor bez dverí': 'Bez dverí'};
 export const MIERA = {zaklad: 'šírka × výška', patka: 'dĺžka × šírka', stlp: 'prierez', okno: 'šírka × výška', dvere: 'šírka × výška', otvorStropu: 'dĺžka × šírka', nosnik: 'prierez', veniec: 'výška', komin: 'dĺžka × šírka', strecha: 'sklon', vaznik: 'rozostup', krov: 'rozostup', vaznica: 'rozostup', stuz: 'lata', prut: 'prierez', stresneOkno: 'šírka × výška', srafa: 'hustota', text: 'výška', kopia: 'počet kópií', ciara: 'hrúbka čiary', obdlznik: 'hrúbka čiary', kruh: 'hrúbka čiary', obluk: 'hrúbka čiary',
   sjKotva: 'rozmer', sjPatka: 'šírka', sjSkrutka: 'rozmer', sjSvornik: 'rozmer', sjUholnik: 'rozmer', sjSpojka: 'dĺžka', sjStrmen: 'šírka × výška', sjPas: 'šírka × dĺžka', sjCiapka: 'rozmer'};      // ostatné: hrúbka

@@ -43,7 +43,7 @@ export function smerKoty(a, b, c, blizko = 0) {
   const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
   const vonY = c[1] > y1 || c[1] < y0, vonX = c[0] > x1 || c[0] < x0, e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = (c[0] - a[0]) * e[0] + (c[1] - a[1]) * e[1], d = Math.abs((c[0] - a[0]) * e[1] - (c[1] - a[1]) * e[0]);
   const sikma = Math.min(dx, dy) > L * 0.01;      // vodorovná / zvislá úsečka: zarovnaná je to isté
-  if (sikma && t >= 0 && t <= L && (d <= blizko || vonX === vonY)) return 'z';
+  if (sikma && t >= 0 && t <= L && (d <= blizko + 0.01 || vonX === vonY)) return 'z';      // + 0,01 mm: poloha chytená presne na hranicu má ostať zarovnaná (zaokrúhlenie počítača ju inak prevráti na vodorovnú)
   return vonY && !vonX ? 'h' : vonX && !vonY ? 'v' : dx >= dy ? 'h' : 'v';
 }
 export const obsahKresby = (p, sirka) => p.typ === 'ciara' || p.typ === 'kruh' ? {ciary: [{B: ciaryJednej(p)[0], zav: ciaryJednej(p)[1], vzor: true}], plochy: [], vypln: null, texty: [], pomocne: []} : tvar(p, sirka);

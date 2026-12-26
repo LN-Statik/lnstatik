@@ -26,7 +26,7 @@ import {napojNaRoh} from '../model/upravy.js';
 import {maSusednu, ciaraSteny, navrh, popisNavrhu} from './uchopy.js';
 import {uchopyNaPloche} from './uchopyNaPloche.js';
 import {sipkyRohov, prehodRoh} from './sipkyRohov.js';
-import {UCHOP, ZNACKY} from './materialy.js';
+import {UCHOP, ZNACKY, NAVRH} from './materialy.js';
 import {presahy, navrhPresahu} from './presahy.js';
 import {idyPom} from '../model/pomurnica.js';
 import {jeCast, idyCasti, suvisla} from '../model/liatyBeton.js';
@@ -89,9 +89,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
 
   // náhľad (rozpracovaný prvok, body, prichytenie)
   const nahlad = new THREE.Group(); SC.vrstva.add(nahlad);
-  const ciary = farbaCiary({color: 0xE6E8EB}), ciaryHore = farbaCiary({color: 0xE6E8EB, depthTest: false, transparent: true});      // hore = vidno aj cez prvky (prút pod krokvami v pôdoryse)
+  const ciary = NAVRH.ciara, ciaryHore = NAVRH.hore, celyM = NAVRH.cely;
   const vodM = farbaCiary({color: 0x7FA6F5, vzor: [0.12, 0.12], transparent: true, opacity: 0.6, depthTest: false, depthWrite: false, toneMapped: false});      // vodiace čiary: jemné, ale vidno ich aj na svetlej podlahe (24. 12. používateľ: „vyskakujú nejaké čierne body, neviem načo“ – z čiar videl len bodky na ich konci)
-  const celyM = farbaCiary({color: 0xE6E8EB, transparent: true, opacity: 0.5, depthTest: false});      // celý kus krovu pod kurzorom ešte pred klikom: len tenká čiara
   const bodyM = UCHOP.bod;      // body kreslenia = bodka ako úchop (21. 12. používateľ: „daj všade bodku“)
   const v3 = ([x, y], z) => new THREE.Vector3(x * M, y * M, z * M), vb = (b, z) => v3(b, b[2] == null ? z : b[2]);      // vb = bod s vlastnou výškou (nástroje v priestore)
 
@@ -367,7 +366,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
   SC.naTahanie((st, ev) => { if (st === 'zaciatok') { const u = UP.pod(ev); if (u) vezmiUchop(u, ev); } else if (uchop) { if (st === 'zrus') return ukonci(); const p = bodKurzora(ev); if (p) { kurzor = p; pridajBod(p); } } });
   function zmazBod(u) { const P = JSON.parse(JSON.stringify(S.p.model.prvky)); if (!zmazRoh(P, u)) return false; S.zmen(m => { m.prvky = P; }); return true; }
   function vezmiUchop(u, ev) { uchop = u; sama = false; UP.nad(null); m3.nad(null); body = [u.pevny.slice()]; kurzor = u.bod.slice(); kresliNahlad(ev); }
-  SC.naKlik(ev => {
+  const klikPlochy = ev => {
     posledny = ev; const pred = kliky; kliky = [null, null];      // dvojklik platí, len keď oba kliky patrili výberu (nie značke spoja, šípke ani práve skončenému nástroju)
     if (PT.otvorene()) return PT.potvrd(); if (NS.otvorene()) return NS.uloz();
     // Shift + klik = len výber (odobrať), úchop sa nechytá
@@ -376,7 +375,8 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
       // klik = len tento prvok, Shift + klik = pridať / odobrať (21. 12. používateľ); na celom vybratom venci = len jeho časť
       if (id) { const C = celok(id), L = !ev.shiftKey && C.length > 1 && vybrane.size === C.length && C.every(x => vybrane.has(x)) ? [id] : C; if (ev.shiftKey && vybrane.has(id)) L.forEach(x => vybrane.delete(x)); else { if (!ev.shiftKey) vybrane.clear(); L.forEach(x => vybrane.add(x)); } } else if (!ev.shiftKey) vybrane.clear(); m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); return; }
     const p = bodKurzora(ev); if (p) { kurzor = p; const N = !ZK.pise() && naLici(pisane ? cisloZ(pisane) : null); pridajBod((ZK.pise() || CB.prvy.pise() || pisane && koniec()) && bodZoCisla() || N && (pisane || N.pri) && N.X.map(Math.round) || p); }
-  });
+  };
+  SC.naKlik(klikPlochy);
   // dvojklik na prvok = všetky rovnaké prvky (rovnakePrvky.js)
   // (dvojklik podľa systému; platí prvok z prvého kliku – druhý klik mohol vybrať pomúrnicu alebo chytiť úchop)
   let kliky = [null, null];
@@ -386,6 +386,7 @@ export function kreslenie({scena: SC, stav: S, zobrazenie: Z, m3, tip, plocha, n
     if (T && UI.has(T.typ) && UI.get(T.typ).dvojklik) { kliky = [null, null]; return UI.get(T.typ).dvojklik({...ctxN(), K: A, naRez}, T); }
     vybrane.clear(); rovnakePrvky(S.p.model.prvky, id, Z.vybratelny).forEach(x => vybrane.add(x)); kliky = [null, null]; m3.vyber([...vybrane]); ozvi(); kresliNahlad(null); };
   plocha.addEventListener('dblclick', dvojklik);
+  SC.naDvojtuk(ev => { if (kresli()) { klikPlochy(ev); return true; } const id = kliky[1]; if (id) { kliky = [id, id]; dvojklik({button: 0, shiftKey: false}); } return !!id; });      // tablet: dvojité ťuknutie na prvok = dvojklik, pri kreslení dva body
   const priblizenie = () => { if (!kresli()) tip.hidden = true; }; plocha.addEventListener('wheel', priblizenie, {passive: true});      // popis značky pod kurzorom: obraz sa pohol, kurzor nie
   // Enter so Skratkou „pravé = Enter“ (aj klávesa): napísané číslo = bod; inak strecha hotová (aspoň 3 body) a príkaz skončí – aj počas ťahania steny (rozkreslený úsek sa zahodí)
   // koniec reťaze stien na rohu líca inej steny = roh L

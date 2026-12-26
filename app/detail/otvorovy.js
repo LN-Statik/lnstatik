@@ -27,7 +27,7 @@ export function otvorovy({typy: [tid0], otvor, vyska, ram}) {
     const k = novy(K, m, {co: nastroj, ...(nastroj === 'stlpik' && (volby.jedna || vStrede) ? {s: S} : {})}, S, u, z), w = lezi(k) ? k.co === 'preklad' ? m.pr : m.pa : m.b, s0 = lezi(k) ? z - w / 2 : u - w / 2, C = vStrede ? {s0: -pol - w / 2, co: 'od', m: {r: 'os', o: -w / 2}, nazov: 'stred otvoru'} : chyt(K, m, {kus: k, S}, s0, w, dosah), N = pridaj(K, m, k, S, Math.round(s0), C); return {K: N.K, v: {i: N.i, S}, nazov: C && C.nazov, miery: true};
   }
   return {
-    nastroje: NASTROJE, prazdny: PRAZDNY, volby: {jedna: false}, okraj: {l: 400, p: 320, h: 50, d: 150},
+    nastroje: NASTROJE, prazdny: PRAZDNY, volby: {jedna: false}, okraj: {l: 90, p: 40, h: 50, d: 60},
     nacitaj(model) { U = {t: typSteny(model.typy, tid), o, v}; const r = ram(model); return {kluc: r.v, nazov: vsetkyVzoryOtvoru(model.typy).find(q => q[0] === r.v)[1], K: JSON.parse(JSON.stringify(kusyOtvoru(r)))}; },
     rozsah: () => rozsahOtvoru(U), kresli: ({K, V, v: vyb, tah, miera}) => kresliOtvor({K, U, V, v: vyb, tah, miera}), uchopy: (K, vyb) => uchopyOtvoru(K, U, vyb), vyberZ: q => ({i: q.i, S: q.S || q.strana || 'l'}),
     zacni(K, vyb, u, bod) { const k = kus(K, vyb.i), S = strana(k, vyb.S || 'l'), P = polohaNaOsi(K, M(K), vyb.i, S, null), b = bod && kde(K, S, bod); return {v: {...vyb, S: u && u.co === 'kon' ? u.S : S}, co: u ? u.co : 'stred', od: b ? (lezi(k) ? b.z : b.u) - P[0] : 0, w: P[1] - P[0]}; },

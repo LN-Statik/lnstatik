@@ -4,7 +4,7 @@ import {cislaModelu, znackaPrvku, rovnake, typNaZmenu, typNovych, spolocnyTyp} f
 import {predpona} from '../../app/model/druhy.js';
 import {DRUHY} from '../../app/rez/druhy.js';
 import {typTu} from '../../app/zakazka/kreslenieKrovu.js';
-import {valbovyKoniec} from './valby.mjs'; import {skusobna} from './skusobna.mjs';
+import {valbovyKoniec} from './valby.mjs'; import {MODELY} from './modely.mjs'; import {skusobna} from './skusobna.mjs';
 
 let ok = 0, zle = 0; const chk = (n, c, d = '') => { if (c) ok++; else { zle++; console.log('ZLE:', n, typeof d === 'string' ? d : JSON.stringify(d)); } };
 const kopia = q => JSON.parse(JSON.stringify(q)), tvary = m => drevaModelu(m.prvky, m.typy, m.podlazia), cisla = m => cislaModelu(tvary(m)), krov = p => p.typ === 'vaznik' || p.typ === 'krov';
@@ -35,6 +35,10 @@ const vzor = valbovyKoniec({X: 16000, Y: 9000, u: 27, o: {narozna: true}}), znac
   chk('nástroj: nakreslené sa nezmenia, vznikne jeden nový typ s voľným číslom', t2 === t && !znacky(vzor).includes(t.id) && JSON.stringify([...stav(m)]) === pred && m.typy.length === vzor.typy.length + 1, [t.id, m.typy.map(q => q.id)]);
   const zlomene = kopia(vzor); zlomene.typy.filter(q => /^N\d/.test(q.id)).forEach(q => { q.dl = [[0.5, 100]]; }); const N = znacky(zlomene).filter(z => /^N\d/.test(z)), novy = typTu(zlomene, 'vaznik', {pred: 'N'}, 'p1'); chk('nový typ nevezme číslo, ktoré už je na výkrese', !N.includes(novy.id) && volnyTyp(zlomene, 'N') === novy.id, [novy.id, N]);
 }
+{ // starší projekt bez uloženého typu: vznikne pri prvej zmene s tými istými číslami, ktoré bolo vidno (26. 12. náhodné ovládanie: zmena dolného pásu sa nespravila)
+  const m = kopia(vzor), id = m.prvky.find(p => p.typ === 'vaznik' && /^V\d/.test(p.tid)).tid; m.typy = m.typy.filter(t => t.id !== id); const V = tvary(m), W = V.filter(x => x.p.tid === id), pred = JSON.stringify([...stav(m)]), T = typNaZmenu(m, cislaModelu(V), W.map(x => x.p.id), [W[0].typ]);
+  chk('typ, ktorý ešte nie je v projekte, vznikne pri prvej zmene', T.length > 0 && T.every(t => t && m.typy.includes(t)) && JSON.stringify([...stav(m)].map(([k, q]) => [k, q[1]])) === JSON.stringify(JSON.parse(pred).map(([k, q]) => [k, q[1]])), T);
+}
 { // spoločné hodnoty viacerých typov: rôzne sú prázdne
   const a = {...predvolenyTyp('vaznik'), id: 'V1'}, s = spolocnyTyp([a, {...a, id: 'V2', dp: a.dp + 20, vr: 2}]); chk('viac značiek naraz: spoločné číslo vidno, rôzne je prázdne', s.hp === a.hp && s.dp === null && s.rozne.has('dp') && s.rozne.has('vr') && s.rozne.size === 2, s);
 }
@@ -56,7 +60,11 @@ const S = await skusobna({model: kopia(vzor), sirka: 1500, vyska: 950}); try {
   // rez: prepínač, vyznačenie v malom pôdoryse
   await S.nastroj('vyber'); await S.vyber([]); await S.pockaj(300); const os = (await S.model()).prvky.find(q => q.id === prvy), [mx, my] = await S.px([0, 1].map(i => os.a[i] + (os.b[i] - os.a[i]) * 0.35), 3000); await p.mouse.move(mx, my); await p.mouse.click(mx, my); await p.mouse.click(mx, my, {clickCount: 2}); await S.pockaj(900);
   if (!(await p.$('.rz-obr'))) chk('rez sa otvoril dvojklikom', false); else { const kde = await p.$eval('.rz-mini .on', e => e.dataset.vazba), zr = (await zn()).get(kde), M = await zn(); chk('rez: rovnaké sú v malom pôdoryse vyznačené', await p.$$eval('.rz-mini .spolu', L => L.length) === maju(zr, M).length - 1, [zr, await p.$$eval('.rz-mini .spolu', L => L.length)]);
-    await p.evaluate(() => { document.querySelector('[data-rez-filter]').click(); document.querySelector('[data-filter="di"]').click(); }); await S.pockaj(200); const pred5 = await tvarov(); await p.click('.rz-bok [data-rozsah-zmeny=tento]'); await S.pockaj(200); chk('rez: „Len tento“ zruší vyznačenie ostatných', await p.$$eval('.rz-mini .spolu', L => L.length) === 0 && new RegExp(zr + ' · 1 z ', 'i').test(await p.$eval('.rz-bok', e => e.textContent)), await p.$eval('.rz-bok', e => e.textContent)); await napis('.rz-bok', 'Výška', 100); chk('rez: „Len tento“ zmení jediný kus', await zmenene(pred5) === kde, await zmenene(pred5)); }
+    await p.evaluate(() => { document.querySelector('[data-filter="di"]').click(); }); await S.pockaj(200); const pred5 = await tvarov(); await p.click('.rz-bok [data-rozsah-zmeny=tento]'); await S.pockaj(200); chk('rez: „Len tento“ zruší vyznačenie ostatných', await p.$$eval('.rz-mini .spolu', L => L.length) === 0 && new RegExp(zr + ' · 1 z ', 'i').test(await p.$eval('.rz-bok', e => e.textContent)), await p.$eval('.rz-bok', e => e.textContent)); await napis('.rz-bok', 'Výška', 100); chk('rez: „Len tento“ zmení jediný kus', await zmenene(pred5) === kde, await zmenene(pred5)); }
   chk('bez chýb v konzole', !S.chyby.length, S.chyby);
 } finally { await S.zavri(); }
+{ // v appke: projekt bez uloženého typu – číslo v paneli zmení všetky rovnaké
+  const O = await skusobna({model: MODELY[6]()}), {p} = O; await O.vyber(['v3']); await O.pockaj(200); const i = await p.$('.rp input[aria-label="Dolný pás"]'); await i.click({clickCount: 3}); await O.pis('140'); await O.klaves('Enter'); await O.pockaj(400); const m = await O.model(), t = m.typy.find(q => q.id === m.prvky.find(q => q.id === 'v3').tid);
+  chk('panel: zmena ide aj pri type, ktorý ešte nie je v projekte', t && t.dp === 140 && !O.chyby.length, [m.typy, O.chyby]); await O.zavri();
+}
 console.log(`ROVNAKÉ KUSY: OK ${ok} · ZLE ${zle}`); process.exit(zle ? 1 : 0);

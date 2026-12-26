@@ -1,0 +1,26 @@
+/* Vzhľad appky: farby oboch vzhľadov (tmavý je hlavný), rozmery obalu a základ stránky. Jediné miesto s farbami rozhrania – ostatné štýly používajú len premenné.
+   Matná tmavá bez obrysov, tieňov a prechodov; farbu má len to, čo je zapnuté (hlboká bordová). Vlastník: tento súbor. */
+:root{color-scheme:dark;--plocha:#0B0B0C;--pas:48px;--kus:48px;--kruh:88px;--riadok:30px;--pole:30px;--rad:calc(var(--pole) + 6px);--lista:calc((var(--kruh) - 6px)/2);--hore:env(safe-area-inset-top,0px);--dole:env(safe-area-inset-bottom,0px);--vl:env(safe-area-inset-left,0px);--vp:env(safe-area-inset-right,0px);
+  --tvar:#18181A;--text:#FFF;--ikona:#EDEDED;--znak:#B0163F;--zapnute:#A5133B;--zapnute2:#850B2C;--slabo:rgba(25,25,27,.92);--okno:#1B1B1E;--ponuka:#252528;--popis:#B4B4B9;--tlm:#929297;--ciarka:rgba(255,255,255,.2);--delic:rgba(255,255,255,.09);--dotyk:rgba(255,255,255,.07);--dotyk2:rgba(255,255,255,.13);--vys:#2B2B2F;--zle:#F0787C;--dobre:#7BC86C;--clona:rgba(0,0,0,.45)}
+:root[data-vzhlad=svetly]{color-scheme:light;--plocha:#EBEBEB;--tvar:#FFF;--text:#000;--ikona:#111;--znak:#A5133B;--slabo:rgba(241,241,242,.9);--okno:#FFF;--ponuka:#FFF;--popis:#4C4C50;--tlm:#6C6C71;--ciarka:rgba(0,0,0,.2);--delic:rgba(0,0,0,.09);--dotyk:rgba(0,0,0,.05);--dotyk2:rgba(0,0,0,.1);--vys:#E2E2E4;--zle:#C22F38;--dobre:#2E7D46;--clona:rgba(0,0,0,.28)}
+/* displej so širším rozsahom farieb (jeho monitor aj tablet): tá istá bordová naozaj sýta, inak vyzerá vybledlá */
+@media(color-gamut:p3){:root{--zapnute:color(display-p3 .66 .04 .2);--zapnute2:color(display-p3 .52 .02 .15);--znak:color(display-p3 .66 .05 .21)}:root[data-vzhlad=svetly]{--znak:color(display-p3 .62 .04 .19)}}
+@media(max-height:820px){:root{--riadok:27px}}@media(max-height:680px){:root{--riadok:24px}}      /* nízke okno: podlažia aj stĺpec nástrojov sa zmestia celé, bez posúvania */
+@media(pointer:coarse){:root{--kruh:116px;--riadok:38px;--pole:38px}}      /* prst a pero: rovnaké, len väčšie políčka */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+html,body{height:100%;margin:0;-webkit-tap-highlight-color:transparent;background:var(--plocha);color:var(--text);font:500 13px/1.4 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+input,select,textarea{-webkit-user-select:text;user-select:text;border:0;margin:0;color:var(--text);font:inherit;outline:0}
+input::placeholder,textarea::placeholder{color:var(--tlm);font-weight:500;opacity:1}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,.kol:focus-visible{outline:2px solid var(--ikona);outline-offset:-2px;border-radius:9px}
+[hidden]{display:none!important}
+kbd{font:inherit}
+/* ikony: plné v hornej lište, tenké nástroje (.ni), znaky (.zn) */
+.zn{width:22px;height:22px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2}.zn .p{fill:currentColor;stroke:none}
+.ni{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.5}.ni .s{opacity:.42}
+.sklo{position:absolute;border-radius:14px;background:var(--okno)}
+.logo>path:nth-of-type(1){stroke:var(--ikona)}.logo>path:nth-of-type(2){stroke:var(--znak)}
+.pocet{position:absolute;right:5px;top:6px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:var(--zapnute);color:#FFF;font:normal 650 10px/15px Geist,sans-serif;text-align:center}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}

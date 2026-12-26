@@ -2,7 +2,7 @@
 //   druhy prvkov (stena, pom, strecha…): skryť · zamknúť · len tento druh; len táto hladina; úrovne stavby (model/urovne.js): aktívna, len aktívna, skryté a zamknuté; hladina pre nové prvky; kolízie červenou (22. 12. používateľ: „chcem vedieť aj vypnúť zobrazenie kolízie“ – pamätá si to počítač).
 // Viditeľnosť a zámok hladín sú v modeli (hladina.vid / hladina.zam), lebo patria k výkresu.
 // Drevená stena má vlastný druh (dstena) – kto sa pýta na stenu, dostane odpoveď pre ten jej. Okná a dvere (otvor) sú časti steny; opláštenie (opl) a laty sú drevo zo skladby steny, stropu a strechy (model/latovanie.js).
-// Vlastník: tento súbor; zvonka SKUPINY (poradie skupín v zozname), DRUHY [[kľúč, názov, skupina]…] (dosky a laty majú steny aj strecha – každá skupina svoje), SKRYTE (na začiatku), druhPrvku(p), zobrazenie(stav) → {st, nastav(fn), naZmenu(f), viditelny(prvok, druh), vybratelny(prvok, druh), podklad(prvok, druh) (vidno len bledo), naUrovni(id) (aj časť prvku – vidno ho a patrí aktívnej úrovni), urovne(), uroven(), naUroven(id | druh), podlazie() (aktívnej úrovne), ur() (do kresby), hladina()}.
+// Vlastník: tento súbor; zvonka SKUPINY (poradie skupín v zozname), DRUHY [[kľúč, názov, skupina]…] (dosky a laty majú steny aj strecha – každá skupina svoje), SKRYTE (na začiatku), druhPrvku(p), zobrazenie(stav) → {st, nastav(fn), naZmenu(f) → odhlásenie, viditelny(prvok, druh), vybratelny(prvok, druh), podklad(prvok, druh) (vidno len bledo), naUrovni(id) (aj časť prvku – vidno ho a patrí aktívnej úrovni), urovne(), uroven(), naUroven(id | druh), podlazie() (aktívnej úrovne), ur() (do kresby), hladina()}.
 import {jeKresba, druhKresby} from '../model/kresba.js';
 import {druhSteny} from '../model/typSteny.js';
 import {kolizieZapnute} from '../spolocne/skratky.js';
@@ -28,8 +28,8 @@ export function zobrazenie(S) {
   const vsetky = () => U || (U = urovne(m(), st.uroven)), aktivna = () => akt || (akt = vsetky().find(u => u.id === (st.uroven || (st.uroven = vychodzia(m())))) || (st.uroven = null, vsetky().find(u => u.id === vychodzia(m())))), jeV = (p, druh, S0) => S0.size > 0 && (L => L.length > 0 && L.every(u => S0.has(u.id)))(vsetky().filter(u => vUrovni(u, m(), p, druh)));      // vo všetkých svojich úrovniach
   const Z = {
     st,
-    nastav(fn) { fn(st); zabudni(); posluchaci.forEach(f => f()); },
-    naZmenu(f) { posluchaci.push(f); },
+    nastav(fn) { fn(st); zabudni(); posluchaci.slice().forEach(f => f()); },
+    naZmenu(f) { posluchaci.push(f); return () => { const i = posluchaci.indexOf(f); if (i >= 0) posluchaci.splice(i, 1); }; },      // vráti odhlásenie
     urovne: vsetky, uroven: aktivna,
     // prejde na úroveň: id, alebo druh ('zaklady' | 'podlazie' | 'strecha' | 'nadzemna' = nie základy) – tá, ktorá patrí k práve otvorenému podlažiu; tá istá = nič
     naUroven(kam) { const u = aktivna(), ciel = vsetky().some(x => x.id === kam) ? kam : kam === 'zaklady' ? 'Z' : kam === 'strecha' ? 'S:' + (u.druh === 'zaklady' ? vsetky()[0].pd : u.pd) : u.pd; if (kam === u.druh || kam === 'nadzemna' && u.druh !== 'zaklady' || ciel === u.id) return; Z.nastav(q => { q.uroven = ciel; q.skryteU.delete(ciel); }); },

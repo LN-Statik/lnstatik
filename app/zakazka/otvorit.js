@@ -7,7 +7,7 @@ import {importuj} from '../projekt/ulozisko.js';
 
 export function otvorit({naZmenu, pripravene = null}) {      // pripravene = {U, L, S, cerstve} z obrazovky načítavania
   let U = {projekty: {P: null, stav: null}, lns: {P: null, stav: null}}, L = [], S = new Map();
-  const umiest = h('div', {trieda: 'zk-um-telo'}), pod = h('p', {trieda: 'sp-pod'});
+  const umiest = h('div'), pod = h('p', {trieda: 'sp-pod'});
   // zoznam s hľadaním: Otvoriť = projekty so súborom .lns, Import = zákazky bez neho (tlačidlo Importovať)
   const zoznamKarta = (lenProjekty) => { const zoz = h('div', {trieda: 'zk-zoznam'}), chyba = h('p', {trieda: 'pr-chyba', role: 'alert'});
     const q = h('input', {type: 'search', placeholder: 'hľadať – číslo, názov, klient, miesto', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Hľadať', oninput: () => kresli()});

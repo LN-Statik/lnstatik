@@ -4,7 +4,7 @@
 // Vlastník: tento súbor (čistý výpočet); C = Map(id prvku → číslo na výkrese bez .1/.2 a počtu vrstiev) – dáva ho cislovanie.js, kus bez neho má číslo svojho typu.
 //   Zvonka cislaModelu(V) → C všetkých kusov, znackaPrvku(C, p) → „V4“, znackaVazby(x) → to isté pre vypočítaný kus, obsahTypu(typ) → podpis nastavení bez čísla typu, spolocnyTyp(typy) → jeden typ, kde rôzne hodnoty sú null (rozne = Set ich mien),
 //   rovnake(m, C, ids) → [id…] všetkých kusov s rovnakou značkou, spoluS(m, x) → [id…] kusov, ktoré sa menia s kusom x (x.lenTento = len on), volneId(m, predpona, C) → číslo, ktoré nemá typ ani značka,
-//   typNaZmenu(m, C, ids, vzor?) → [typ…] len kusov ids (vzor = typ, ktorý ešte nie je v modeli), typyKusa(m, x) → typNaZmenu pre kusy, ktoré sa menia s x, typNovych(m, C, typ) → typ, ktorý nemá žiadny nakreslený kus.
+//   typNaZmenu(m, C, ids, typy?) → [typ…] len kusov ids (typy = nastavenia tých kusov, ktorých typ ešte nie je v modeli), typyKusa(m, x) → typNaZmenu pre kusy, ktoré sa menia s x, typNovych(m, C, typ) → typ, ktorý nemá žiadny nakreslený kus.
 import {predpona, znackaTypu} from './druhy.js';
 
 const kopia = x => JSON.parse(JSON.stringify(x)), cislo = z => +(/(\d+)$/.exec(z) || [0, 0])[1];
@@ -28,11 +28,11 @@ export function volneId(m, pred, C) {
   const rod = id => predpona(znackaTypu(id)), L = [...m.typy.map(t => t.id), ...(C ? C.values() : [])].filter(id => rod(id) === rod(pred + 1)); return pred + (1 + L.reduce((n, id) => Math.max(n, cislo(id)), 0));
 }
 
-export function typNaZmenu(m, C, ids, vzor = null) {
+export function typNaZmenu(m, C, ids, typy = []) {
   const je = new Set(ids), P = m.prvky.filter(p => p.tid), moje = P.filter(p => je.has(p.id)), typ = id => m.typy.find(t => t.id === id), znacka = p => znackaPrvku(C, p);
   const novy = (t, id) => { const n = {...kopia(t), id}; m.typy.push(n); return n; }, daj = (L, t) => L.forEach(p => { p.tid = t.id; });
   const spolocne = () => { const T = new Set(P.filter(p => !je.has(p.id)).map(p => p.tid)); return moje.filter(p => T.has(p.tid)); };      // z kusov ids tie, ktorých typ má aj niekto iný
-  if (vzor) for (const p of moje) if (!typ(p.tid)) novy(vzor, p.tid);
+  if (typy.length) for (const p of moje) if (!typ(p.tid)) novy(typy.find(t => t.id === p.tid) || typy[0], p.tid);
   // rovnaké kusy môžu mať typy s iným číslom (a tými istými nastaveniami) – dostanú jeden, aby ostali rovnaké
   for (const L of poSkupinach(moje, p => p.typ + znacka(p))) daj(L, typ((L.find(p => znackaTypu(p.tid) === znacka(p)) || L[0]).tid));
   // každá značka typu, ktorý majú aj iné kusy, dostane typ so svojím číslom
@@ -43,7 +43,7 @@ export function typNaZmenu(m, C, ids, vzor = null) {
   for (const L of poSkupinach(spolocne(), p => p.tid)) daj(L, novy(typ(L[0].tid), volneId(m, predpona(L[0].tid), C)));
   return [...new Set(moje.map(p => p.tid))].map(typ);
 }
-export const typyKusa = (m, x) => typNaZmenu(m, x.cisla, spoluS(m, x), x.typ);
+export const typyKusa = (m, x) => typNaZmenu(m, x.cisla, spoluS(m, x), [x.typ]);
 export function typNovych(m, C, typ) {
   const t = m.typy.find(q => q.id === typ.id); if (t && !m.prvky.some(p => p.tid === t.id)) return t; const n = {...kopia(t || typ), id: t ? volneId(m, predpona(t.id), C) : typ.id}; m.typy.push(n); return n;
 }

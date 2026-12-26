@@ -2,7 +2,7 @@
 //   1 prst otáča · 2 prsty posúvajú, približujú a krútením otáčajú: miesto, ktoré je medzi nimi, ostane pod nimi · krátke ťuknutie = klik · dvojité ťuknutie = celý pohľad (ako dvojklik kolieskom)
 //   Pero je to isté čo ľavé tlačidlo myši (rieši ho scena.js). Kým sa pero dotýka, dlaň ani prsty nič nerobia.
 //   Keď prst pribudne, začína sa z miesta, kde prsty práve sú, a keď po dvoch prstoch jeden ostane, už nič nerobí – obraz nikdy neposkočí.
-// Vlastník: tento súbor; zvonka prsty(el, {zacni(x, y) → O, otoc(O, dx, dy), chyt(x, y) → B, drz(B, x, y, násobok, uhol), klik(ev), dvojtuk()}); x, y = px v okne.
+// Vlastník: tento súbor; zvonka prsty(el, {zacni(x, y) → O, otoc(O, dx, dy), chyt(x, y) → B, drz(B, x, y, násobok, uhol), klik(ev), dvojtuk(ev)}); x, y = px v okne.
 const POHYB_PX = 8, TUK_MS = 300, DVOJTUK_MS = 350, DVOJTUK_PX = 40;      // po koľkých px prst začne hýbať pohľadom · najdlhšie ťuknutie · medzera medzi dvoma
 const KRUT = 0.12, NAJBLIZSIE = 24;      // rad: krútenie začne až po tomto uhle, aby sa pohľad pri obyčajnom približovaní nenatáčal · px: prsty pri sebe
 
@@ -14,7 +14,7 @@ export function prsty(el, {zacni, otoc, chyt, drz, klik, dvojtuk}) {
     if (ev.pointerType === 'pen') { pero = ev.pointerId; zabudni(); return; }
     if (ev.pointerType !== 'touch' || pero !== null) return; if (ev.isPrimary) zabudni(); if (P.size === 2) return;
     P.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
-    if (P.size === 2) { const m = medzi(); G = {prstov: 2, B: chyt(m.x, m.y), m, krut: 0}; } else G = G ? {prstov: 0} : {prstov: 1, x: ev.clientX, y: ev.clientY, O: null, cas: performance.now()};
+    if (P.size === 2) { const m = medzi(); G = {prstov: 2, B: chyt(m.x, m.y), m, krut: 0}; } else G = G ? {prstov: 0} : {prstov: 1, x: ev.clientX, y: ev.clientY, O: null, cas: ev.timeStamp};
   });
   el.addEventListener('pointermove', ev => {
     const p = P.get(ev.pointerId); if (!p) return; const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
@@ -25,7 +25,7 @@ export function prsty(el, {zacni, otoc, chyt, drz, klik, dvojtuk}) {
   });
   const pusti = ev => {
     if (ev.pointerId === pero) pero = null; if (!P.delete(ev.pointerId)) return;
-    if (G.prstov === 1 && !G.O && ev.type === 'pointerup' && performance.now() - G.cas < TUK_MS) { const t = performance.now(), dva = tuk && t - tuk.t < DVOJTUK_MS && Math.hypot(ev.clientX - tuk.x, ev.clientY - tuk.y) < DVOJTUK_PX; tuk = dva ? null : {t, x: ev.clientX, y: ev.clientY}; if (dva) dvojtuk(); else klik(ev); }
+    if (G.prstov === 1 && !G.O && ev.type === 'pointerup' && ev.timeStamp - G.cas < TUK_MS) { const t = ev.timeStamp, dva = tuk && t - tuk.t < DVOJTUK_MS && Math.hypot(ev.clientX - tuk.x, ev.clientY - tuk.y) < DVOJTUK_PX; tuk = dva ? null : {t, x: ev.clientX, y: ev.clientY}; if (dva) dvojtuk(ev); else klik(ev); }
     G = P.size ? {prstov: 0} : null;
   };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, pusti);

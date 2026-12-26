@@ -3,10 +3,11 @@
 //   Do vzdialenosti sa dá napísať aj rad ako v rozostupe: 5x900, 1000 5x840.
 // Vlastník: tento súbor; zvonka susediaNaPloche(plocha, {S, m3, O (okolieVybrateho.js), vybrany() → id | null, naObrazovku([x, y, z]), predvolena(id, druhá strana, q) → mm, vyber(ids)}) → {obnov(), umiestni(), ciary() → [[A, B]…], nahlad() (bledé nové kusy, kým je pás otvorený), pis(znak, [x, y]) → bool, zavri(), zrus()}.
 import {h} from '../spolocne/ui.js';
+import {priKurzore} from '../obal/volne.js';
 import {vzdialenosti, rovnomerne} from './kopieVedla.js';
 import {skalar, odcitaj, plus} from '../model/rovina.js';
 
-const mm = v => Math.round(v).toLocaleString('sk-SK'), cislo = t => parseFloat(t.replace(/\s/g, '').replace(',', '.')), MEDZI = [1, 2, 3, 4, 5], OKRAJ = 12, DOLE = 76;      // DOLE = miesto nad dolnou lištou (px)
+const mm = v => Math.round(v).toLocaleString('sk-SK'), cislo = t => parseFloat(t.replace(/\s/g, '').replace(',', '.')), MEDZI = [1, 2, 3, 4, 5];
 export function susediaNaPloche(plocha, {S, m3, O, vybrany, naObrazovku, predvolena, vyber}) {
   let L = [], kluc = '', pise = null, pas = null;      // L = [{…sused, tl}], pise = strana (kľúč), ktorej číslo sa prepisuje, pas = {id, q (strana), d (k susedovi) | null, polia, N (náhľad)}
   const box = h('div', {trieda: 'zp-presahy zp-sus'}); plocha.append(box); const m = () => S.p.model;
@@ -31,7 +32,7 @@ export function susediaNaPloche(plocha, {S, m3, O, vybrany, naObrazovku, predvol
     const cipy = q.id ? h('div', {trieda: 'zp-medzi'}, h('span', {}, 'Rovnomerne medzi'), MEDZI.map(i => h('button', {type: 'button', 'data-medzi': i, title: i + ' ks po ' + mm(q.d / (i + 1)), onpointerenter: () => navrhni(rovnomerne(q.d, i)), onpointerleave: podlaPoli, onclick: () => { navrhni(rovnomerne(q.d, i)); uloz(false); }}, String(i)))) : null;
     const prvok = h('div', {trieda: 'zp-pas zp-kopie', role: 'group', 'aria-label': 'nový kus'}, [[v, 'Vzdialenosť'], [n, 'Počet']].map(([e, t]) => h('label', {}, h('span', {}, t), e)), h('button', {type: 'button', title: 'hotovo (Enter)', 'aria-label': 'hotovo', 'data-kopia-hotovo': '', onclick: () => uloz(true)}, '✓'), cipy);
     stop(prvok, ['pointerdown', 'pointerup', 'wheel', 'dblclick']); prvok.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); uloz(true); } else if (e.key === 'Escape') { e.preventDefault(); zavri(); } }); [v, n].forEach(e => { e.addEventListener('input', podlaPoli); e.addEventListener('focus', () => e.select()); });
-    plocha.append(prvok); pas = {id, q, d: q.id ? q.d : null, prvok, v, n, N: null}; const r = plocha.getBoundingClientRect(), [x, y] = naObrazovku(q.B); prvok.style.left = Math.max(68, Math.min(x + 16, r.width - prvok.offsetWidth - 300)) + 'px'; prvok.style.top = Math.max(52, Math.min(y + 16, r.height - prvok.offsetHeight - DOLE - OKRAJ)) + 'px';      // mimo ľavej lišty a pravého panela
+    plocha.append(prvok); pas = {id, q, d: q.id ? q.d : null, prvok, v, n, N: null}; priKurzore(plocha, prvok, naObrazovku(q.B));
     podlaPoli(); v.focus();
   }
   const podlaPoli = () => { if (pas) navrhni(vzdialenosti(pas.v.value, cislo(pas.n.value))); };
